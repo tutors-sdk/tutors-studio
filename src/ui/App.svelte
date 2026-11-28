@@ -7,6 +7,7 @@
   import type { Plan } from "../domain/plan.ts";
   import type { MapNode } from "../domain/course-map.ts";
   import { offersSample, SAMPLE_COURSE, SAMPLE_NOTICE, type CourseAnswers } from "../domain/new-course.ts";
+  import { GUIDE_NOTICE } from "../domain/guide.ts";
   import StartScreen from "./components/StartScreen.svelte";
   import Library from "./components/Library.svelte";
   import NewCourse from "./components/NewCourse.svelte";
@@ -50,6 +51,7 @@
   let {
     openCourse,
     newCourse,
+    studioGuide,
     openLink,
     folders,
     preferences,
@@ -269,6 +271,8 @@
   }
   /** The sample course a first run offers (STU-0211), made like any new course, then opened with what it is for. */
   const trySample = async () => (recentList.notice = (await opens(await newCourse.create(SAMPLE_COURSE), () => SAMPLE_NOTICE, "sample-opened")) ?? "");
+  /** The Studio guide (STU-0357, STU-0358): the one made before, or a new one, opened with what it is for. */
+  const openStudioGuide = async () => studioGuide && (recentList.notice = (await opens(await studioGuide.open(), () => GUIDE_NOTICE)) ?? "");
   const rollOver = async (answers: { name: string; start: string | null }) =>
     opens(await course?.rollOver?.(answers), (name) => `Created ${name} from last year's course. Its weeks are all visible; give any a release date to hide it until then.`);
 
@@ -347,6 +351,7 @@
       notice={recentList.notice}
       onPutBack={recentList.forgotten ? () => recentList.putBack() : undefined}
       onSample={() => void trySample()}
+      onGuide={studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
       onLibrary={library ? openLibrary : undefined}
       tutors={tutors ? { onView: () => void home.view(), opening: home.opening, failed: home.failed } : undefined}
     />

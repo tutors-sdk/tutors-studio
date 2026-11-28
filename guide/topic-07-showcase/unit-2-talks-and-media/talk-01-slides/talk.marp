@@ -1,0 +1,47 @@
+---
+marp: true
+theme: default
+paginate: true
+---
+
+# Slides written in Marp
+
+### A lecture as plain text
+
+---
+
+## How a deck is written
+
+- Settings at the top, between `---` lines
+- Each slide is split from the next by `---`
+- Markdown inside: **bold**, lists, `code`
+
+---
+
+## Code on a slide
+
+```javascript
+const slides = deck.split("---");
+console.log(`${slides.length} slides`);
+```
+
+---
+
+## Maths on a slide
+
+$E = mc^2$, written between dollar signs, as on any page.
+
+---
+
+## A table on a slide
+
+| Studio button                  | Makes          |
+| ------------------------------ | -------------- |
+| Lecture                        | A PDF lecture  |
+| Lecture, written as slides     | A Marp deck    |
+
+---
+
+## In Studio
+
+**Add to this week → Lecture, written as slides** starts a deck like this one.

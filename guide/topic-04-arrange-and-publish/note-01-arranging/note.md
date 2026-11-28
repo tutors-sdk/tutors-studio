@@ -1,0 +1,49 @@
+---
+icon:
+  type: fluent-emoji:card-index-dividers
+---
+
+# Arranging a course
+
+Reorder, move, rename, hide and remove, and make a folder Tutors would leave out into one students see.
+
+[[toc]]
+
+Every change here shows **Before anything changes** first. Nothing moves until you accept.
+
+## Put things in order
+
+- **Drag** a week or an item just above or below another of its kind. Studio renumbers the folders so Tutors shows them in that order.
+- **Drag an item onto a week in the contents** to move it into that week.
+- From the keyboard, **Earlier** and **Later** swap an item with its neighbour.
+
+## Change this week, or this item
+
+| Action                 | What happens                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| **Rename**             | Type a **New title**. Studio rewrites only the title line the card takes its title from. |
+| **Move**               | **Choose where**: another week, or the top of the course.                                |
+| **Hide from students** | Weeks only. Tutors leaves the week out. **Show to students again** reverses it.          |
+| **Remove to the bin**  | The item goes to the course's bin. Tutors never publishes it, and nothing is deleted.    |
+
+If you move something where Tutors doesn't show that kind, Studio changes nothing and says what you can do instead.
+
+## Fixing "Won't be published"
+
+Tutors decides what something is from its folder's name. A folder called `Week 3` doesn't say what it is, so Tutors leaves it out, with everything inside it. Studio shows the rules' own explanation, the same sentence `tutors validate` prints:
+
+![Week 3 won't be published: the rules' explanation, and Let students see this](img/not-published.png)
+
+Under **Let students see this**, choose what it is (**It's a** Week, Section, Lecture, Lab, Reading…) and press the button, such as **Make it a week**. Studio shows the plan:
+
+![Before anything changes: Studio will make "Week 3" a week students see. Everything in it stays.](img/make-visible.png)
+
+Press **Make it visible**. Studio renames the folder to what Tutors reads (`topic-03`), keeps everything in it, and adds only the files that kind still needs. Studio never guesses the kind for you.
+
+## Course details and card pictures
+
+On the course home, **Course details** holds the **Title**, **Who it's by** and **Teaching starts**. **Save details** shows the plan.
+
+Every card shows a picture, or the usual icon for its kind. **Choose a picture** under **Card picture** copies yours into the item; an earlier picture goes to the bin.
+
+This guide's cards use icons instead of pictures. Week 7 shows how.

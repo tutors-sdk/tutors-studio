@@ -1,0 +1,53 @@
+---
+marp: true
+theme: default
+paginate: true
+---
+
+# How Studio is built
+
+### For people who want to change it
+
+---
+
+## Tauri and Svelte
+
+- A **Tauri 2** desktop app: Rust underneath, a web view on top
+- Screens in **Svelte 5**, styled only from `paper-tokens.css`
+- The same screens run in a browser with `pnpm dev`, over a course in memory
+
+---
+
+## Rings
+
+| Ring          | May import                          |
+| ------------- | ----------------------------------- |
+| `domain`      | nothing                             |
+| `application` | the domain                          |
+| adapters      | the application, the domain, one SDK |
+| `ui`          | never an adapter                    |
+
+`pnpm architecture` enforces it.
+
+---
+
+## Plan, then apply
+
+- Every change is a **plan**: a list of writes and moves
+- Only `applyPlan` writes to a course, and only an accepted plan
+- A plan applies whole, or is rolled back
+
+---
+
+## One set of rules
+
+- Findings come from `@tutors/course-rules`, the rules `tutors validate` runs
+- Studio never writes a second sentence for the same finding
+
+---
+
+## Spec first
+
+- Each behaviour is an EARS sentence with a `STU-` id
+- The same sentence is a `Rule:` in a feature file
+- Steps drive the headless adapter: `pnpm test`

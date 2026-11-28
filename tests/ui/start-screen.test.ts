@@ -79,3 +79,20 @@ describe("View Tutors locally (STU-0311)", () => {
     expect(screen.queryByRole("button", { name: "View Tutors locally" })).toBeNull();
   });
 });
+
+describe("Open the Studio guide (STU-0356)", () => {
+  it("is offered on every start screen, first run or not, and opens the guide", async () => {
+    const onGuide = vi.fn();
+    const first = render(StartScreen, { onOpen: vi.fn(), onNew: vi.fn(), onGuide });
+    await fireEvent.click(screen.getByRole("button", { name: "Open the Studio guide" }));
+    expect(onGuide).toHaveBeenCalled();
+    first.unmount();
+    render(StartScreen, { onOpen: vi.fn(), onNew: vi.fn(), onGuide, onRecent: vi.fn(), recent: [{ path: "/courses/web-dev", name: "web-dev" }] });
+    expect(screen.getByRole("button", { name: "Open the Studio guide" })).toBeTruthy();
+  });
+
+  it("isn't there when Studio carries no guide", () => {
+    render(StartScreen, { onOpen: vi.fn(), onNew: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Open the Studio guide" })).toBeNull();
+  });
+});

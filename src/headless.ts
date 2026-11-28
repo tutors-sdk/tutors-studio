@@ -20,6 +20,7 @@ import {
   runHeadless,
   runHeadlessLoad,
   runHeadlessNew,
+  runHeadlessGuide,
   runRollOver,
   runLive,
   runTemplates,
@@ -40,6 +41,7 @@ import { nodeRegistry } from "./adapters/registry/node/node-registry.ts";
 import { DRIVE_TOKEN, googleDrive } from "./adapters/registry/google-drive/google-drive.ts";
 import { routedLibrary } from "./application/use-cases/library.ts";
 import { routedRegistry } from "./application/use-cases/share.ts";
+import { nodeGuide } from "./adapters/guide/node/node-guide.ts";
 import { gitPublish } from "./adapters/publish/git/git-publish.ts";
 import { createHandOff } from "./application/use-cases/hand-off.ts";
 
@@ -72,6 +74,8 @@ if (args[0] === "compose") {
   process.exitCode = await runLibrary({ library, rules: courseRules }, args.slice(1), print);
 } else if (args[0] === "templates") {
   process.exitCode = runTemplates(print);
+} else if (args[0] === "new" && args.includes("--guide")) {
+  process.exitCode = await runHeadlessGuide((parent) => ({ guide: nodeGuide(), newId, makeFolder: nodeCourseFolder(parent) }), args.slice(1), print);
 } else if (args[0] === "new") {
   process.exitCode = await runHeadlessNew((parent) => ({ rules: courseRules, newId, makeFolder: nodeCourseFolder(parent) }), args.slice(1), print);
 } else if (args[0] === "load") {

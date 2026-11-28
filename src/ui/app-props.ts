@@ -94,6 +94,8 @@ export interface AppProps {
     /** Creates the course and opens it, or resolves to the reason nothing was created; null when the lecturer cancelled. */
     create: (answers: CourseAnswers) => Promise<OpenedCourse | { reason: string } | null>;
   };
+  /** The Studio guide, a Tutors course about Studio that this build carries (STU-0356, ADR 0072): opened, or the reason nothing was made; null when cancelled. */
+  studioGuide?: { open: () => Promise<OpenedCourse | { reason: string } | null> };
   /** Settings: appearance and the Tutors .env, with the appearance in force when the window opened. */
   preferences: PreferencesPort;
   initialAppearance: Appearance;

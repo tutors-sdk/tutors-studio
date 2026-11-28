@@ -26,6 +26,8 @@ export interface Settings {
   /** Values the lecturer set for the Tutors .env's non-secret variables, by name; secret ones are in the keychain. */
   /** The lecturer's copy of the Tutors repository, where Studio runs the reader for a live course (ADR 0042); null until chosen. */
   tutorsFolder: string | null;
+  /** The folder Studio made the Studio guide in, opened as it is next time (STU-0358, ADR 0072); null until made. */
+  guideFolder: string | null;
   /** Whether the lecturer turned on usage counts (issue #53, ADR 0037). Off until they do. */
   usageCounting: boolean;
   /** How often each counted event happened, by name; numbers only. */
@@ -51,6 +53,7 @@ export const defaultSettings: Settings = {
   lastPublished: {},
   appearance: defaultAppearance,
   tutorsFolder: null,
+  guideFolder: null,
   usageCounting: false,
   usageCounts: {},
   lastUpdateCheck: null,

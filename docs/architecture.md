@@ -210,6 +210,7 @@ Driving ports are what the UI and the CLI call. Driven ports are what the use ca
 | `MarkdownPort`     | driven  | `markdown/markdown-it` (raw HTML shown as text)                               | 0025             |
 | `TelemetryPort`    | driven  | `telemetry/local`, wrapped by the opt-in counter                              | 0037             |
 | `UpdatesPort`      | driven  | `updates/tauri`, `updates/none`                                               | 0033             |
+| `GuidePort`        | driven  | `guide/bundled` (Vite glob of `guide/`), `guide/node`                         | 0072             |
 
 A new port, a new adapter for a port, an MCP schema change, a token change or an unpinned dependency needs an ADR.
 

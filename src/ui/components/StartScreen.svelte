@@ -17,12 +17,14 @@
     onPutBack?: () => void;
     /** Makes the sample course to try Studio on, offered on a first run (STU-0210, STU-0211). */
     onSample?: () => void;
+    /** Opens the Studio guide, a Tutors course about Studio (STU-0356). */
+    onGuide?: () => void;
     /** The library: folders where the lecturer keeps courses, searched and checked (STU-0261). */
     onLibrary?: () => void;
     /** View Tutors locally: Tutors' own home page in its window (STU-0311), the step under way, and why it didn't open. Absent in the browser preview. */
     tutors?: { onView: () => void; opening: string | null; failed: string | null };
   }
-  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onLibrary, tutors }: Props = $props();
+  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onGuide, onLibrary, tutors }: Props = $props();
 </script>
 
 <main class="start">
@@ -59,6 +61,7 @@
       <button class="secondary" onclick={onOpen}>Load a course</button>
       {#if onLibrary}<button class="secondary" onclick={onLibrary}>Your library</button>{/if}
       {#if onSample && offersSample(recent.length)}<button class="secondary" onclick={onSample}>Try it with a sample course</button>{/if}
+      {#if onGuide}<button class="secondary" onclick={onGuide}>Open the Studio guide</button>{/if}
     </div>
     <p class="hint">
       A new course takes two questions: its name, and how many weeks it runs and what a typical week holds. To load a course, point at its folder: a Tutors course opens as it is,
