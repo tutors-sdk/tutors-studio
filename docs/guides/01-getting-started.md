@@ -14,6 +14,7 @@ When Studio opens you can:
 - **Load a course**: point at a folder. If it's already a Tutors course, Studio opens it as it is. If it's a folder of your own slides, notes and labs, Studio makes a new course from it.
 - **Your library**: the folders where you keep Tutors courses. Studio finds and checks every course in them ([Your library](14-library.md)).
 - **Try it with a sample course**: shown the first time, before Studio lists any course of yours. Studio makes a course called Sample course, with the weeks and titles of Web Development II, in a folder you choose, and opens it. Try anything on it: your own courses are separate. Delete its folder when you're done.
+- **Open the Studio guide**: a Tutors course about Studio, made the first time in a folder you choose and opened from there after. Change anything in it to see what Studio does: your own courses are separate.
 - **Your courses**: the courses you opened lately, newest first, up to eight. Click one to open it.
 
 **Back**, **Home** and **Your library** sit at the top of every screen. Back closes the screen you're on, the way its own Close or Back would: Settings, the library, Check and publish, a week, and finally the course. Home goes straight to the start screen. Alt+Left and Alt+Home do the same. The Tutors window has its own **Back** and **Home**, bottom left: one page back, and Tutors' home page.

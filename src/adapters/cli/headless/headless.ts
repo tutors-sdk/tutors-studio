@@ -1,3 +1,5 @@
+import { createGuideCourse, type GuideCourseDeps } from "../../../application/use-cases/guide-course.ts";
+import { GUIDE_NOTICE } from "../../../domain/guide.ts";
 import { publishedOn } from "../../../domain/changes.ts";
 import { tookFor } from "../../../domain/live-tutors.ts";
 import { defaultShape, SAMPLE_COURSE, SAMPLE_NOTICE, type CourseAnswers } from "../../../domain/new-course.ts";
@@ -286,7 +288,7 @@ async function saveQuiz(authoring: AuthoringPort, command: string, folder: strin
 }
 
 export const newUsage =
-  "Usage: headless new <parent folder> --name <course> [--weeks N] [--lectures N] [--labs N] [--readings N] [--project] [--template <id>] [--example <id>] [--lecturer <name>], or headless new <parent folder> --sample";
+  "Usage: headless new <parent folder> --name <course> [--weeks N] [--lectures N] [--labs N] [--readings N] [--project] [--template <id>] [--example <id>] [--lecturer <name>], or headless new <parent folder> --sample, or headless new <parent folder> --guide";
 
 /** Reads `new <parent> --name ...` into the answers. Returns a message when the arguments are wrong. */
 export function parseNewArgs(args: readonly string[]): { parent: string; answers: CourseAnswers } | string {
@@ -571,6 +573,23 @@ export async function runHeadlessNew(deps: (parent: string) => NewCourseDeps, ar
   }
   print(`Created ${result.folder}.`);
   if (parsed.answers === SAMPLE_COURSE) print(SAMPLE_NOTICE);
+  return 0;
+}
+
+/** `new <parent folder> --guide`: the Studio guide, made in a folder of its own inside the parent (STU-0360, ADR 0072). */
+export async function runHeadlessGuide(deps: (parent: string) => GuideCourseDeps, args: readonly string[], print: (line: string) => void): Promise<number> {
+  const loose = args.filter((arg) => arg !== "--guide");
+  if (loose.length !== 1 || loose[0].startsWith("--")) {
+    print(`--guide takes one parent folder and no other options. ${newUsage}`);
+    return 1;
+  }
+  const result = await createGuideCourse(deps(loose[0]));
+  if (!result.ok) {
+    print(result.reason);
+    return 1;
+  }
+  print(`Created ${result.folder}.`);
+  print(GUIDE_NOTICE);
   return 0;
 }
 

@@ -1,6 +1,7 @@
 name: Front door
 
-# Builds Studio's one-page website and records its film from the browser preview, then publishes both to
+# Builds Studio's one-page website, records its film from the browser preview and builds the Studio guide
+# (guide/, ADR 0072) as a website under guide/, then publishes them to
 # GitHub Pages (ADR 0054). A screen change that breaks the walkthrough fails here, at the step it broke.
 
 on:
@@ -12,6 +13,8 @@ on:
       - "public/**"
       - "scripts/film.ts"
       - "scripts/front-door.ts"
+      - "guide/**"
+      - "tutors-bundle.json"
       - "docs/install.md"
       - ".github/workflows/front-door.yml"
   workflow_dispatch:

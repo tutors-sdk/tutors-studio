@@ -1,0 +1,13 @@
+# The Studio guide
+
+| Id       | Pattern    | Requirement                                                                                                                                                                                                                   |
+| -------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| STU-0356 | ubiquitous | The start screen shall offer to open the Studio guide, a Tutors course about Studio that Studio carries inside it.                                                                                                            |
+| STU-0357 | event      | When the lecturer opens the Studio guide and Studio hasn't made it before, the Studio shall make the guide in a folder of its own through a plan, open it, and say that its changes touch none of the lecturer's own courses. |
+| STU-0358 | event      | When the lecturer opens the Studio guide and the folder Studio made it in is still there, the Studio shall open that folder as it is.                                                                                         |
+| STU-0359 | unwanted   | If the folder Studio made the guide in has gone, then the Studio shall make the guide again in a folder the lecturer picks.                                                                                                   |
+| STU-0360 | event      | When the command line is asked for a new course with --guide, the Studio shall make the Studio guide in a folder called tutors-studio-guide inside the folder named, and write nothing if that folder is already there.       |
+| STU-0361 | ubiquitous | The Studio guide shall pass Tutors' checks with no errors and no warnings.                                                                                                                                                    |
+| STU-0362 | ubiquitous | The Studio guide shall hold every kind of learning object the Tutors reference course holds.                                                                                                                                  |
+| STU-0363 | ubiquitous | The Studio guide shall walk a lecturer through Studio on two paths, everyday and advanced, the advanced one covering Advanced mode, AI agents, the command line and a development copy of Tutors.                             |
+| STU-0364 | unwanted   | If a page of the Studio guide plays a video, then the Studio guide shall carry no note on that page that its video is still to come.                                                                                          |

@@ -24,6 +24,9 @@ import { MemoryFileSystem } from "./adapters/fs/memory/memory-fs.ts";
 import { courseRules } from "./adapters/rules/course-rules/course-rules-adapter.ts";
 import { markdownItPages } from "./adapters/markdown/markdown-it/markdown-it-pages.ts";
 import { LocalTelemetry } from "./adapters/telemetry/local/local-telemetry.ts";
+import { bundledGuide } from "./adapters/guide/bundled/bundled-guide.ts";
+import { createGuideCourse, openGuide } from "./application/use-cases/guide-course.ts";
+import { GUIDE_NAME } from "./domain/guide.ts";
 import { sampleCourse, sampleMaterial } from "./adapters/fs/memory/sample-course.ts";
 import { createLoadedCourse, planLoadedCourse, readLoadedFolder, type LoadAnswers } from "./application/use-cases/load-course.ts";
 import type { DroppedFile } from "./domain/material.ts";
@@ -366,6 +369,30 @@ async function createCourse(answers: CourseAnswers): Promise<OpenedCourse | { re
 
 const newCourse = { check: checkAnswers, create: createCourse };
 
+/**
+ * The Studio guide (ADR 0072): the course about Studio that this build carries. Opened as it is from the folder
+ * Studio made it in, or made fresh in a folder the lecturer picks (in a plain browser, in memory).
+ */
+const studioGuide = {
+  open: () =>
+    openGuide<OpenedCourse>({
+      remembered: () => (inTauri ? settings.get("guideFolder") : Promise.resolve(null)),
+      remember: (folder) => settings.set("guideFolder", folder),
+      async open(folder) {
+        const opened = await openCourse(folder);
+        return opened !== null && !("missing" in opened) && !("material" in opened) ? opened : null;
+      },
+      async make() {
+        const place = await coursePlace();
+        if (place === null) return null;
+        const made = await createGuideCourse({ guide: bundledGuide, newId: () => crypto.randomUUID(), makeFolder: place.makeFolder });
+        if (!made.ok) return { reason: made.reason };
+        const folder = place.root();
+        return { opened: await openedNew(GUIDE_NAME, made.fs, folder), folder };
+      },
+    }),
+};
+
 /** The preview's library: the sample course, which has problems to fix, beside a reference course made fresh. */
 function previewLibrary(): Record<string, string> {
   const files: Record<string, string> = {};
@@ -438,6 +465,7 @@ mount(App, {
   props: {
     openCourse,
     newCourse,
+    studioGuide,
     library,
     recent: inTauri
       ? {

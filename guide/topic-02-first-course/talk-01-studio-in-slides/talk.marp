@@ -1,0 +1,68 @@
+---
+marp: true
+theme: default
+paginate: true
+---
+
+# Tutors Studio
+
+### Make, check and publish a Tutors course
+
+---
+
+## What it does
+
+- Shows your course **the way Tutors will publish it**
+- Says what students won't see, and why, in plain words
+- Fixes it once you say yes
+
+---
+
+## Start a course
+
+1. **Start a new course**
+2. Name it, and say who teaches it
+3. Start from a reference course, a template, or your own week
+
+Every new course already passes Tutors' checks.
+
+---
+
+## Add material
+
+- **Add to this week**: a lecture, lab, reading, link or video, by name
+- **Drop files** on a week: PDFs become lectures, zips become downloads
+- **Write** pages the way you would in a word processor
+
+---
+
+## Before anything changes
+
+Every change is a plan you accept.
+
+**Changes** lists them all, each with **Put back**.
+
+---
+
+## Check and publish
+
+- **Check and publish** lists every problem, errors first
+- **Fix all safe** sorts out renames and setup in one go
+- **View my course in Tutors** shows it as students will
+- **Publish for students** puts it online
+
+---
+
+## Advanced Studio
+
+- An AI agent on your computer, or Claude
+- Claude Code working through Studio's tools
+- Your own copy of Tutors, to try features early
+
+---
+
+## This deck
+
+It is a `talk.marp` file beside `talk.md`. Tutors shows it as slides.
+
+In Studio: **Add to this week → Lecture, written as slides**.

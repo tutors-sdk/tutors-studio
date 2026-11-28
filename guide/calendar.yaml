@@ -1,0 +1,37 @@
+title: Learning Studio, a week at a time
+year: 2027
+
+weeks:
+  - date: 2027-01-11
+    week: 1
+    topic: Welcome to Studio
+    assessment: ~
+
+  - date: 2027-01-18
+    week: 2
+    topic: Your first course
+    assessment: ~
+
+  - date: 2027-01-25
+    week: 3
+    topic: Adding and writing
+    assessment: ~
+
+  - date: 2027-02-01
+    week: 4
+    topic: Arranging, checking and publishing
+    assessment: ~
+
+  - date: 2027-02-08
+    week: 5
+    topic: The term and your library
+    assessment:
+      name: Publish a course of your own
+      due: 2027-02-14
+      percentage: 0
+      submission: Your students' link
+
+  - date: 2027-02-15
+    week: 6
+    topic: Advanced Studio
+    assessment: ~

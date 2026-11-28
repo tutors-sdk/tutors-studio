@@ -1,0 +1,21 @@
+credits: The Tutors open source project
+github: https://github.com/tutors-sdk/tutors-studio/tree/main/guide
+youtube: https://www.youtube.com/@tutors-sdk
+
+ignore:
+  - topic-09-course-team
+ignorepin: 2026
+
+companions:
+  studio:
+    link: https://github.com/tutors-sdk/tutors-studio/releases/latest
+    title: Download Tutors Studio
+    icon:
+      type: fluent:arrow-download-24-filled
+      color: info
+  issues:
+    link: https://github.com/tutors-sdk/tutors-studio/issues/new
+    title: Ask a question or report a problem
+    icon:
+      type: fluent:chat-help-24-regular
+      color: warning
