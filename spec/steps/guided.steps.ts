@@ -42,6 +42,14 @@ describeFeature(feature, ({ Rule }) => {
           .map((made) => [made.path, made.content]),
       ),
     );
+  const fromAnswers = (extra: object) =>
+    open(
+      Object.fromEntries(
+        courseRules
+          .newCourseFiles({ name: "Programming", lecturer: "", weeks: 2, shape: { lectures: 1, labs: 1, readings: 0 }, project: false, ...extra })
+          .map((made) => [made.path, made.content]),
+      ),
+    );
   const aWeekWith = (kind: string, title: string, page: string) =>
     open({
       "course.md": "# Programming\n",
@@ -243,6 +251,12 @@ describeFeature(feature, ({ Rule }) => {
       Then("the guide is at {string}", (_, wanted: string) => expect(heading(steps[at])).toBe(wanted));
       And("the guide has {int} steps to do and {int} done", (_, of: number, done: number) => expect(guideProgress(steps)).toEqual({ done, of }));
     });
+    RuleScenario("A course from a template starts with every lecture still to do", ({ Given, When, Then, And }) => {
+      Given("a new course of {int} weeks from the {string} template", (_, weeks: number, template: string) => fromAnswers({ weeks, template }));
+      When("the guide starts", start);
+      Then("the guide is at {string}", (_, wanted: string) => expect(heading(steps[at])).toBe(wanted));
+      And("the guide has {int} steps done", (_, done: number) => expect(guideProgress(steps).done).toBe(done));
+    });
   });
 
   Rule(
@@ -253,6 +267,14 @@ describeFeature(feature, ({ Rule }) => {
         Then("the guide's steps are {string}", async (_, list: string) => {
           await start();
           expect(steps.map(heading).join(", ")).toBe(list);
+        });
+      });
+      RuleScenario("A reference course's weeks, with their items in sections", ({ Given, Then }) => {
+        Given("a new course from the {string} reference course", (_, example: string) => fromAnswers({ example }));
+        Then("week 1's steps include its lectures and labs, none done yet", async () => {
+          const [week] = await authoring.guide();
+          expect(week.items.map((item) => item.kind)).toEqual(expect.arrayContaining(["talk", "lab"]));
+          expect(week.items.filter((item) => item.done)).toEqual([]);
         });
       });
     },

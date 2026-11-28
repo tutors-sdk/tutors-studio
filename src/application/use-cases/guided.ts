@@ -2,7 +2,7 @@ import { findFolder } from "../../domain/arrange.ts";
 import { attachmentFor, attachmentName, placedForTutors, relinked } from "../../domain/attachments.ts";
 import { buildCourseMap, type CourseFolder, type MapNode } from "../../domain/course-map.ts";
 import { isPicture } from "../../domain/course-details.ts";
-import { guideWeeks, guidedKinds, STARTER_DECK_LINE, startingWeekTitle, uploadFor, uploadWords, type GuideWeek } from "../../domain/guided.ts";
+import { guideWeeks, guidedKinds, isStarterDeck, startingWeekTitle, uploadFor, uploadWords, type GuideWeek } from "../../domain/guided.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
 import { isStep, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
 import type { DroppedFile } from "../../domain/material.ts";
@@ -63,7 +63,7 @@ export function guidedUseCases(deps: { fs: FileSystemPort; rules: CourseRulesPor
     const names = folder.files.map((file) => file.name);
     if (SLIDE_KINDS.includes(folder.kind ?? "")) {
       if (names.some((name) => extensionOf(name) === "pdf" || name === "videoid")) return true;
-      for (const deck of names.filter((name) => extensionOf(name) === "marp")) if (!decode(await fs.read(`${folder.path}/${deck}`)).includes(STARTER_DECK_LINE)) return true;
+      for (const deck of names.filter((name) => extensionOf(name) === "marp")) if (!isStarterDeck(decode(await fs.read(`${folder.path}/${deck}`)))) return true;
       return false;
     }
     if (folder.kind === "archive") return names.some((name) => extensionOf(name) === "zip");
