@@ -25,6 +25,7 @@ import type { FileSystemPort } from "../ports/file-system.ts";
 const PROPERTIES = "properties.yaml";
 const CALENDAR = "calendar.yaml";
 const ALREADY = "That is already how the course is.";
+const NO_PICTURE = "This card already shows the usual icon for its kind. There is no picture to remove.";
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 const encode = (text: string) => new TextEncoder().encode(text);
@@ -119,6 +120,31 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       }
       const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
       return { ok: true, plan: { id: deps.newId(), summary: `Show ${name} on the card for ${where}`, ops }, notes: [], select: path };
+    },
+
+    /**
+     * The plan that takes a card's picture away (STU-0369, STU-0370): every picture in the folder moved to
+     * the bin and any icon taken out of the card's settings, so the card shows the usual icon for its kind.
+     */
+    async planPictureRemoval(path: string): Promise<ArrangePlan> {
+      const folder = findFolder(await rules.buildTree(fs), path);
+      if (folder === undefined || (path !== "" && folder.kind === null)) return { ok: false, message: `Studio can't find "${path}" in this course.` };
+      const ops: FileOp[] = [];
+      const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
+      for (const old of folder.files.filter((candidate) => isPicture(candidate.name))) {
+        const to = binName(old.name, binned);
+        binned.add(to);
+        ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
+      }
+      const settings = settingsOf(folder);
+      const text = settings === undefined ? null : await readText(settings);
+      if (settings !== undefined && text !== null) {
+        const without = path === "" ? withoutIcon(text) : pageWithoutIcon(text);
+        if (without !== text) ops.push({ op: "write", path: settings, content: encode(without) });
+      }
+      if (ops.length === 0) return { ok: false, message: NO_PICTURE };
+      const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
+      return { ok: true, plan: { id: deps.newId(), summary: `Show the usual icon on the card for ${where}`, ops }, notes: [], select: path };
     },
   };
 }

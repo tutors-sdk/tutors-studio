@@ -21,9 +21,18 @@ Each week and item has **Change this week** (or **Change this item**):
 
 If you move something where Tutors doesn't show that kind, or try to hide an item inside a week (Tutors can only hide whole weeks), Studio changes nothing and gives the rules' sentence for what you can do instead.
 
+### Remove anything
+
+Everything Studio shows can be removed, each through a plan you see first, and all of it to the bin:
+
+- **A folder Tutors leaves out or doesn't know** (a `drafts` folder, a note's `img` folder): **Remove to the bin** under **Don't need this folder?**, with everything in it.
+- **A page or a file** (slides, a picture, a zip): **Remove** beside it in the list of the item's pages and files.
+- **A card's picture or icon**: **Use the usual icon** under **Card picture**.
+- Lab steps, quiz questions and answers, outcomes, release dates and library picks each have their own **Remove** (or **Take out**) beside them.
+
 ### The bin
 
-The bin is a folder inside the course called `.tutors-bin`. Tutors skips it, so students never see what's in it. Studio never deletes your files: removing, replacing a card picture and undoing an added file all move files to the bin. You can empty it yourself in your file manager whenever you like.
+The bin is a folder inside the course called `.tutors-bin`. Tutors skips it, so students never see what's in it. Studio never deletes your files: removing, replacing or taking away a card picture and undoing an added file all move files to the bin. You can empty it yourself in your file manager whenever you like.
 
 ## Course details
 

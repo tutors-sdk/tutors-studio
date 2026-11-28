@@ -350,6 +350,14 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
       return Promise.all(paths.map(async (path) => ({ path, written: !unwritten(text(await fs.read(path))) })));
     },
 
+    async files(folder: string): Promise<string[]> {
+      if (folder !== "" && !(await fs.exists(folder))) return [];
+      return (await fs.list(folder))
+        .filter((entry) => entry.kind === "file" && extensionOf(entry.name) !== "md" && !entry.name.startsWith("."))
+        .map((entry) => joined(folder, entry.name))
+        .sort();
+    },
+
     watch(onChange: () => void): () => void {
       // A save in another app touches several files at once; one reading after they settle is enough.
       let timer: ReturnType<typeof setTimeout> | undefined;

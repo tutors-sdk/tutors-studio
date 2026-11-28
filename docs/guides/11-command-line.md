@@ -56,10 +56,13 @@ pnpm headless <course> arrange "move topic-01/lab-02 topic-02"
 pnpm headless <course> arrange "retitle topic-01/talk-01 How the web works"
 pnpm headless <course> arrange "hide topic-03"        # or "show topic-03"
 pnpm headless <course> arrange "remove topic-01/lab-02"
+pnpm headless <course> arrange "remove topic-01/talk-01/slides.pdf"   # one file, or a folder Tutors leaves out
+pnpm headless <course> files topic-01/talk-01         # the pages and files in a folder
 pnpm headless <course> arrange "restore lab-02 topic-01"
 pnpm headless <course> details                        # print title, credits and start date
 pnpm headless <course> details "title=Web Dev|credits=A. Lecturer|start=2026-09-14"
 pnpm headless <course> picture topic-01 ~/Pictures/week1.png
+pnpm headless <course> picture-off topic-01           # back to the usual icon
 pnpm headless <course> outcomes                       # the outcomes and the map of where each is served, with its flags
 pnpm headless <course> outcomes "Understand: Students can explain how a web page is built|Apply: Students can build a page with a form"
 pnpm headless <course> tag topic-01/lab-01 LO1,LO2    # or "none" to take them off

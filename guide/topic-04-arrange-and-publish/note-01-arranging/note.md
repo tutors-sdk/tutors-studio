@@ -5,7 +5,7 @@ icon:
 
 # Arranging a course
 
-Reorder, move, rename, hide and remove, and make a folder Tutors would leave out into one students see.
+Reorder, move, rename, hide and remove anything, and make a folder Tutors would leave out into one students see.
 
 [[toc]]
 
@@ -28,6 +28,21 @@ Every change here shows **Before anything changes** first. Nothing moves until y
 
 If you move something where Tutors doesn't show that kind, Studio changes nothing and says what you can do instead.
 
+## Remove anything
+
+Everything Studio shows you can be removed, and every removal goes to the bin in the course folder. Tutors never publishes the bin, nothing is deleted, and **Changes** puts it back.
+
+| What                                         | Where its Remove is                                                              |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| A week, a section or an item                 | **Remove to the bin** under **Change this week** or **Change this item**         |
+| A folder Tutors leaves out, or doesn't know  | **Remove to the bin** under **Don't need this folder?**                          |
+| A page, a PDF, a picture or any other file   | **Remove** beside it, in the list of the item's pages and files                  |
+| A card's picture or icon                     | **Use the usual icon** under **Card picture**                                    |
+| A lab step                                   | **Remove** beside the step                                                       |
+| A quiz question or answer                    | **Remove question** and **Remove** in the quiz designer; **Save** shows the plan |
+| A learning outcome, or a week's release date | **Remove** beside the outcome; **Take the date away**                            |
+| A course in your library, or a pick          | **Take out**                                                                     |
+
 ## Fixing "Won't be published"
 
 Tutors decides what something is from its folder's name. A folder called `Week 3` doesn't say what it is, so Tutors leaves it out, with everything inside it. Studio shows the rules' own explanation, the same sentence `tutors validate` prints:
@@ -44,6 +59,6 @@ Press **Make it visible**. Studio renames the folder to what Tutors reads (`topi
 
 On the course home, **Course details** holds the **Title**, **Who it's by** and **Teaching starts**. **Save details** shows the plan.
 
-Every card shows a picture, or the usual icon for its kind. **Choose a picture** under **Card picture** copies yours into the item; an earlier picture goes to the bin.
+Every card shows a picture, or the usual icon for its kind. **Choose a picture** under **Card picture** copies yours into the item; an earlier picture goes to the bin. **Use the usual icon** takes a picture or icon away again.
 
 This guide's cards use icons instead of pictures. Week 7 shows how.
