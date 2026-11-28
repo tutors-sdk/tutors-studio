@@ -26,4 +26,5 @@ Until now a lecturer added material by dropping files on a week (ADR 0038): Stud
 
 - No new port, adapter or setting: two methods on the authoring facade, a pure domain module, and a UI session class (`src/ui/guide-session.svelte.ts`).
 - Because progress comes from the files, a course built partly by hand, in another app or before this change, picks up the guide at the right step.
-- "Done" for a talk depends on the starter deck's sentence from tutors-create (`STARTER_DECK_LINE`). If tutors-create changes its starter deck, a talk still holding it counts as done until the line is updated.
+- "Done" for a talk depends on a line only a starter deck holds (`isStarterDeck`: tutors-create's deck and Studio's `templateDeck`). If either starter deck changes, a talk still holding it counts as done until the line is updated.
+- A week's items are read through the sections (units) inside it, as the reference courses lay them out.

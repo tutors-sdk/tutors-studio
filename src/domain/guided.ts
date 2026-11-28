@@ -160,11 +160,18 @@ export function guideWeeks(map: MapNode, done: (item: MapNode) => boolean, named
     path: week.path,
     title: week.title ?? week.name,
     named: named(week),
-    items: week.children
-      .filter((child) => !child.excluded && shownOrder(child.kind) !== -1)
-      .sort((a, b) => shownOrder(a.kind) - shownOrder(b.kind) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-      .map((child) => ({ path: child.path, kind: child.kind!, title: child.title ?? child.name, done: done(child) })),
+    items: itemsIn(week).map((child) => ({ path: child.path, kind: child.kind!, title: child.title ?? child.name, done: done(child) })),
   }));
+}
+
+/**
+ * The items of a week that take material, in the order students see them: its own items, then each section
+ * (a unit) inside it, in turn. The reference courses keep a week's talks and labs in such sections.
+ */
+function itemsIn(folder: MapNode): MapNode[] {
+  const shown = folder.children.filter((child) => !child.excluded);
+  const own = shown.filter((child) => shownOrder(child.kind) !== -1).sort((a, b) => shownOrder(a.kind) - shownOrder(b.kind) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [...own, ...shown.filter((child) => child.kind === "unit").flatMap(itemsIn)];
 }
 
 /**
@@ -173,8 +180,12 @@ export function guideWeeks(map: MapNode, done: (item: MapNode) => boolean, named
  */
 export const startingWeekTitle = (title: string | null): boolean => title === null || /^(topic|week)\s+\d+\s*$/i.test(title.trim());
 
-/** The line a starter Marp deck from tutors-create asks the lecturer to replace: a deck still holding it has no slides of theirs. */
-export const STARTER_DECK_LINE = "> Replace this with the central idea of your talk.";
+/**
+ * Lines only a starter Marp deck holds: tutors-create's ("> Replace this ...") and the one Studio's templates
+ * and reference courses write (templateDeck). A deck still holding one has no slides of the lecturer's own.
+ */
+const STARTER_DECK_LINES = ["> Replace this with the central idea of your talk.", "- Something students will take away"];
+export const isStarterDeck = (deck: string): boolean => deck.split(/\r?\n/).some((line) => STARTER_DECK_LINES.includes(line.trim()));
 
 /** The steps not done yet, in order, the check left out: what the end of the guide lists as still to do. */
 export const stillToDo = (steps: readonly GuideStep[]): GuideStep[] => steps.filter((step) => step.do !== "check" && !stepDone(step));

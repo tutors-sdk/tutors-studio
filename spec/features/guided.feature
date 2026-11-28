@@ -115,12 +115,22 @@ Feature: Guided building
       Then the guide is at "What is week 1 about?"
       And the guide has 6 steps to do and 0 done
 
+    Scenario: A course from a template starts with every lecture still to do
+      Given a new course of 2 weeks from the "lecture-lab" template
+      When the guide starts
+      Then the guide is at "What is week 1 about?"
+      And the guide has 0 steps done
+
   @stu-0349 @ears-ubiquitous
   Rule: The Studio's guide shall take the lecturer through each week in order, naming the week and then adding material to each of its items, and end with a check of the course.
 
     Scenario: The track through a two-week course
       Given a new course of 2 weeks, each with a lecture and a lab
       Then the guide's steps are "What is week 1 about?, Week 1 lecture, Week 1 lab, What is week 2 about?, Week 2 lecture, Week 2 lab, Check your course"
+
+    Scenario: A reference course's weeks, with their items in sections
+      Given a new course from the "web-dev-2" reference course
+      Then week 1's steps include its lectures and labs, none done yet
 
   @stu-0350 @ears-event
   Rule: When a week has its own title or an item has its material, the Studio's guide shall count that step as done and go on to the next step not done.
