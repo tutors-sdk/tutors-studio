@@ -78,7 +78,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         const start = readFileSync("src/ui/components/StartScreen.svelte", "utf8");
         expect(start).toContain(`{#if onGuide}<button class="secondary" onclick={onGuide}>${words}</button>{/if}`);
         expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("onGuide={studioGuide ?");
-        expect(readFileSync("src/main.ts", "utf8")).toContain("    studioGuide,\n");
+        expect(readFileSync("src/main.ts", "utf8")).toMatch(/ {4}studioGuide,\r?\n/);
       });
     });
   });
@@ -202,7 +202,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       });
       And("it shall hide one week behind a PIN, and have a calendar", () => {
         const properties = readFileSync(join(GUIDE_SOURCE, "properties.yaml"), "utf8");
-        expect(properties).toMatch(/ignore:\n {2}- topic-09-course-team/);
+        expect(properties).toMatch(/ignore:\r?\n {2}- topic-09-course-team/);
         expect(properties).toMatch(/ignorepin: \d+/);
         expect(readFileSync(join(GUIDE_SOURCE, "calendar.yaml"), "utf8")).toMatch(/weeks:/);
       });
