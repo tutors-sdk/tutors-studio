@@ -1,6 +1,7 @@
 import type { CourseFolder } from "./course-map.ts";
 import { labelFor } from "./course-map.ts";
 import type { FileOp } from "./plan.ts";
+import { BIN_FOLDER } from "./history.ts";
 
 /** What a lecturer asks to change about the course's shape (STU-0095 to STU-0100). */
 export type ArrangeAction =
@@ -10,6 +11,15 @@ export type ArrangeAction =
   | { action: "hide"; item: string; hidden: boolean }
   | { action: "remove"; item: string }
   | { action: "restore"; name: string; into: string };
+
+/**
+ * Whether the lecturer can remove what the course map shows at `path` to the bin (STU-0366): every week,
+ * unit, item and folder, published or not and with a Tutors kind or without one, and any file in them;
+ * never the course itself, nor anything already in the bin.
+ */
+export function removable(path: string): boolean {
+  return path !== "" && path !== BIN_FOLDER && !path.startsWith(`${BIN_FOLDER}/`);
+}
 
 export function findFolder<T extends { path: string; children: T[] }>(root: T, path: string): T | undefined {
   if (root.path === path) return root;

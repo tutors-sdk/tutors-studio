@@ -49,9 +49,11 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "release") return runRelease(authoring, target, print);
   if (command === "show-due") return runShowDue(authoring, target, print);
   if (command === "engagement") return runEngagement(authoring, print);
+  if (command === "files") return runFiles(authoring, target, print);
+  if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement or picture.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture or picture-off.`,
     );
     return 2;
   }
@@ -212,6 +214,16 @@ async function runDetails(authoring: AuthoringPort, words: string, print: (line:
     await authoring.planDetails({ title: given.get("title") ?? now.title, credits: given.get("credits") ?? now.credits, start: given.get("start") ?? now.start }),
     print,
   );
+}
+
+/** `files <folder>`: the pages and the other files directly in a folder, each of which Remove can take to the bin (STU-0368). */
+async function runFiles(authoring: AuthoringPort, folder: string, print: (line: string) => void): Promise<number> {
+  const pages = await authoring.pages(folder);
+  const files = await authoring.files(folder);
+  for (const page of pages) print(`Page: ${page.path}`);
+  for (const file of files) print(`File: ${file}`);
+  if (pages.length + files.length === 0) print("Nothing here but folders.");
+  return 0;
 }
 
 /** `picture <folder> <file>`: makes a file the card picture for a folder ("" for the course), applied as accepted. */

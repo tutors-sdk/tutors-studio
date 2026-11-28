@@ -25,6 +25,8 @@ export type NodeArrange = {
   planDetails: (wanted: { title: string; credits: string; start: string | null }) => Promise<ArrangePlan>;
   cardPicture: (folder: string) => Promise<CardPicture>;
   planPicture: (folder: string, file: DroppedFile) => Promise<ArrangePlan>;
+  /** Takes a card's picture or icon away (STU-0369); without it the card offers only a new picture. */
+  planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** An item's own upload, by what its kind takes (STU-0341 to STU-0347): its plan is shown in the same box. */
   planUpload?: (item: string, files: DroppedFile[]) => Promise<ArrangePlan>;
   /** The lab builder (feature 10): a lab's steps, and the plan for a change to them. */
@@ -76,6 +78,8 @@ export interface NodeDetailProps {
   onEdit?: (path: string) => void;
   /** The pages in this folder, and how to write one in plain language (ADR 0026). */
   pages?: PageEntry[];
+  /** The other files directly in this folder, each removable to the bin (STU-0368). */
+  files?: string[];
   /** Pages saved in this sitting, marked "Saved just now". */
   savedNow?: string[];
   onWrite?: (path: string) => void;

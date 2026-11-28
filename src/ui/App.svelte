@@ -169,6 +169,7 @@
 
   // The markdown pages directly in the selected folder; the one written plainly, or (Advanced mode) edited as markdown.
   let pagesHere = $state<PageEntry[]>([]);
+  let filesHere = $state<string[]>([]); // the folder's other files, each removable (STU-0368)
   /** The week the page on screen belongs to, when it isn't being edited. */
   const pageWeek = $derived(view && editing === null && writing === null && designing === null ? weekFor(view.map, selected) : null);
   async function dropOnPage(event: DragEvent) {
@@ -183,9 +184,10 @@
     const path = selected;
     void view;
     pagesHere = [];
+    filesHere = [];
     if (authoring)
-      authoring.pages(path).then(
-        (found) => (selected === path ? (pagesHere = found) : undefined),
+      Promise.all([authoring.pages(path), authoring.files(path)]).then(
+        ([pages, files]) => selected === path && ((pagesHere = pages), (filesHere = files)),
         () => undefined,
       );
   });
@@ -488,6 +490,7 @@
           assistant={prefs.chosen === null ? undefined : { name: "Claude", explain: (finding) => course!.authoring.explain(finding) }}
           showFileNames={features.fileNames}
           pages={pagesHere}
+          files={filesHere}
           savedNow={session.savedNow}
           onEdit={features.markdownEditor ? editPage : undefined}
           onWrite={writePage}

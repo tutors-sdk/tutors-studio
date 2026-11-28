@@ -126,6 +126,59 @@ describe("the week screen", () => {
   });
 });
 
+describe("removing anything (STU-0366 to STU-0370)", () => {
+  it("offers Remove to the bin on a folder Tutors leaves out", async () => {
+    const plans = arrange();
+    const drafts = node("drafts", null, null, [], { unpublished: true, excluded: true });
+    render(NodeDetail, { ...base, node: drafts, onSelect: vi.fn(), arrange: plans });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove to the bin" }));
+    expect(plans.onArrange).toHaveBeenCalledWith({ action: "remove", item: "drafts" });
+  });
+
+  it("offers Remove to the bin on a folder without a Tutors kind", async () => {
+    const plans = arrange();
+    const pictures = node("topic-01/note-01-x/img", null, null);
+    render(NodeDetail, { ...base, node: pictures, onSelect: vi.fn(), arrange: plans });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove to the bin" }));
+    expect(plans.onArrange).toHaveBeenCalledWith({ action: "remove", item: "topic-01/note-01-x/img" });
+  });
+
+  it("lists an item's pages and files, each with Remove", async () => {
+    const plans = arrange();
+    const talk = week.children[0];
+    render(NodeDetail, {
+      ...base,
+      node: talk,
+      onSelect: vi.fn(),
+      onWrite: vi.fn(),
+      arrange: plans,
+      pages: [{ path: "topic-01/talk-01-html/talk.md", written: true }],
+      files: ["topic-01/talk-01-html/slides.pdf"],
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove slides.pdf" }));
+    expect(plans.onArrange).toHaveBeenCalledWith({ action: "remove", item: "topic-01/talk-01-html/slides.pdf" });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove the page talk" }));
+    expect(plans.onArrange).toHaveBeenCalledWith({ action: "remove", item: "topic-01/talk-01-html/talk.md" });
+  });
+
+  it("asks for the usual icon in place of a card's picture", async () => {
+    const planned = { ok: false as const, message: "" };
+    const planPictureRemoval = vi.fn(async () => planned);
+    const plans = arrange({ planPictureRemoval });
+    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: plans });
+    await fireEvent.click(await screen.findByRole("button", { name: "Use the usual icon" }));
+    expect(planPictureRemoval).toHaveBeenCalledWith("topic-01");
+    expect(plans.onPropose).toHaveBeenCalled();
+  });
+
+  it("offers no usual icon when the card already shows it", async () => {
+    const plans = arrange({ cardPicture: vi.fn(async () => ({ kind: "usual" as const })), planPictureRemoval: vi.fn() });
+    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: plans });
+    await waitFor(() => expect(plans.cardPicture).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Use the usual icon" })).toBeNull();
+  });
+});
+
 describe("the plan dialog", () => {
   it("shows an arrangement's plan and its notes, and nothing changes until it is accepted", async () => {
     const plans = arrange({ proposal: { summary: 'Move "CSS" to "Week 2"', notes: ["A page links to this folder."] } });

@@ -9,8 +9,10 @@
     /** "week", "lab", "course" ... for "The usual icon for a week". */
     kindWord: string;
     onChoose: (file: DroppedFile) => void;
+    /** Takes the picture or icon away so the card shows the usual icon (STU-0369); offered only when there is one. */
+    onRemove?: () => void;
   }
-  let { picture, kindWord, onChoose }: Props = $props();
+  let { picture, kindWord, onChoose, onRemove }: Props = $props();
   let input = $state<HTMLInputElement | null>(null);
 
   async function chosen(event: Event) {
@@ -26,7 +28,10 @@
 <div class="picture">
   <p><span class="label">Card picture</span> {shown}</p>
   <input bind:this={input} type="file" accept={PICTURE_TYPES.map((type) => `.${type}`).join(",")} onchange={chosen} hidden />
-  <button class="quiet" onclick={() => input?.click()}>Choose a picture</button>
+  <span class="buttons">
+    <button class="quiet" onclick={() => input?.click()}>Choose a picture</button>
+    {#if onRemove && picture !== null && picture.kind !== "usual"}<button class="quiet" onclick={onRemove}>Use the usual icon</button>{/if}
+  </span>
 </div>
 
 <style>
@@ -36,6 +41,11 @@
     gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   p {
     margin: 0;

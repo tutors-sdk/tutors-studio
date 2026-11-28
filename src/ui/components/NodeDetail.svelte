@@ -6,9 +6,10 @@
   import AddItem from "./AddItem.svelte";
   import MakeVisible from "./MakeVisible.svelte";
   import type { DroppedFile } from "../../domain/material.ts";
-  import { stepAction, type ArrangeAction, type DropPlace } from "../../domain/arrange.ts";
+  import { removable, stepAction, type ArrangeAction, type DropPlace } from "../../domain/arrange.ts";
   import { DRAGGED, dropOver, endDrag, startDrag } from "../dragging.ts";
   import Arrange from "./Arrange.svelte";
+  import RemoveFolder from "./RemoveFolder.svelte";
   import CardPictureRow from "./CardPicture.svelte";
   import CourseDetailsForm from "./CourseDetails.svelte";
   import OutcomesForm from "./Outcomes.svelte";
@@ -42,6 +43,7 @@
     assistant,
     showFileNames = false,
     pages = [],
+    files = [],
     savedNow = [],
     onEdit,
     onWrite,
@@ -139,6 +141,9 @@
   });
   const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "week" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
+  const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);
+  /** A page or file in this folder, to the bin through a plan (STU-0367); not on the course home, whose files are the course's own settings. */
+  const removeFile = $derived(arrange && node.path !== "" ? (path: string) => arrange?.onArrange({ action: "remove", item: path }) : undefined);
   const step = (item: MapNode, by: -1 | 1) => (arrange ? stepAction(arrange.root, item.path, by) : null);
   // Asking the assistant for a plan can take a while; say so until its plan, or why there is none, is shown.
   let asking = $state(false);
@@ -294,8 +299,12 @@
   {#if arrange && arrangeable(node)}
     {#key node.path}
       <Arrange item={{ path: node.path, title: heading, kind: node.kind }} {hidden} places={arrange.places} onArrange={arrange.onArrange}>
-        <CardPictureRow {picture} kindWord={kindWord(node)} onChoose={choosePicture} />
+        <CardPictureRow {picture} kindWord={kindWord(node)} onChoose={choosePicture} onRemove={removePicture} />
       </Arrange>
+    {/key}
+  {:else if arrange && removable(node.path)}
+    {#key node.path}
+      <RemoveFolder name={heading} leftOut={node.excluded} onRemove={() => arrange.onArrange({ action: "remove", item: node.path })} />
     {/key}
   {/if}
 
@@ -348,12 +357,21 @@
         suggest={assistant && outcomes.draft ? { name: assistant.name, asking, onSuggest: (description) => outcomes.draft && askFor(outcomes.draft(description)) } : undefined}
       />
     {/if}
-    <div class="course-picture"><CardPictureRow {picture} kindWord="course" onChoose={choosePicture} /></div>
+    <div class="course-picture"><CardPictureRow {picture} kindWord="course" onChoose={choosePicture} onRemove={removePicture} /></div>
     {#if onRollOver}<RollOver courseName={details.title} {onRollOver} />{/if}
   {/if}
 
-  {#if (onWrite || onEdit) && pages.length > 0 && !node.excluded}
-    <PageList {heading} {pages} {savedNow} {showFileNames} {onWrite} {onEdit} />
+  {#if (pages.length > 0 && (((onWrite || onEdit) && !node.excluded) || removeFile)) || (files.length > 0 && removeFile)}
+    <PageList
+      {heading}
+      {pages}
+      {savedNow}
+      {showFileNames}
+      onWrite={node.excluded ? undefined : onWrite}
+      onEdit={node.excluded ? undefined : onEdit}
+      files={removeFile ? files : []}
+      onRemove={removeFile}
+    />
   {/if}
 </section>
 

@@ -11,8 +11,14 @@
     showFileNames: boolean;
     onWrite?: (path: string) => void;
     onEdit?: (path: string) => void;
+    /** The other files directly in the folder, by path: a PDF, a picture, a zip (STU-0368). */
+    files?: string[];
+    /** Plans moving one page or file to the bin; shown first, like every change (STU-0367). */
+    onRemove?: (path: string) => void;
   }
-  let { heading, pages, savedNow, showFileNames, onWrite, onEdit }: Props = $props();
+  let { heading, pages, savedNow, showFileNames, onWrite, onEdit, files = [], onRemove }: Props = $props();
+
+  const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
   /** A page's name as a lecturer reads it: "01.First-page.md" is "First page". */
   const pageName = (path: string) =>
@@ -24,24 +30,41 @@
       .trim() || "Page";
   /** "Week 1 lab's pages"; a name ending in s takes the apostrophe alone: "Readings' pages". */
   const pagesTitle = $derived(`${heading}${/s$/i.test(heading) ? "'" : "'s"} ${pages.length === 1 ? "page" : "pages"}`);
+  const filesTitle = $derived(`${heading}${/s$/i.test(heading) ? "'" : "'s"} ${files.length === 1 ? "file" : "files"}`);
   const pageState = (page: PageEntry) => (savedNow.includes(page.path) ? "Saved just now" : page.written ? "Written" : "Not written yet");
 </script>
 
-<h3 class="items-title">{pagesTitle}</h3>
-<ul class="pages">
-  {#each pages as page (page.path)}
-    <li>
-      <span class="page-name">
-        {showFileNames ? page.path.slice(page.path.lastIndexOf("/") + 1) : pageName(page.path)}
-        <span class="page-state" class:unwritten={!page.written && !savedNow.includes(page.path)}>{pageState(page)}</span>
-      </span>
-      <span class="page-actions">
-        {#if onWrite}<button class="quiet" onclick={() => onWrite(page.path)}>Write</button>{/if}
-        {#if onEdit}<button class="quiet" onclick={() => onEdit(page.path)}>Edit the markdown</button>{/if}
-      </span>
-    </li>
-  {/each}
-</ul>
+{#if pages.length > 0}
+  <h3 class="items-title">{pagesTitle}</h3>
+  <ul class="pages">
+    {#each pages as page (page.path)}
+      <li>
+        <span class="page-name">
+          {showFileNames ? page.path.slice(page.path.lastIndexOf("/") + 1) : pageName(page.path)}
+          <span class="page-state" class:unwritten={!page.written && !savedNow.includes(page.path)}>{pageState(page)}</span>
+        </span>
+        <span class="page-actions">
+          {#if onWrite}<button class="quiet" onclick={() => onWrite(page.path)}>Write</button>{/if}
+          {#if onEdit}<button class="quiet" onclick={() => onEdit(page.path)}>Edit the markdown</button>{/if}
+          {#if onRemove}<button class="quiet" onclick={() => onRemove(page.path)} aria-label={`Remove the page ${pageName(page.path)}`}>Remove</button>{/if}
+        </span>
+      </li>
+    {/each}
+  </ul>
+{/if}
+{#if files.length > 0}
+  <h3 class="items-title">{filesTitle}</h3>
+  <ul class="pages">
+    {#each files as file (file)}
+      <li>
+        <span class="page-name">{fileName(file)}</span>
+        {#if onRemove}
+          <span class="page-actions"><button class="quiet" onclick={() => onRemove(file)} aria-label={`Remove ${fileName(file)}`}>Remove</button></span>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/if}
 
 <style>
   .items-title {

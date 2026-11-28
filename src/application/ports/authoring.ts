@@ -143,6 +143,8 @@ export interface AuthoringPort {
   cardPicture(folder: string): Promise<CardPicture>;
   /** The plan that makes a chosen file a folder's card picture, or why it can't be (STU-0106, STU-0107). */
   planPicture(folder: string, file: DroppedFile): Promise<ArrangePlan>;
+  /** The plan that takes a card's picture or icon away so it shows the usual icon, or why there is none (STU-0369, STU-0370). */
+  planPictureRemoval(folder: string): Promise<ArrangePlan>;
   /** The quiz in a quiz folder, read into the designer's form. Reads only. */
   openQuiz(folder: string): Promise<OpenedQuiz>;
   /** The plan that saves a designer's quiz, or the sentence that says what to change first. Nothing is written. */
@@ -167,6 +169,8 @@ export interface AuthoringPort {
   planVisible(folder: string, word: string): Promise<ItemPlan>;
   /** The markdown pages directly inside a folder, by name, each with whether the lecturer has written it yet. Reads only. */
   pages(folder: string): Promise<PageEntry[]>;
+  /** The files directly inside a folder that are not pages, by path, each removable to the bin (STU-0368). Reads only. */
+  files(folder: string): Promise<string[]>;
   /** Each week's state for the course home: empty, with pages still to write, or written (feature 9). Reads only. */
   weekStates(): Promise<Record<string, WeekState>>;
   /** Calls back when files in the course change on disk, by Studio or another app (feature 9); returns the way to stop. */
