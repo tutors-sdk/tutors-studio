@@ -4,18 +4,20 @@ This week is listed under `ignore` in the course's `properties.yaml`, so Tutors 
 
 Each video slot in the guide is marked on its page with a 🎬 note and an HTML comment, `<!-- VIDEO: name -->`, that students never see.
 
-| Slot                | Where                                           | Length    |
-| ------------------- | ----------------------------------------------- | --------- |
-| `welcome`           | Week 1, the panel note at the top               | 2 minutes |
-| `first-course`      | Week 2, lab **Your first course**               | 4 minutes |
-| `loading`           | Week 2, **Loading a course you already have**   | 3 minutes |
-| `adding-material`   | Week 3, lab **Adding material**                 | 4 minutes |
-| `writing-pages`     | Week 3, lab **Writing pages**                   | 5 minutes |
-| `check-and-publish` | Week 4, lab **Check and publish**               | 4 minutes |
-| `library`           | Week 5, **Your library**                        | 3 minutes |
-| `advanced-mode`     | Week 6, **Advanced mode**                       | 3 minutes |
-| `ai-agents`         | Week 6, lab **Configuring AI agents**           | 5 minutes |
-| `dev-tutors`        | Week 6, lab **A development version of Tutors** | 5 minutes |
+| Slot                | Where                                                    | Length    |
+| ------------------- | -------------------------------------------------------- | --------- |
+| `welcome`           | Week 1, the panel note at the top                        | 2 minutes |
+| `first-course`      | Week 2, lab **Your first course**                        | 4 minutes |
+| `guided-mode`       | Week 2, lab **Your first course**, step **Guided mode**  | 3 minutes |
+| `loading`           | Week 2, **Loading a course you already have**            | 3 minutes |
+| `adding-material`   | Week 3, lab **Adding material**                          | 4 minutes |
+| `upload-buttons`    | Week 3, lab **Adding material**, step **Upload buttons** | 2 minutes |
+| `writing-pages`     | Week 3, lab **Writing pages**                            | 5 minutes |
+| `check-and-publish` | Week 4, lab **Check and publish**                        | 4 minutes |
+| `library`           | Week 5, **Your library**                                 | 3 minutes |
+| `advanced-mode`     | Week 6, **Advanced mode**                                | 3 minutes |
+| `ai-agents`         | Week 6, lab **Configuring AI agents**                    | 5 minutes |
+| `dev-tutors`        | Week 6, lab **A development version of Tutors**          | 5 minutes |
 
 ## Putting a video in
 

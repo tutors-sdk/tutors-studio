@@ -43,10 +43,30 @@ async function webDev(page: Page, url: string): Promise<void> {
   await button(page, "Start a new course").click();
   await page.locator("#name").fill("Web Development II");
   await page.locator("#lecturer").fill("A. Lecturer");
+  await page.getByText("I'll find my own way").click();
   await button(page, "Continue").click();
   await page.locator("#example").selectOption("web-dev-2");
   await button(page, "Create course").click();
   await page.getByText("Everything checks out.").first().waitFor();
+  await page.waitForTimeout(500);
+  await quietHelper(page);
+}
+
+/** A Lecture and lab course made in guided mode, open at the guide's first step. */
+async function guided(page: Page, url: string): Promise<void> {
+  await start(page, url);
+  await quietHelper(page);
+  await button(page, "Start a new course").click();
+  await page.locator("#name").fill("Web Development II");
+  await page.locator("#lecturer").fill("A. Lecturer");
+  await page.getByText("Guide me, week by week").click();
+  await button(page, "Continue").click();
+  await page.getByText("Lecture and lab", { exact: true }).click();
+  await button(page, "Create course").click();
+  await page
+    .getByText(/^Guided/i)
+    .first()
+    .waitFor();
   await page.waitForTimeout(500);
   await quietHelper(page);
 }
@@ -97,6 +117,34 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
       await button(page, "Start a new course").click();
       await page.locator("#name").fill("Web Development II");
       await page.locator("#lecturer").fill("A. Lecturer");
+    },
+  },
+  "guided-week": {
+    file: "topic-02-first-course/lab-01-first-course/img/guided-week.png",
+    take: guided,
+  },
+  "guided-lab": {
+    file: "topic-03-add-and-write/lab-01-adding-material/img/guided-lab.png",
+    take: async (page, url) => {
+      await guided(page, url);
+      await button(page, "Skip for now").click();
+      await page.getByRole("button", { name: "Upload your lab content" }).waitFor();
+      await page.waitForTimeout(400);
+      await quietHelper(page);
+    },
+  },
+  "upload-slides": {
+    file: "topic-03-add-and-write/lab-01-adding-material/img/upload-slides.png",
+    take: async (page, url) => {
+      await guided(page, url);
+      await button(page, "Leave the guide").click();
+      await page
+        .getByRole("button", { name: /Week 1 lecture/ })
+        .first()
+        .click();
+      await page.getByRole("button", { name: "Upload your slides (PDF)" }).waitFor();
+      await page.waitForTimeout(400);
+      await quietHelper(page);
     },
   },
   "reference-course": {

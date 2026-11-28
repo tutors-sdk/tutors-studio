@@ -11,12 +11,12 @@ Everyday Studio for every lecturer. Advanced Studio for people who use a termina
 
 Weeks 1 to 5. You'll make a course from a reference course, add slides, labs and readings, write pages, arrange the weeks, check the course and put it online. You never see a folder name, a line of markdown or a Git command.
 
-| Week | You'll learn to                                                    |
-| ---- | ------------------------------------------------------------------ |
-| 2    | Install Studio, start a course, load one you already have          |
-| 3    | Add material by name or by dropping files, write pages and quizzes |
-| 4    | Arrange weeks, undo anything, check the course and publish it      |
-| 5    | Run the term, keep learning outcomes, use your library of courses  |
+| Week | You'll learn to                                                                           |
+| ---- | ----------------------------------------------------------------------------------------- |
+| 2    | Install Studio, start a course with or without the guided mode, load one you already have |
+| 3    | Add material by name, by upload buttons or by dropping files, write pages and quizzes     |
+| 4    | Arrange weeks, undo anything, check the course and publish it                             |
+| 5    | Run the term, keep learning outcomes, use your library of courses                         |
 
 ## Advanced Studio
 
