@@ -6,6 +6,7 @@
   import type { Attachment } from "../../domain/attachments.ts";
   import type { DroppedFile } from "../../domain/material.ts";
   import type { Plan } from "../../domain/plan.ts";
+  import type { EditorOnScreen } from "../page-on-screen.ts";
 
   interface Props {
     opened: OpenedPage;
@@ -15,8 +16,13 @@
     onClose: () => void;
     /** Notes and lab steps: a file attached to the page, saved in its archives/ folder and linked at the cursor (ADR 0040). */
     onAttach?: (file: DroppedFile, pending: readonly Attachment[]) => Promise<AttachResult>;
+    /** Hands the helper this page while the editor is on screen, so the assistant can read it and write into it (ADR 0075). */
+    onScreen?: (editor: EditorOnScreen | null) => void;
   }
-  let { opened, render, onPlan, onAccept, onClose, onAttach }: Props = $props();
+  let { opened, render, onPlan, onAccept, onClose, onAttach, onScreen }: Props = $props();
+  /** What the editor says after the assistant wrote into it, with Undo beside it (STU-0389); "" when it says nothing. */
+  let wrote = $state("");
+  let undoWriting: (() => void) | undefined;
 
   let attachments = $state<Attachment[]>([]);
   let chooser = $state<HTMLInputElement>();
@@ -60,6 +66,7 @@
   }
 
   async function save() {
+    wrote = "";
     const result = await onPlan(view?.state.doc.toString() ?? source, attachments);
     if (result.ok) plan = result.plan;
     else problem = result.message;
@@ -69,13 +76,14 @@
     if (!host) return;
     let cancelled = false;
     void (async () => {
-      const [{ EditorState }, cmView, commands, language, { markdown }, { tags }] = await Promise.all([
+      const [{ EditorState }, cmView, commands, language, { markdown }, { tags }, writing] = await Promise.all([
         import("@codemirror/state"),
         import("@codemirror/view"),
         import("@codemirror/commands"),
         import("@codemirror/language"),
         import("@codemirror/lang-markdown"),
         import("@lezer/highlight"),
+        import("../source-writing.ts"),
       ]);
       if (cancelled || !host) return;
       const highlight = language.HighlightStyle.define([
@@ -104,10 +112,31 @@
           ],
         }),
       });
+      // The words the helper read, so the assistant's answer goes back where they were (ADR 0075).
+      let read: import("../source-writing.ts").ReadRange | undefined;
+      undoWriting = () => {
+        if (view) commands.undo(view);
+        wrote = "";
+        view?.focus();
+      };
+      onScreen?.({
+        read: () => {
+          const found = writing.readSource(view!.state);
+          read = found.range;
+          return { text: found.text, selected: found.selected };
+        },
+        put: (words, into, said) => {
+          if (!view) return;
+          view.dispatch(writing.sourceChange(view.state, words, into, read));
+          wrote = said;
+          view.focus();
+        },
+      });
     })();
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      onScreen?.(null);
       view?.destroy();
     };
   });
@@ -156,6 +185,12 @@
     <LeaveUnsaved onSave={() => ((leaving = null), void save())} onDiscard={() => ((leaving = null), go())} onKeep={() => (leaving = null)} />
   {/if}
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if wrote}
+    <div class="wrote" role="status">
+      <p>{wrote}</p>
+      <button class="quiet" onclick={() => undoWriting?.()}>Undo</button>
+    </div>
+  {/if}
   {#if plan}
     {@const accepted = plan}
     <div class="plan" role="group" aria-labelledby="save-plan">
@@ -247,6 +282,16 @@
   }
   .problem {
     color: var(--ui-danger);
+  }
+  .wrote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-card);
+    background: var(--ui-surface);
   }
   .toolbar {
     display: flex;

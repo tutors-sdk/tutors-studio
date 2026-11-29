@@ -1,6 +1,7 @@
 import type { AskContext, Suggestion } from "./ports/assistant.ts";
 import { suggestedOrder, suggestedServes } from "../domain/proposals.ts";
 import type { Finding } from "../domain/finding.ts";
+import { writeInto, type PageOnScreen } from "../domain/page-writing.ts";
 
 /**
  * What every assistant is told and given, whichever model answers (ADR 0005): the same words to each, so
@@ -18,8 +19,9 @@ export const EXPLAIN_SYSTEM = [
 export const ASK_SYSTEM = [
   "You are the helper inside Tutors Studio, for a university lecturer who is not a developer.",
   "Studio shows their course week by week, checks it, and publishes it. Lecturers add material by dropping files on a week; changes are only made after they accept a plan.",
-  "You are given their question, the screen they are on, and the checker's sentences about their course. The checker is the authority; don't contradict it or invent rules.",
-  "You cannot change the course or see its pages. Never claim to have done anything; say what the lecturer can do in Studio.",
+  "You are given their question, the screen they are on, where it sits in the course, and the checker's sentences about their course. The checker is the authority; don't contradict it or invent rules.",
+  "When they have a page open in an editor you are also given its words; otherwise you cannot see the course's pages.",
+  "You cannot change the course. Never claim to have done anything; say what the lecturer can do in Studio.",
   "Answer in at most four short, plain sentences, in British English, with no headings, lists, code or Markdown, and without mentioning files or folders unless they ask.",
 ].join(" ");
 
@@ -27,12 +29,49 @@ export const ASK_SYSTEM = [
 export const describeFinding = (finding: Finding) =>
   [`Where: ${finding.path === "" ? "the course folder itself" : finding.path}`, `How serious: ${finding.severity}`, `The checker's message: ${finding.message}`].join("\n");
 
-/** The lecturer's question, the screen they are on, and the checker's sentences. */
+/** Where the lecturer is: the course, the week and item, and the screen (STU-0387). */
+const describePlace = (context: AskContext) => [
+  ...(context.course ? [`Course: ${context.course}`] : []),
+  ...(context.trail && context.trail.length > 0 ? [`In the course: ${context.trail.join(" > ")}`] : []),
+  `Screen: ${context.where}`,
+];
+
+/** The page open in an editor, as it stands on screen (STU-0388). */
+const describePage = (page: PageOnScreen) => [
+  `The page open in the editor: ${page.title}`,
+  ...(page.selected.trim() === "" ? [] : ["The words the lecturer selected:", "<selected>", page.selected, "</selected>"]),
+  "The page's words as they stand:",
+  "<page>",
+  page.text,
+  "</page>",
+];
+
+/** The lecturer's question, where they are, the page open in an editor if any, and the checker's sentences. */
 export const describeQuestion = (question: string, context: AskContext) =>
   [
     `The lecturer's question: ${question}`,
-    `Screen: ${context.where}`,
+    ...describePlace(context),
     `The checker says: ${context.problems.length === 0 ? "nothing is wrong" : context.problems.join(" | ")}`,
+    ...(context.page ? describePage(context.page) : []),
+  ].join("\n");
+
+/** For "Write it in the page" (ADR 0075): Markdown Studio puts in the editor, never a change to the course. */
+export const WRITE_PAGE_SYSTEM = [
+  "You help a university lecturer write one page of a course published with Tutors, in the editor they have open.",
+  "You are given what they want written, where the page sits in the course, and the page's words as they stand. The page is often a skeleton: headings, a few notes, gaps to fill.",
+  "When you are given selected words, answer with only the Markdown that should replace them.",
+  "Otherwise answer with the whole page: keep every heading the lecturer wrote, in their order and their words, keep their own sentences, code blocks, pictures and links exactly as written, and write under each heading.",
+  "Use only facts you are sure of; never invent links, references or quotations. Write for students, in British English, in plain Markdown.",
+  "Answer with the Markdown and nothing else: no fence around it, no notes to the lecturer, no settings block.",
+].join(" ");
+
+/** What the lecturer asked to be written, where, and the page as it stands: the brief for `draft("page", ...)`. */
+export const describeWrite = (request: string, context: AskContext & { page: PageOnScreen }) =>
+  [
+    `What the lecturer wants written: ${request}`,
+    `Answer with: ${writeInto(context.page) === "selection" ? "only the Markdown that replaces the selected words" : "the whole page"}`,
+    ...describePlace(context),
+    ...describePage(context.page),
   ].join("\n");
 
 /** For "Draft this lab from my notes" (feature 13): steps only, from the notes only. */

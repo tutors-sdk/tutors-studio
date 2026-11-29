@@ -6,6 +6,7 @@
   import type { Attachment } from "../../domain/attachments.ts";
   import type { DroppedFile } from "../../domain/material.ts";
   import type { Plan } from "../../domain/plan.ts";
+  import type { EditorOnScreen } from "../page-on-screen.ts";
   import { CODE_LANGUAGES, DIAGRAM_STARTER, MATHS_STARTER, codeLanguage } from "../../domain/markdown-blocks.ts";
 
   interface Props {
@@ -19,8 +20,12 @@
     onSource?: () => void;
     /** Notes and lab steps: a file attached to the page, saved in its downloads and linked where the cursor is (ADR 0040). */
     onAttach?: (file: DroppedFile, pending: readonly Attachment[]) => Promise<AttachResult>;
+    /** Hands the helper this page while the editor is on screen, so the assistant can read it and write into it (ADR 0075). */
+    onScreen?: (editor: EditorOnScreen | null) => void;
   }
-  let { opened, title, onPlan, onAccept, onClose, onSource, onAttach }: Props = $props();
+  let { opened, title, onPlan, onAccept, onClose, onSource, onAttach, onScreen }: Props = $props();
+  /** What the editor says after the assistant wrote into it, with Undo beside it (STU-0389); "" when it says nothing. */
+  let wrote = $state("");
 
   let attachments = $state<Attachment[]>([]);
   let chooser = $state<HTMLInputElement>();
@@ -69,7 +74,7 @@
     if (!host || opened.plainProblem !== null) return;
     let cancelled = false;
     let made: Editor | undefined;
-    void import("../plain-writing.ts").then(({ plainEditor, throughPlainWriting }) => {
+    void import("../plain-writing.ts").then(({ plainEditor, throughPlainWriting, readPlain, putPlain }) => {
       if (cancelled || !host) return;
       // The editor reads the page back once, so "changed" means the lecturer changed something, not the formatting.
       const start = throughPlainWriting(opened.markdown);
@@ -81,9 +86,24 @@
       made.on("transaction", () => tick++);
       made.view.dom.setAttribute("aria-label", `${title}, as students will read it`);
       editor = made;
+      // The selection the helper read, so the assistant's answer goes back where it was (ADR 0075).
+      let range: { from: number; to: number } | undefined;
+      const mounted = made;
+      onScreen?.({
+        read: () => {
+          const found = readPlain(mounted);
+          range = found.range;
+          return { text: found.text, selected: found.selected };
+        },
+        put: (words, into, said) => {
+          putPlain(mounted, words, into, range);
+          wrote = said;
+        },
+      });
     });
     return () => {
       cancelled = true;
+      onScreen?.(null);
       made?.destroy();
     };
   });
@@ -135,7 +155,13 @@
     asking = null;
   }
 
+  function undoWriting() {
+    run((c) => c.undo());
+    wrote = "";
+  }
+
   async function save() {
+    wrote = "";
     if (!editor) return;
     const { pageOf } = await import("../plain-writing.ts");
     const result = await onPlan(pageOf(editor), attachments);
@@ -167,6 +193,12 @@
     <p class="problem" role="alert">{opened.plainProblem}</p>
   {:else}
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+    {#if wrote}
+      <div class="wrote" role="status">
+        <p>{wrote}</p>
+        <button class="quiet" onclick={undoWriting}>Undo</button>
+      </div>
+    {/if}
     {#if plan}
       {@const accepted = plan}
       <div class="plan" role="group" aria-labelledby="writing-plan">
@@ -297,6 +329,19 @@
   }
   .problem {
     color: var(--ui-danger);
+  }
+  .wrote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-card);
+    background: var(--ui-surface);
+  }
+  .wrote p {
+    margin: 0;
   }
   .chooser {
     display: none;

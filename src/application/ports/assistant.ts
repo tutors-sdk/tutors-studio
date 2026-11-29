@@ -1,4 +1,5 @@
 import type { Finding } from "../../domain/finding.ts";
+import type { PageOnScreen } from "../../domain/page-writing.ts";
 
 export interface AssistantCapabilities {
   streaming: boolean;
@@ -17,16 +18,25 @@ export interface Suggestion {
   for?: string;
 }
 
-/** What the assistant may know when the lecturer asks it something: the screen and the checker's sentences, never a page's content. */
+/**
+ * What the assistant may know when the lecturer asks it something: the screen, where it sits in the course,
+ * the checker's sentences, and the page open in an editor, if one is (ADR 0075). Never a page that isn't open.
+ */
 export interface AskContext {
   /** The screen or week the lecturer is on, as a title. */
   where: string;
   /** The checker's own sentences about this course. */
   problems: string[];
+  /** The open course's title. */
+  course?: string;
+  /** The week and item on screen, as titles, the week first (STU-0387). */
+  trail?: string[];
+  /** The page open in an editor, with its words as they stand on screen (STU-0388). */
+  page?: PageOnScreen;
 }
 
 export type SuggestTask = "title" | "icon" | "summary" | "order" | "serves";
-export type DraftKind = "note" | "lab-steps" | "handbook" | "calendar-row" | "outcomes";
+export type DraftKind = "note" | "lab-steps" | "handbook" | "calendar-row" | "outcomes" | "page";
 
 /**
  * Driven port: a model that helps the lecturer (ADR 0005). Ollama, Claude, ChatGPT, Gemini or none.
@@ -48,7 +58,8 @@ export interface AssistantPort {
   suggest(task: SuggestTask, context: Record<string, string>): Promise<Suggestion[]>;
   /**
    * A draft from the lecturer's brief; "lab-steps" is markdown with each step under a level-one heading,
-   * "outcomes" is JSON, {"outcomes": [{"text", "level"}]}, from a module description (ADR 0048). "" when it drafts none.
+   * "outcomes" is JSON, {"outcomes": [{"text", "level"}]}, from a module description (ADR 0048); "page" is Markdown for the
+   * page open in an editor, from the brief `describeWrite` makes (ADR 0075). "" when it drafts none.
    */
   draft(kind: DraftKind, brief: string): Promise<string>;
   review(findings: readonly Finding[]): Promise<string[]>;
