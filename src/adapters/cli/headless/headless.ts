@@ -51,6 +51,8 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "engagement") return runEngagement(authoring, print);
   if (command === "files") return runFiles(authoring, target, print);
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
+  // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
+  if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);
   if (command !== "check" && command !== "fix") {
     print(
       `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture or picture-off.`,
@@ -680,7 +682,7 @@ export async function runHandOff(handOff: HandOffPort, authoring: AuthoringPort,
     const outcome = await handOff.commitAndPush(message);
     if (!outcome.ok) {
       failed(outcome, print);
-      if (!(await handOff.status()).ignoresBuild) print("The ignore-build command adds it.");
+      if (!(await handOff.status()).ignoresBuild) print("The ignore-build command adds them.");
       return 1;
     }
     print(outcome.summary);

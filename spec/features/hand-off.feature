@@ -26,7 +26,7 @@ Feature: Checking a course and handing it off through git
       Given a course with no errors in a git repository with one changed file
       When the lecturer pushes with the message "Week 3 slides"
       Then the command shall print "Committed and pushed main to origin."
-      And git shall have run "add -A", then "commit -m Week 3 slides", then "push -u origin HEAD"
+      And git shall have run "rm -r --cached --ignore-unmatch --quiet -- .tutors-bin", then "add -A", then "commit -m Week 3 slides", then "push -u origin HEAD"
 
   @stu-0038 @ears-unwanted
   Rule: If the course's .gitignore does not leave out the generated json folder, then the Studio shall commit nothing and offer the plan that adds it.
@@ -37,7 +37,7 @@ Feature: Checking a course and handing it off through git
       Then the command shall print a line saying "doesn't leave out the generated json/ folder"
       And git shall have changed nothing
       When the lecturer accepts the plan that leaves json out of git
-      Then the course's .gitignore shall keep its own lines and end with "json/"
+      Then the course's .gitignore shall keep its own lines and leave out "json/"
       And a push with the message "Week 3 slides" shall now succeed
 
   @stu-0039 @ears-unwanted
@@ -68,8 +68,8 @@ Feature: Checking a course and handing it off through git
       And the course shall be unchanged
       When the lecturer sends with the message "Week 3 slides"
       Then the course shall hold "netlify.toml"
-      And the course's .gitignore shall keep its own lines and end with "json/"
-      And git shall have run "add -A", then "commit -m Week 3 slides", then "push -u origin HEAD"
+      And the course's .gitignore shall keep its own lines and leave out "/.tutors-bin/"
+      And git shall have run "rm -r --cached --ignore-unmatch --quiet -- .tutors-bin", then "add -A", then "commit -m Week 3 slides", then "push -u origin HEAD"
 
     Scenario: Nothing to add
       Given a course with no errors in a git repository with one changed file

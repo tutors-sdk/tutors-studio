@@ -40,9 +40,12 @@ export class NodeFileSystem implements FileSystemPort {
   async list(dir: string): Promise<DirEntry[]> {
     const entries = await readdir(this.at(dir), { withFileTypes: true });
     return Promise.all(
-      entries.map(async (entry): Promise<DirEntry> =>
-        entry.isDirectory() ? { name: entry.name, kind: "dir" } : { name: entry.name, kind: "file", size: (await stat(join(this.at(dir), entry.name))).size },
-      ),
+      entries.map(async (entry): Promise<DirEntry> => {
+        const full = join(this.at(dir), entry.name);
+        // A link is listed as a file of its own, as it always was, and marked so emptying the bin takes only the link.
+        if (entry.isSymbolicLink()) return { name: entry.name, kind: "file", size: (await lstat(full)).size, link: true };
+        return entry.isDirectory() ? { name: entry.name, kind: "dir" } : { name: entry.name, kind: "file", size: (await stat(full)).size };
+      }),
     );
   }
 
@@ -87,7 +90,9 @@ export class NodeFileSystem implements FileSystemPort {
 
   async remove(path: string): Promise<void> {
     const full = await this.changing(path);
-    if ((await lstat(full).catch(() => null))?.isSymbolicLink()) await removeLink(full);
+    const found = await lstat(full);
+    if (found.isSymbolicLink()) await removeLink(full);
+    else if (found.isDirectory()) await rmdir(full);
     else await rm(full);
   }
 

@@ -2,7 +2,7 @@ import { buildCourseMap } from "../../domain/course-map.ts";
 import { errorsFirst, withoutKindGuesses, type Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
 import { arrangedSelection, arrangeSummary, type ArrangeAction } from "../../domain/arrange.ts";
-import { BIN_FOLDER, binName, sameBytes, undoProblems, undoSummary, type Change } from "../../domain/history.ts";
+import { BIN_FOLDER, binName, binWords, emptyBinOps, sameBytes, undoProblems, undoSummary, type BinEntry, type Change } from "../../domain/history.ts";
 import { AssistantUnavailable, type AssistantPort } from "../ports/assistant.ts";
 import type {
   ApplyResult,
@@ -95,6 +95,20 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
   /** The changes applied since the course opened, newest first, and which change each undo plan puts back. */
   const changes: Change[] = [];
   const undoes = new Map<string, string>();
+  /** Everything in the bin, walked without following a link out of it (adapters list a link as a file). */
+  const binEntries = async (): Promise<BinEntry[]> => {
+    if (!(await fs.exists(BIN_FOLDER))) return [];
+    const found: BinEntry[] = [];
+    const walk = async (dir: string) => {
+      for (const entry of await fs.list(dir)) {
+        const path = `${dir}/${entry.name}`;
+        found.push({ path, kind: entry.kind, ...(entry.link ? { link: true } : {}) });
+        if (entry.kind === "dir" && !entry.link) await walk(path);
+      }
+    };
+    await walk(BIN_FOLDER);
+    return found;
+  };
 
   /** Every file under a folder, at any depth. */
   const filesUnder = async (folder: string): Promise<string[]> =>
@@ -186,6 +200,7 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
       const change = changes.find((entry) => entry.id === id);
       if (change === undefined) return { ok: false, message: undoProblems.unknown() };
       if (change.undoneBy !== undefined) return { ok: false, message: undoProblems.alreadyUndone() };
+      if (change.steps.length === 0) return { ok: false, message: binWords.cantPutBack() };
       const ops: FileOp[] = [];
       const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
       const added = change.steps.flatMap((step) => (step.kind === "bin" ? [step.path] : []));
@@ -348,6 +363,17 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
         .map((entry) => joined(folder, entry.name))
         .sort();
       return Promise.all(paths.map(async (path) => ({ path, written: !unwritten(text(await fs.read(path))) })));
+    },
+
+    async binContents(): Promise<string[]> {
+      return (await binEntries()).filter((entry) => entry.kind === "file" || entry.link === true).map((entry) => entry.path);
+    },
+
+    async planEmptyBin(): Promise<ArrangePlan> {
+      const entries = await binEntries();
+      const files = entries.filter((entry) => entry.kind === "file" || entry.link === true).length;
+      if (entries.length === 0) return { ok: false, message: binWords.empty() };
+      return { ok: true, plan: { id: deps.newId(), summary: binWords.summary(files), ops: emptyBinOps(entries) }, notes: [binWords.warning()], select: "" };
     },
 
     async files(folder: string): Promise<string[]> {

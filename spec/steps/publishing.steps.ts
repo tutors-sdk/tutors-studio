@@ -296,12 +296,12 @@ describeFeature(feature, ({ Rule }) => {
         let before: Record<string, string> = {};
         Given("a course with no errors on a computer with Deno but no Docker or Podman", async () => {
           cleanWithDeno();
-          await fs.write(".gitignore", new TextEncoder().encode("json/\n"));
+          await fs.write(".gitignore", new TextEncoder().encode("json/\n/.tutors-bin/\n"));
           before = fs.snapshot();
         });
         When("the lecturer saves the course", saves);
         Then("the command shall print {string}", prints);
-        And("the course shall be as it was, with the json folder left out of git", () => expect(fs.snapshot()).toEqual(before));
+        And("the course shall be as it was, with the json folder and the bin left out of git", () => expect(fs.snapshot()).toEqual(before));
       });
     },
   );

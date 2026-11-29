@@ -79,7 +79,7 @@ describeFeature(feature, ({ Rule }) => {
         });
         And("the plan shall add {string} and {string}", (_, first: string, second: string) => {
           expect(proposal.ok).toBe(true);
-          if (proposal.ok) expect(proposal.plan.ops.map((op) => (op.op === "write" ? op.path : op.to))).toEqual([`${LAB}/${first}`, `${LAB}/${second}`]);
+          if (proposal.ok) expect(proposal.plan.ops.map((op) => (op.op === "move" ? op.to : op.path))).toEqual([`${LAB}/${first}`, `${LAB}/${second}`]);
         });
         And("nothing shall have been written to the course", nothingWritten);
         When("the lecturer accepts the plan", accept);

@@ -1,5 +1,6 @@
 import { isMissingSetup } from "../../domain/finding.ts";
 import { BUILD_FOLDER } from "../../domain/publish.ts";
+import { BIN_IGNORE_LINES, ignoresBin } from "../../domain/history.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import type { CourseRulesPort } from "../ports/course-rules.ts";
 import type { FileSystemPort } from "../ports/file-system.ts";
@@ -11,10 +12,15 @@ export const ignoresBuild = (text: string) => text.split(/\r?\n/).some((line) =>
 
 export const readIgnore = async (fs: FileSystemPort) => ((await fs.exists(IGNORE)) ? new TextDecoder().decode(await fs.read(IGNORE)) : null);
 
-/** The write that adds the build folder to the course's .gitignore, keeping what is there. */
+/** A .gitignore that leaves out both what Studio keeps out of git: the build folder and the bin (ADR 0074). */
+export const ignoresBuildAndBin = (text: string) => ignoresBuild(text) && ignoresBin(text);
+
+/** The write that adds the build folder and the bin, whichever is missing, to the course's .gitignore, keeping what is there. */
 export async function ignoreBuildOp(fs: FileSystemPort): Promise<FileOp> {
   const current = (await readIgnore(fs)) ?? "";
-  const content = `${current}${current === "" || current.endsWith("\n") ? "" : "\n"}# The Tutors generator's output: Netlify builds it, so it never goes in git.\n${BUILD_FOLDER}/\n`;
+  let content = `${current}${current === "" || current.endsWith("\n") ? "" : "\n"}`;
+  if (!ignoresBuild(current)) content += `# The Tutors generator's output: Netlify builds it, so it never goes in git.\n${BUILD_FOLDER}/\n`;
+  if (!ignoresBin(current)) content += BIN_IGNORE_LINES;
   return { op: "write", path: IGNORE, content: new TextEncoder().encode(content) };
 }
 
@@ -27,6 +33,6 @@ export async function setupOps(fs: FileSystemPort, rules: CourseRulesPort): Prom
     .filter(isMissingSetup)
     .flatMap((finding) => (finding.fix?.op === "write" ? [{ op: "write" as const, path: finding.fix.path, content: new TextEncoder().encode(finding.fix.content) }] : []));
   const ignore = await readIgnore(fs);
-  if (ignore === null || !ignoresBuild(ignore)) ops.push(await ignoreBuildOp(fs));
+  if (ignore === null || !ignoresBuildAndBin(ignore)) ops.push(await ignoreBuildOp(fs));
   return ops;
 }

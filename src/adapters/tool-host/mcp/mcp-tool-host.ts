@@ -42,7 +42,7 @@ const mapOf = (node: MapNode): unknown => ({
   ...(node.children.length > 0 ? { children: node.children.map(mapOf) } : {}),
 });
 
-const opsOf = (plan: Plan) => plan.ops.map((op) => (op.op === "write" ? { write: op.path } : { move: op.from, to: op.to }));
+const opsOf = (plan: Plan) => plan.ops.map((op) => (op.op === "move" ? { move: op.from, to: op.to } : op.op === "delete" ? { delete: op.path } : { write: op.path }));
 
 /**
  * The authoring use cases as MCP tools (ADR 0007, ADR 0051). Reading tools read; `propose_*` tools make a
