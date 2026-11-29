@@ -7,6 +7,7 @@ import {
   ORDER_SYSTEM,
   DRAFT_OUTCOMES_SYSTEM,
   SERVES_SYSTEM,
+  WRITE_PAGE_SYSTEM,
   describeServes,
   servesSuggestions,
   describeFinding,
@@ -49,12 +50,13 @@ async function call(send: typeof fetch, path: string, body?: unknown): Promise<u
  */
 export function ollamaAssistant(options: OllamaOptions): AssistantPort {
   const send = options.fetch ?? fetch;
-  async function ask(text: string, system: string): Promise<string> {
+  /** `room` widens the model's context past Ollama's small default, for a whole page and its answer. */
+  async function ask(text: string, system: string, room?: number): Promise<string> {
     const reply = (await call(send, "/api/chat", {
       model: options.model,
       stream: false,
       // Plain explanations, not creative writing.
-      options: { temperature: 0.2 },
+      options: { temperature: 0.2, ...(room ? { num_ctx: room } : {}) },
       messages: [
         { role: "system", content: system },
         { role: "user", content: text },
@@ -75,7 +77,8 @@ export function ollamaAssistant(options: OllamaOptions): AssistantPort {
         : task === "serves"
           ? servesSuggestions(await ask(describeServes(context), SERVES_SYSTEM), context, "the model on this computer")
           : [],
-    draft: async (kind, brief) => (kind === "lab-steps" ? ask(brief, DRAFT_LAB_SYSTEM) : kind === "outcomes" ? ask(brief, DRAFT_OUTCOMES_SYSTEM) : ""),
+    draft: async (kind, brief) =>
+      kind === "lab-steps" ? ask(brief, DRAFT_LAB_SYSTEM) : kind === "outcomes" ? ask(brief, DRAFT_OUTCOMES_SYSTEM) : kind === "page" ? ask(brief, WRITE_PAGE_SYSTEM, 8_192) : "",
     review: async () => [],
   };
 }

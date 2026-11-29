@@ -7,6 +7,7 @@ import {
   ORDER_SYSTEM,
   DRAFT_OUTCOMES_SYSTEM,
   SERVES_SYSTEM,
+  WRITE_PAGE_SYSTEM,
   describeServes,
   servesSuggestions,
   describeFinding,
@@ -42,11 +43,12 @@ export function anthropicAssistant(options: AnthropicOptions): AssistantPort {
   // A desktop app holding the lecturer's own key is the case the browser flag exists for: no one else sees the key.
   const client = new Anthropic({ apiKey: options.apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 60_000, ...(options.fetch ? { fetch: options.fetch } : {}) });
 
-  async function ask(text: string, system = EXPLAIN_SYSTEM): Promise<string> {
+  /** `room` is the most Claude may answer with: a page written whole needs more than an explanation. */
+  async function ask(text: string, system = EXPLAIN_SYSTEM, room = 2048): Promise<string> {
     try {
       const response = await client.beta.messages.create({
         model: options.model,
-        max_tokens: 2048,
+        max_tokens: room,
         // Short explanations, not hard reasoning; Opus 5.5 always thinks, so effort is the dial.
         output_config: { effort: "low" },
         // If a safety classifier declines, Anthropic retries on its recommended model instead of failing.
@@ -76,7 +78,8 @@ export function anthropicAssistant(options: AnthropicOptions): AssistantPort {
         : task === "serves"
           ? servesSuggestions(await ask(describeServes(context), SERVES_SYSTEM), context, "Claude")
           : [],
-    draft: async (kind, brief) => (kind === "lab-steps" ? ask(brief, DRAFT_LAB_SYSTEM) : kind === "outcomes" ? ask(brief, DRAFT_OUTCOMES_SYSTEM) : ""),
+    draft: async (kind, brief) =>
+      kind === "lab-steps" ? ask(brief, DRAFT_LAB_SYSTEM) : kind === "outcomes" ? ask(brief, DRAFT_OUTCOMES_SYSTEM) : kind === "page" ? ask(brief, WRITE_PAGE_SYSTEM, 16_000) : "",
     review: async () => [],
   };
 }

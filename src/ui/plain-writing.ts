@@ -49,3 +49,19 @@ export const throughPlainWriting = (markdown: string): string => {
     editor.destroy();
   }
 };
+
+/** The page as the helper gives it to the assistant (ADR 0075): the writing, and the words selected as plain text. */
+export function readPlain(editor: Editor): { text: string; selected: string; range: { from: number; to: number } } {
+  const { from, to } = editor.state.selection;
+  return { text: editor.getMarkdown(), selected: from === to ? "" : editor.state.doc.textBetween(from, to, "\n\n"), range: { from, to } };
+}
+
+/**
+ * The assistant's Markdown put into a page written plainly, as one change Undo takes back (STU-0389): in place
+ * of `range` (the selection when the page was read), or as the whole writing, the settings at the top kept.
+ */
+export function putPlain(editor: Editor, markdown: string, into: "selection" | "page", range?: { from: number; to: number }) {
+  const chain = editor.chain().focus();
+  if (into === "selection" && range) chain.insertContentAt(range, markdown, { contentType: "markdown" }).run();
+  else chain.setContent(markdown, { contentType: "markdown", emitUpdate: true }).run();
+}

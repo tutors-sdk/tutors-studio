@@ -18,7 +18,7 @@
   import type { CompanionDestination, CompanionEvent } from "../application/companion/moments.ts";
   import { workspaceFeatures } from "../domain/workspace.ts";
   import { flatten, placeName } from "../domain/course-map.ts";
-  import { lecturerFindings } from "../domain/finding.ts";
+  import { HelperOnScreen } from "./helper-on-screen.svelte.ts";
   import NodeDetail from "./components/NodeDetail.svelte";
   import QuizDesigner from "./components/QuizDesigner.svelte";
   import { emptyQuiz, quizPlace, type QuizForm } from "../domain/quiz.ts";
@@ -146,14 +146,11 @@
       needsPermission: prefs.chosen !== null && !prefs.allowed,
       hidden: prefs.companionHidden,
     });
-  function askCompanion(question: string) {
-    const panes: Record<string, string> = { editing: "The markdown editor", writing: "Writing a page", check: "Check and publish", publishing: "Publishing" };
-    const where = (pane && panes[pane.kind]) ?? (settingsOpen ? "Settings" : (selectedNode?.title ?? selectedNode?.name ?? "The start screen"));
-    return (course?.companion ?? guide).ask(question, {
-      where,
-      problems: (features.fileNames ? (view?.findings ?? []) : lecturerFindings(view?.findings ?? [])).slice(0, 30).map((finding) => finding.message),
-    });
-  }
+  /** What the helper knows of the screen (ADR 0075): where the lecturer is, and the page open in an editor. */
+  const helper = new HelperOnScreen(() => ({
+    ...{ pane: pane?.kind ?? (settingsOpen ? "settings" : null), node: selectedNode, view, course, page: writing ?? editing },
+    ...{ fileNames: features.fileNames, guide, chosen: prefs.chosen },
+  }));
   function companionGo(place: CompanionDestination) {
     voice.hush();
     if (place === "problem") {
@@ -416,6 +413,7 @@
             onAccept={acceptPage}
             onClose={() => (pane = null)}
             onSource={features.markdownEditor ? () => editPage(writing!.path) : undefined}
+            onScreen={helper.hold}
           />
         {/key}
       {:else if editing}
@@ -427,6 +425,7 @@
             onAttach={attachesFiles(folderOfPage(editing.path)) ? (file, pending) => course!.authoring.attach(editing!.path, file, pending) : undefined}
             onAccept={acceptPage}
             onClose={() => (pane = null)}
+            onScreen={helper.hold}
           />
         {/key}
       {:else if checkOpen}
@@ -508,11 +507,12 @@
     moment={voice.moment}
     hidden={prefs.companionHidden}
     assistantName={prefs.chosen === null || !course ? null : "Claude"}
-    ask={askCompanion}
+    ask={helper.ask}
     canGo={(place) => place === "settings" || course !== null}
     onGo={companionGo}
     onDismiss={() => voice.hush()}
     onHide={setCompanionHidden}
+    page={helper.page}
   />
 </div>
 

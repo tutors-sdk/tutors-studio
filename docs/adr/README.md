@@ -72,5 +72,6 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0072](0072-the-studio-guide-as-a-tutors-course.md)                             | The Studio guide as a Tutors course                                                     | Accepted                       |
 | [0073](0073-added-files-are-copies.md)                                          | Added files are copies, and nothing changes through a link                              | Accepted                       |
 | [0074](0074-the-bin-out-of-git-and-emptying-it.md)                              | The bin out of git, and emptying it                                                     | Accepted                       |
+| [0075](0075-the-assistant-sees-the-screen-and-writes-into-the-open-page.md)     | The assistant sees the screen, and writes into the page that is open                    | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.
