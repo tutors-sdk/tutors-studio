@@ -15,10 +15,18 @@
     onGo: (place: CompanionDestination) => void;
     onDismiss: () => void;
     onHide: (hidden: boolean) => void;
+    /**
+     * The page open in an editor, when one is (ADR 0075): the helper offers to write into it, and `write` answers
+     * what the editor now says, or why nothing went in. `needs` says why it can't write, when no assistant is chosen.
+     */
+    page?: { title: string; needs: string | null; write: (request: string) => Promise<{ ok: boolean; text: string }> } | null;
   }
-  let { moment, hidden, assistantName, ask, canGo, onGo, onDismiss, onHide }: Props = $props();
+  let { moment, hidden, assistantName, ask, canGo, onGo, onDismiss, onHide, page = null }: Props = $props();
 
   const starters = ["How do I add my slides?", "How do I publish this?", "Will this change my course?"];
+  /** What a lecturer with a skeleton open most often wants written (STU-0388). */
+  const writeStarters = ["Fill in each heading", "Write an introduction", "Add a short summary at the end"];
+  const writes = $derived(page !== null && page.needs === null);
 
   let open = $state(false);
   let question = $state("");
@@ -43,12 +51,18 @@
     open = false;
     opener?.focus();
   }
-  async function submit(text: string) {
+  async function submit(text: string, writing = false) {
     const asked = text.trim();
     if (asked === "" || asking) return;
     question = "";
     asking = true;
-    const answer = await ask(asked).catch((): CompanionAnswer => ({ text: "Something went wrong answering that. Try asking again.", action: null, by: "guide" }));
+    const answer =
+      writing && page
+        ? await page.write(asked).then(
+            (wrote): CompanionAnswer => (wrote.ok ? { text: wrote.text, action: null, by: "assistant" } : { text: "", problem: wrote.text, action: null, by: "assistant" }),
+            (): CompanionAnswer => ({ text: "", problem: "Something went wrong writing that. Your page is as you left it.", action: null, by: "assistant" }),
+          )
+        : await ask(asked).catch((): CompanionAnswer => ({ text: "Something went wrong answering that. Try asking again.", action: null, by: "guide" }));
     exchanges = [...exchanges, { question: asked, answer }];
     asking = false;
     await tick();
@@ -78,41 +92,59 @@
     {#if open}
       <div class="panel" role="group" aria-labelledby="helper-title">
         <div class="panel-head">
-          <h2 id="helper-title">What can I help with?</h2>
+          <h2 id="helper-title">{writes && page ? `What should I write in ${page.title}?` : "What can I help with?"}</h2>
           <button class="plain" onclick={close}>Close</button>
         </div>
         <div class="log" bind:this={log} aria-live="polite">
           {#if exchanges.length === 0 && !asking}
+            {#if page && page.needs !== null}<p class="problem">{page.needs}</p>{/if}
             <div class="starters">
-              {#each starters as starter (starter)}
-                <button class="starter" onclick={() => submit(starter)}>{starter}</button>
-              {/each}
+              {#if writes}
+                {#each writeStarters as starter (starter)}
+                  <button class="starter" onclick={() => submit(starter, true)}>{starter}</button>
+                {/each}
+              {:else}
+                {#each starters as starter (starter)}
+                  <button class="starter" onclick={() => submit(starter)}>{starter}</button>
+                {/each}
+              {/if}
             </div>
           {/if}
           {#each exchanges as exchange, index (index)}
             <p class="asked">{exchange.question}</p>
             <div class="answer">
-              <p>{exchange.answer.text}</p>
+              {#if exchange.answer.text}<p>{exchange.answer.text}</p>{/if}
               {#if exchange.answer.problem}<p class="problem">{exchange.answer.problem}</p>{/if}
               {#if exchange.answer.action && canGo(exchange.answer.action.goes)}
                 <button class="quiet" onclick={() => go(exchange.answer.action!.goes)}>{exchange.answer.action.label}</button>
               {/if}
             </div>
           {/each}
-          {#if asking}<p class="waiting" role="status">Thinking…</p>{/if}
+          {#if asking}<p class="waiting" role="status">{writes ? "Writing…" : "Thinking…"}</p>{/if}
         </div>
         <form
           onsubmit={(event) => {
             event.preventDefault();
-            void submit(question);
+            void submit(question, writes);
           }}
         >
-          <label class="sr" for="helper-question">Your question</label>
-          <input id="helper-question" bind:this={input} bind:value={question} placeholder="Ask a question" autocomplete="off" />
-          <button class="quiet" disabled={question.trim() === "" || asking}>Ask</button>
+          <label class="sr" for="helper-question">{writes ? "What to write, or a question" : "Your question"}</label>
+          <input id="helper-question" bind:this={input} bind:value={question} placeholder={writes ? "Say what to write, or ask a question" : "Ask a question"} autocomplete="off" />
+          {#if writes}
+            <button class="quiet" disabled={question.trim() === "" || asking}>Write it in the page</button>
+            <button type="button" class="plain" disabled={question.trim() === "" || asking} onclick={() => void submit(question)}>Ask</button>
+          {:else}
+            <button class="quiet" disabled={question.trim() === "" || asking}>Ask</button>
+          {/if}
         </form>
         <div class="panel-foot">
-          <span>{assistantName === null ? "Answers from Studio's guide" : `Answers from ${assistantName}`}</span>
+          <span
+            >{writes
+              ? "Writes into the page you have open. Nothing is saved until you Save."
+              : assistantName === null
+                ? "Answers from Studio's guide"
+                : `Answers from ${assistantName}`}</span
+          >
           <button class="plain" onclick={() => onHide(true)}>Hide helper</button>
         </div>
       </div>
@@ -291,10 +323,11 @@
   }
   form {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   input {
-    flex: 1;
+    flex: 1 1 12rem;
     min-width: 0;
     font: inherit;
     font-size: var(--font-control);

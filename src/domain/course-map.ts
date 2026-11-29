@@ -119,6 +119,19 @@ export function flatten(node: MapNode): MapNode[] {
   return [node, ...node.children.flatMap(flatten)];
 }
 
+/** The titles from the week down to the folder at `path`, the course itself left out (STU-0387); [] for the course home or a path not on the map. */
+export function trailTo(map: MapNode, path: string): string[] {
+  if (path === map.path) return [];
+  for (const child of map.children) {
+    if (child.path === path) return [child.title ?? child.name];
+    if (path.startsWith(`${child.path}/`)) {
+      const below = trailTo(child, path);
+      if (below.length > 0) return [child.title ?? child.name, ...below];
+    }
+  }
+  return [];
+}
+
 /** How far along a week is, as the course home shows it (feature 9): empty, holding pages still to write, or written. */
 export type WeekState = "empty" | "not-written" | "written";
 

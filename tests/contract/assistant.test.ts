@@ -69,6 +69,15 @@ describe("the Claude adapter", () => {
     expect(claude.requests).toHaveLength(2);
   });
 
+  it("writes a page with its own prompt and room for a whole page, sending only the brief", async () => {
+    const claude = new FakeClaude("# Grid\n\nText");
+    const assistant = anthropicAssistant({ apiKey: "sk-ant-good", model: "claude-opus-5-5", fetch: claude.fetch });
+    expect(await assistant.draft("page", "The brief")).toBe("# Grid\n\nText");
+    expect(claude.requests[0].body.system?.[0].text).toMatch(/keep every heading the lecturer wrote/);
+    expect(claude.requests[0].body.messages[0].content).toBe("The brief");
+    expect((claude.requests[0].body as { max_tokens?: number }).max_tokens).toBe(16_000);
+  });
+
   it("turns a refusal and each API error into a lecturer's sentence", async () => {
     const reason = async (claude: FakeClaude, key = "sk-ant-good") =>
       anthropicAssistant({ apiKey: key, model: "claude-opus-5-5", fetch: claude.fetch })
