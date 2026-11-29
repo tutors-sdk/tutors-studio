@@ -166,7 +166,7 @@ describeFeature(feature, ({ Rule }) => {
     const week = weekFor(await courseRules.buildTree(fs), row);
     expect(week).not.toBeNull();
     const planned = await authoring.planMaterial(week!, [{ path: file, bytes: new TextEncoder().encode("%PDF-1.4\n") }]);
-    added = planned.plan === null ? [] : planned.plan.ops.map((op) => (op.op === "write" ? op.path : op.to));
+    added = planned.plan === null ? [] : planned.plan.ops.map((op) => (op.op === "move" ? op.to : op.path));
   };
   const planReads = (_: unknown, text: string) => expect(summary).toBe(text);
 

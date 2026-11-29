@@ -1,5 +1,12 @@
 import type { ProcessPort } from "../../../application/ports/process.ts";
 import type { GitOutcome, GitStatus, PublishPort } from "../../../application/ports/publish.ts";
+import { BIN_FOLDER } from "../../../domain/history.ts";
+
+/**
+ * Takes a bin committed before Studio left it out of git off git's list. Its files stay in the folder; the next
+ * commit just stops carrying them (ADR 0074, STU-0383).
+ */
+export const UNTRACK_BIN = ["rm", "-r", "--cached", "--ignore-unmatch", "--quiet", "--", BIN_FOLDER];
 
 const lastLines = (text: string, count = 12) => text.trim().split("\n").slice(-count).join("\n");
 
@@ -30,7 +37,7 @@ export function gitPublish(process: ProcessPort, courseRoot: string): PublishPor
   return {
     status,
     async commitAndPush(message: string): Promise<GitOutcome> {
-      const now = await status();
+      let now = await status();
       if (!now.isRepository)
         return {
           ok: false,
@@ -38,6 +45,9 @@ export function gitPublish(process: ProcessPort, courseRoot: string): PublishPor
             "This course folder isn't a git repository, so there is nothing to commit. Publish it to Netlify instead, or make the folder a repository (GitHub Desktop does it in one step) and push again.",
           detail: "",
         };
+      const untracked = await git(UNTRACK_BIN);
+      if (untracked.code !== 0) return { ok: false, reason: "git couldn't stop tracking the bin.", detail: lastLines(untracked.stderr) };
+      now = await status();
       if (now.changedFiles.length > 0) {
         const added = await git(["add", "-A"]);
         if (added.code !== 0) return { ok: false, reason: "git couldn't stage the changes.", detail: lastLines(added.stderr) };

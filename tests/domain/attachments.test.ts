@@ -5,7 +5,7 @@ import { crc32, zipStored } from "../../src/domain/zip.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const write = (path: string, text = "x"): FileOp => ({ op: "write", path, content: bytes(text) });
-const paths = (ops: FileOp[]) => ops.map((op) => (op.op === "write" ? op.path : op.to));
+const paths = (ops: FileOp[]) => ops.map((op) => (op.op === "move" ? op.to : op.path));
 const textAt = (ops: FileOp[], path: string) => {
   const op = ops.find((candidate) => candidate.op === "write" && candidate.path === path);
   return op?.op === "write" ? new TextDecoder().decode(op.content) : undefined;

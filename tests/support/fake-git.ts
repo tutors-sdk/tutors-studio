@@ -19,9 +19,9 @@ export class FakeGit implements ProcessPort {
     this.options = { repository: true, branch: "main", remotes: ["origin"], changed: [" M topic-01/topic.md"], failing: [], ...options };
   }
 
-  /** The calls that change the repository or a remote: add, commit and push. */
+  /** The calls that change the repository or a remote: untracking the bin, add, commit and push. */
   get writes(): string[] {
-    return this.calls.filter((call) => /^git (add|commit|push)\b/.test(call));
+    return this.calls.filter((call) => /^git (rm|add|commit|push)\b/.test(call));
   }
 
   async run(tool: Tool, args: string[]): Promise<ProcessResult> {

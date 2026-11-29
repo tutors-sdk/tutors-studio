@@ -403,6 +403,7 @@
           onPlanUndo={(id) => course!.authoring.planUndo(id)}
           onAccept={(plan) => session!.apply(plan).then(() => undefined)}
           showFileNames={features.fileNames}
+          bin={{ contents: () => course!.authoring.binContents(), planEmpty: () => course!.authoring.planEmptyBin() }}
           onClose={() => (pane = null)}
         />
       {:else if writing}

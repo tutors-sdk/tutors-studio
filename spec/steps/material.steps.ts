@@ -69,7 +69,7 @@ describeFeature(feature, ({ Rule }) => {
         And("the plan shall add a Note {string} as {string}", (_, title: string, folder: string) => adds(_, "Note", title, folder));
         And("the plan shall add a Lab {string} as {string} with steps {string} and {string}", (_, title: string, folder: string, first: string, second: string) => {
           adds(_, "Lab", title, folder);
-          const written = proposal.plan!.ops.map((op) => (op.op === "write" ? op.path : op.to));
+          const written = proposal.plan!.ops.map((op) => (op.op === "move" ? op.to : op.path));
           expect(written).toEqual(expect.arrayContaining([`${folder}/${first}`, `${folder}/${second}`]));
         });
         And("the plan shall add a Web link {string} as {string}", (_, title: string, folder: string) => adds(_, "Web link", title, folder));

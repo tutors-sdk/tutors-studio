@@ -52,6 +52,16 @@ pub fn allowed(tool: &str, args: &[String], _root: &Path) -> Result<(), String> 
                 &["status", "--porcelain"],
                 &["remote"],
                 &["add", "-A"],
+                // A bin committed before it was left out of git comes off git's list; its files stay (ADR 0074).
+                &[
+                    "rm",
+                    "-r",
+                    "--cached",
+                    "--ignore-unmatch",
+                    "--quiet",
+                    "--",
+                    ".tutors-bin",
+                ],
             ];
             let remote_name = |name: &str| {
                 !name.is_empty()
@@ -180,6 +190,35 @@ mod tests {
         .is_err());
         assert!(allowed("deno", &args(&["run", "-A", "evil.ts"]), root).is_err());
         assert!(allowed("bash", &args(&["-c", "rm -rf /"]), root).is_err());
+        assert!(allowed(
+            "git",
+            &args(&[
+                "rm",
+                "-r",
+                "--cached",
+                "--ignore-unmatch",
+                "--quiet",
+                "--",
+                ".tutors-bin"
+            ]),
+            root
+        )
+        .is_ok());
+        assert!(allowed(
+            "git",
+            &args(&[
+                "rm",
+                "-r",
+                "--cached",
+                "--ignore-unmatch",
+                "--quiet",
+                "--",
+                "topic-01"
+            ]),
+            root
+        )
+        .is_err());
+        assert!(allowed("git", &args(&["rm", "-r", "--", ".tutors-bin"]), root).is_err());
         assert!(allowed("tutors-tools", &args(&["build"]), root).is_ok());
         assert!(allowed("tutors-tools", &args(&["website"]), root).is_ok());
         assert!(allowed("tutors-tools", &args(&["--version"]), root).is_ok());

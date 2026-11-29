@@ -64,7 +64,12 @@ export class MemoryFileSystem implements FileSystemPort {
   }
 
   async remove(path: string): Promise<void> {
-    if (!this.files.delete(normalise(path))) throw new Error(`${path}: no such file`);
+    const target = normalise(path);
+    if (!this.files.delete(target)) {
+      // Folders here are only the paths files sit under: one with nothing under it is already empty.
+      if ([...this.files.keys()].some((file) => file.startsWith(`${target}/`))) throw new Error(`${path}: the folder isn't empty`);
+      return;
+    }
     this.changed();
   }
 

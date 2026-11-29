@@ -169,6 +169,13 @@ export interface AuthoringPort {
   planVisible(folder: string, word: string): Promise<ItemPlan>;
   /** The markdown pages directly inside a folder, by name, each with whether the lecturer has written it yet. Reads only. */
   pages(folder: string): Promise<PageEntry[]>;
+  /** Every file in the course's bin, by path (links counted as files). Reads only. */
+  binContents(): Promise<string[]>;
+  /**
+   * The plan that empties the bin: deletes everything in it, files first, and nothing outside it. The one plan that
+   * can't be put back, so its note says so (ADR 0074, STU-0384, STU-0385). Nothing is written.
+   */
+  planEmptyBin(): Promise<ArrangePlan>;
   /** The files directly inside a folder that are not pages, by path, each removable to the bin (STU-0368). Reads only. */
   files(folder: string): Promise<string[]>;
   /** Each week's state for the course home: empty, with pages still to write, or written (feature 9). Reads only. */

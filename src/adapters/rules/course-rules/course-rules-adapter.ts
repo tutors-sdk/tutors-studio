@@ -29,11 +29,21 @@ import { reviewQuiz, templateById, templateFiles } from "../../../domain/templat
 import { exampleById, exampleFiles } from "../../../domain/example-courses.ts";
 import type { CourseRulesPort, RewireAction, Rewiring } from "../../../application/ports/course-rules.ts";
 import type { FileOp } from "../../../domain/plan.ts";
+import { BIN_IGNORE_LINES, ignoresBin } from "../../../domain/history.ts";
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 
 const LAB_STEP = /^(\d{2})\.[^.].*\.md$/;
 
 /** The .md file whose first line is the card's title, picked as the generator picks it (course-rules' V008 reads the same file). */
+/**
+ * tutors-create's .gitignore with Studio's bin left out too (ADR 0074), so a course Studio makes never commits
+ * what the lecturer removed. Any other file is as tutors-create wrote it.
+ */
+function binIgnored(path: string, content: string): string {
+  if (path !== ".gitignore" || ignoresBin(content)) return content;
+  return `${content}${content.endsWith("\n") ? "" : "\n"}${BIN_IGNORE_LINES}`;
+}
+
 function descriptorOf(node: Pick<CourseNode, "kind"> & { files: readonly { name: string; path: string }[] }): string | undefined {
   const md = node.files.filter((file) => file.name.toLowerCase().endsWith(".md"));
   if (node.kind === null) return undefined;
@@ -205,7 +215,7 @@ export const courseRules: CourseRulesPort = {
       return { path, reason: known ? ("no-week" as const) : ("unknown-kind" as const) };
     });
     return {
-      files: layout.files.map((file) => ({ path: file.relativePath, content: file.content })),
+      files: layout.files.map((file) => ({ path: file.relativePath, content: binIgnored(file.relativePath, file.content) })),
       copies: layout.copies,
       weeks: Math.max(0, ...proposal.topics.map((topic) => topic.week)),
       items: proposal.topics.reduce((sum, topic) => sum + topic.items.length, 0),
@@ -231,7 +241,10 @@ export const courseRules: CourseRulesPort = {
         return quiz.markdown;
       };
       const spec = { ...defaultSpec, courseName: answers.name.trim(), lecturerName: answers.lecturer.trim(), courseId: slugify(answers.name) };
-      return [...courseRootFiles(spec).map((file) => ({ path: file.relativePath, content: file.content })), ...exampleFiles(exampleById(answers.example)!, quizPage)];
+      return [
+        ...courseRootFiles(spec).map((file) => ({ path: file.relativePath, content: binIgnored(file.relativePath, file.content) })),
+        ...exampleFiles(exampleById(answers.example)!, quizPage),
+      ];
     }
     if (answers.template !== undefined) {
       // A starter template (ADR 0039): the root files tutors-create writes, then the template's side unit, sections and weeks.
@@ -239,7 +252,7 @@ export const courseRules: CourseRulesPort = {
       if (!quiz.ok) throw new Error(quiz.message);
       const spec = { ...defaultSpec, courseName: answers.name.trim(), lecturerName: answers.lecturer.trim(), courseId: slugify(answers.name) };
       return [
-        ...courseRootFiles(spec).map((file) => ({ path: file.relativePath, content: file.content })),
+        ...courseRootFiles(spec).map((file) => ({ path: file.relativePath, content: binIgnored(file.relativePath, file.content) })),
         ...templateFiles(templateById(answers.template)!, answers.weeks, quiz.markdown),
       ];
     }
@@ -255,7 +268,7 @@ export const courseRules: CourseRulesPort = {
     // No calendar: a new course starts undated (Leigh, 2026-11-09), and the lecturer adds dates when they have them.
     return generateCourseFiles(spec)
       .filter((file) => file.relativePath !== "calendar.yaml")
-      .map((file) => ({ path: file.relativePath, content: undated(file.relativePath, file.content, pattern.name) }));
+      .map((file) => ({ path: file.relativePath, content: binIgnored(file.relativePath, undated(file.relativePath, file.content, pattern.name)) }));
   },
   async rewire(fs: FileSystemPort, action: RewireAction): Promise<Rewiring> {
     return asStudioPlan(await planned(fs, action));

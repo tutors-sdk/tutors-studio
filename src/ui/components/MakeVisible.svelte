@@ -27,7 +27,7 @@
     if (proposal?.ok) onAccept(proposal.plan);
     proposal = null;
   }
-  const changes = (plan: Plan) => plan.ops.map((op) => (op.op === "write" ? `Add ${op.path}` : `Move ${op.from} to ${op.to}`));
+  const changes = (plan: Plan) => plan.ops.map((op) => (op.op === "move" ? `Move ${op.from} to ${op.to}` : `Add ${op.path}`));
   const added = (plan: Plan) => plan.ops.filter((op) => op.op === "write").length;
   const numbered = (plan: Plan) => plan.ops.length - added(plan) - 1;
 </script>

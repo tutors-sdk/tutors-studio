@@ -34,6 +34,16 @@ export function fileSystemContract(name: string, make: (files: Record<string, st
       expect((await fs.list("topic-01/talk-01")).map((e) => e.name)).toEqual(["slides.pdf"]);
     });
 
+    it("removes a file, then the folder it left empty, and never a folder that still holds anything (ADR 0074)", async () => {
+      const fs = await make({ ".tutors-bin/talk-01/talk.md": "# T", ".tutors-bin/talk-01/img/a.png": "PNG" });
+      await expect(fs.remove(".tutors-bin/talk-01")).rejects.toThrow();
+      await fs.remove(".tutors-bin/talk-01/img/a.png");
+      await fs.remove(".tutors-bin/talk-01/img");
+      await fs.remove(".tutors-bin/talk-01/talk.md");
+      await fs.remove(".tutors-bin/talk-01");
+      expect(await fs.exists(".tutors-bin/talk-01")).toBe(false);
+    });
+
     it("moves a folder with everything in it", async () => {
       const fs = await make({ "Week 3/topic.md": "# W", "Week 3/talk-01/s.pdf": "%PDF" });
       await fs.move("Week 3", "topic-week-3");

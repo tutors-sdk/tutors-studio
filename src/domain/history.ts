@@ -49,3 +49,36 @@ export const undoProblems = {
   movedSince: (path: string) => `${path} isn't where this change left it any more, so Studio can't move it back. Put back the later changes first.`,
   occupied: (path: string) => `Something is already at ${path}, so Studio can't move it back there.`,
 } as const;
+
+/** Something in the bin, found by walking it: a file, a folder, or a link (taken as itself, never followed). */
+export interface BinEntry {
+  path: string;
+  kind: "file" | "dir";
+  link?: boolean;
+}
+
+/**
+ * The deletes that empty the bin (ADR 0074): every file and link first, then each folder once it is empty,
+ * deepest first. The bin folder itself stays. Pure.
+ */
+export function emptyBinOps(entries: readonly BinEntry[]): { op: "delete"; path: string }[] {
+  const depth = (path: string) => path.split("/").length;
+  const byDepth = (a: BinEntry, b: BinEntry) => depth(b.path) - depth(a.path) || (a.path < b.path ? -1 : 1);
+  const files = entries.filter((entry) => entry.kind === "file" || entry.link === true);
+  const folders = entries.filter((entry) => entry.kind === "dir" && entry.link !== true);
+  return [...[...files].sort(byDepth), ...[...folders].sort(byDepth)].map((entry) => ({ op: "delete", path: entry.path }));
+}
+
+/** What emptying the bin says, in the lecturer's words. */
+export const binWords = {
+  empty: () => "The bin is empty: there is nothing to delete.",
+  summary: (files: number) => `Empty the bin: delete ${files === 1 ? "1 file" : `${files} files`} for good`,
+  warning: () => "This can't be put back. The files are deleted from your computer, not moved, and Changes can't restore them.",
+  cantPutBack: () => "Emptying the bin can't be put back: the files it deleted are gone.",
+} as const;
+
+/** The .gitignore lines that leave the bin out of git (ADR 0074). */
+export const BIN_IGNORE_LINES = `# Studio's bin: what was removed from the course, kept on this computer only.\n/${BIN_FOLDER}/\n`;
+
+/** A .gitignore that already leaves out the bin at the course root: .tutors-bin, .tutors-bin/, /.tutors-bin or /.tutors-bin/. */
+export const ignoresBin = (text: string) => text.split(/\r?\n/).some((line) => /^\/?\.tutors-bin\/?$/.test(line.trim()));

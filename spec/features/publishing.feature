@@ -140,7 +140,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       Given a course with no errors on a computer with Deno but no Docker or Podman
       When the lecturer saves the course
       Then the command shall print "The course passes the Tutors rules and has the setup Tutors expects. It is saved in its own folder, ready to publish to Netlify whenever you like."
-      And the course shall be as it was, with the json folder left out of git
+      And the course shall be as it was, with the json folder and the bin left out of git
 
   @stu-0090 @ears-unwanted
   Rule: If a course has errors when the lecturer saves it, then the Studio shall change nothing and say how many to fix.

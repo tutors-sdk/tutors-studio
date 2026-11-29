@@ -34,7 +34,7 @@ describeFeature(feature, ({ Rule }) => {
   const makes = (_: unknown, folder: string, file: string) => {
     expect(proposal).toMatchObject({ ok: true, folder });
     if (!proposal.ok) return;
-    expect(proposal.plan.ops.map((op) => (op.op === "write" ? op.path : op.to))).toContain(`${folder}/${file}`);
+    expect(proposal.plan.ops.map((op) => (op.op === "move" ? op.to : op.path))).toContain(`${folder}/${file}`);
   };
   const accept = async () => {
     if (!proposal.ok) throw new Error(proposal.message);

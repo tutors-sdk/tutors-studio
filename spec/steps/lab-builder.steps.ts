@@ -49,7 +49,7 @@ describeFeature(feature, ({ Rule }) => {
       RuleScenario("A third step", ({ Given, When, Then, And }) => {
         Given(given, lab);
         When("the lecturer adds the step {string}", (_, title: string) => change({ do: "add", title }));
-        Then("the plan shall write {string}", (_, path: string) => expect(proposal.ok && proposal.plan.ops.map((op) => (op.op === "write" ? op.path : op.to))).toEqual([path]));
+        Then("the plan shall write {string}", (_, path: string) => expect(proposal.ok && proposal.plan.ops.map((op) => (op.op === "move" ? op.to : op.path))).toEqual([path]));
         When("the lecturer accepts the plan", accept);
         Then("the lab's steps shall be {string}", stepsAre);
         And("the course shall have no errors", noErrors);

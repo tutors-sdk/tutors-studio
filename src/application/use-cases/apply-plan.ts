@@ -8,7 +8,7 @@ type Undo = () => Promise<void>;
 /** What applyPlan did: on success, the steps that would put it back later (newest first), for the history. */
 export type Applied = { ok: true; undo: UndoStep[] } | { ok: false; blockedBy: string; reason: string };
 
-async function run(fs: FileSystemPort, op: FileOp): Promise<{ rollback: Undo; step: UndoStep }> {
+async function run(fs: FileSystemPort, op: Exclude<FileOp, { op: "delete" }>): Promise<{ rollback: Undo; step: UndoStep }> {
   if (op.op === "move") {
     await fs.move(op.from, op.to);
     return { rollback: () => fs.move(op.to, op.from), step: { kind: "move-back", now: op.to, was: op.from } };
@@ -20,7 +20,7 @@ async function run(fs: FileSystemPort, op: FileOp): Promise<{ rollback: Undo; st
     : { rollback: () => fs.write(op.path, previous), step: { kind: "restore", path: op.path, content: previous, written: op.content } };
 }
 
-const pathOf = (op: FileOp): string => (op.op === "write" ? op.path : op.from);
+const pathOf = (op: FileOp): string => (op.op === "move" ? op.from : op.path);
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
@@ -38,8 +38,22 @@ async function applyWhole(fs: FileSystemPort, plan: Plan): Promise<Applied> {
     const first = problems[0];
     return { ok: false, blockedBy: "path" in first ? first.path : "", reason: `the plan was refused before anything changed (${first.kind})` };
   }
+  // checkPlan has made sure a plan that deletes does only that, inside the bin. A delete has no way back,
+  // so there is nothing to roll back and nothing for the history to undo (ADR 0074).
+  const deletes = plan.ops.flatMap((op) => (op.op === "delete" ? [op] : []));
+  if (deletes.length > 0) {
+    for (const op of deletes) {
+      try {
+        await fs.remove(op.path);
+      } catch (error) {
+        return { ok: false, blockedBy: op.path, reason: reasonOf(error) };
+      }
+    }
+    return { ok: true, undo: [] };
+  }
   const done: { rollback: Undo; step: UndoStep }[] = [];
   for (const op of plan.ops) {
+    if (op.op === "delete") continue;
     try {
       done.push(await run(fs, op));
     } catch (error) {

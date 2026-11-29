@@ -217,8 +217,8 @@
           </details>
         {/if}
         {#if advanced && !status.ignoresBuild}
-          <p class="blocked">The course's .gitignore doesn't leave out the generated json/ folder, so it would be committed. Add it first.</p>
-          <div class="actions"><button class="quiet" onclick={ignoreBuild}>Leave json/ out of git</button></div>
+          <p class="blocked">The course's .gitignore doesn't leave out the generated json/ folder and the bin, so they would be committed. Add them first.</p>
+          <div class="actions"><button class="quiet" onclick={ignoreBuild}>Leave json/ and the bin out of git</button></div>
         {/if}
         {#if errors > 0}
           <p class="blocked">{words.blocked(errors)}</p>

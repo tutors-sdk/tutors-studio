@@ -21,7 +21,7 @@ const clean = (extra: Record<string, string> = {}) =>
   new MemoryFileSystem({
     "course.md": "# Web Development\n",
     "netlify.toml": '[build]\n  publish = "json"\n',
-    ".gitignore": "node_modules/\njson/\n",
+    ".gitignore": "node_modules/\njson/\n/.tutors-bin/\n",
     "topic-01/topic.md": "# Week 1\n",
     "topic-01/talk-01/talk.md": "# Intro\n",
     "topic-01/talk-01/slides.pdf": "%PDF",
@@ -99,7 +99,7 @@ describeFeature(feature, ({ Rule }) => {
         Given("a course with no errors in a git repository with one changed file", () => given(clean()));
         When("the lecturer pushes with the message {string}", pushes);
         Then("the command shall print {string}", prints);
-        And("git shall have run {string}, then {string}, then {string}", (_: unknown, ...calls: string[]) => {
+        And("git shall have run {string}, then {string}, then {string}, then {string}", (_: unknown, ...calls: string[]) => {
           expect(git.writes).toEqual(calls.map((call) => `git ${call}`));
         });
       });
@@ -115,9 +115,9 @@ describeFeature(feature, ({ Rule }) => {
       When("the lecturer accepts the plan that leaves json out of git", async () => {
         expect(await runHandOff(handOff, authoring, "ignore-build", () => {})).toBe(0);
       });
-      Then("the course's .gitignore shall keep its own lines and end with {string}", (_: unknown, last: string) => {
+      Then("the course's .gitignore shall keep its own lines and leave out {string}", (_: unknown, line: string) => {
         expect(text(".gitignore").startsWith("node_modules/\n")).toBe(true);
-        expect(text(".gitignore").trimEnd().endsWith(last)).toBe(true);
+        expect(text(".gitignore").split("\n")).toContain(line);
       });
       And("a push with the message {string} shall now succeed", async (_: unknown, message: string) => {
         expect(await runHandOff(handOff, authoring, "push", () => {}, message)).toBe(0);
@@ -160,12 +160,12 @@ describeFeature(feature, ({ Rule }) => {
           await runHandOff(handOff, authoring, "push", (line) => lines.push(line), message);
         });
         Then("the course shall hold {string}", holds);
-        And("the course's .gitignore shall keep its own lines and end with {string}", (_: unknown, ending: string) => {
+        And("the course's .gitignore shall keep its own lines and leave out {string}", (_: unknown, line: string) => {
           expect(text(".gitignore")).toContain("node_modules/");
-          expect(text(".gitignore").trimEnd().endsWith(ending)).toBe(true);
+          expect(text(".gitignore").split("\n")).toContain(line);
         });
-        And("git shall have run {string}, then {string}, then {string}", (_: unknown, add: string, commit: string, push: string) =>
-          expect(git.writes).toEqual([add, commit, push].map((call) => `git ${call}`)),
+        And("git shall have run {string}, then {string}, then {string}, then {string}", (_: unknown, ...calls: string[]) =>
+          expect(git.writes).toEqual(calls.map((call) => `git ${call}`)),
         );
       });
       RuleScenario("Nothing to add", ({ Given, When, Then }) => {

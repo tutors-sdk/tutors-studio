@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { HistoryEntry, UndoPlan } from "../../application/ports/authoring.ts";
+  import type { ArrangePlan, HistoryEntry, UndoPlan } from "../../application/ports/authoring.ts";
+  import EmptyBin from "./EmptyBin.svelte";
   import type { Plan } from "../../domain/plan.ts";
 
   interface Props {
@@ -8,9 +9,11 @@
     onPlanUndo: (id: string) => Promise<UndoPlan>;
     onAccept: (plan: Plan) => Promise<void>;
     showFileNames: boolean;
+    /** The bin's files and the plan that empties it (ADR 0074). */
+    bin?: { contents: () => Promise<string[]>; planEmpty: () => Promise<ArrangePlan> };
     onClose: () => void;
   }
-  let { entries, onPlanUndo, onAccept, showFileNames, onClose }: Props = $props();
+  let { entries, onPlanUndo, onAccept, showFileNames, bin, onClose }: Props = $props();
 
   let proposal = $state<{ id: string; result: UndoPlan } | null>(null);
   const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -63,6 +66,7 @@
       {/each}
     </ol>
   {/if}
+  {#if bin}<EmptyBin onContents={bin.contents} onPlan={bin.planEmpty} {onAccept} {showFileNames} />{/if}
   <div class="actions"><button class="quiet" onclick={onClose}>Close</button></div>
 </section>
 

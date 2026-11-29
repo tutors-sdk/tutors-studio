@@ -22,6 +22,9 @@ pub struct DirEntry {
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     size: Option<u64>,
+    /// Set for a link: the course map reads through it, emptying the bin takes only the link (ADR 0074).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    link: bool,
 }
 
 /// Joins a course-relative, "/"-separated path onto the root. Refuses absolute paths, drive prefixes,
@@ -136,17 +139,21 @@ pub fn list_dir(dir: &Path) -> Result<Vec<DirEntry>, String> {
         let entry = entry.map_err(|e| e.to_string())?;
         let meta = entry.metadata().map_err(|e| e.to_string())?;
         let name = entry.file_name().to_string_lossy().into_owned();
+        // `DirEntry::metadata` doesn't follow a link, so a link is listed as a file of its own, marked as a link.
+        let link = meta.file_type().is_symlink();
         if meta.is_dir() {
             entries.push(DirEntry {
                 name,
                 kind: "dir",
                 size: None,
+                link,
             });
         } else {
             entries.push(DirEntry {
                 name,
                 kind: "file",
                 size: Some(meta.len()),
+                link,
             });
         }
     }
@@ -317,6 +324,10 @@ pub fn fs_remove(state: State<CourseState>, path: String) -> Result<(), String> 
         .unwrap_or(false)
     {
         return remove_link(&full).map_err(err(&path));
+    }
+    // A folder only once it is empty: emptying the bin deletes its files first (ADR 0074).
+    if full.is_dir() {
+        return fs::remove_dir(full).map_err(err(&path));
     }
     fs::remove_file(full).map_err(err(&path))
 }
