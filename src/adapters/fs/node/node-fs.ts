@@ -1,6 +1,6 @@
 import { watch as fsWatch } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve, sep } from "node:path";
+import { lstat, mkdir, readdir, readFile, rename, rm, rmdir, stat, unlink, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type { DirEntry, FileSystemPort } from "../../../application/ports/file-system.ts";
 
 /** The open course on the local disk through node:fs: the headless CLI's adapter, and how CI replays journeys. */
@@ -18,6 +18,25 @@ export class NodeFileSystem implements FileSystemPort {
     return full;
   }
 
+  /**
+   * A path Studio changes: `at`, and no folder on the way to it may be a link, so a write, move or remove never
+   * lands in, or takes from, a folder outside the course a link points at (STU-0375). The last part may be a
+   * link: moving or removing it touches only the link, and `write` replaces it.
+   */
+  private async changing(path: string): Promise<string> {
+    const full = this.at(path);
+    const parts = relative(this.root, full).split(sep).filter(Boolean);
+    let folder = this.root;
+    for (const part of parts.slice(0, -1)) {
+      folder = join(folder, part);
+      const found = await lstat(folder).catch(() => null);
+      if (found === null) break;
+      if (found.isSymbolicLink())
+        throw new Error(`${path}: ${relative(this.root, folder).split(sep).join("/")} is a link to a folder outside the course, so Studio won't change anything through it`);
+    }
+    return full;
+  }
+
   async list(dir: string): Promise<DirEntry[]> {
     const entries = await readdir(this.at(dir), { withFileTypes: true });
     return Promise.all(
@@ -31,15 +50,30 @@ export class NodeFileSystem implements FileSystemPort {
     return new Uint8Array(await readFile(this.at(path)));
   }
 
+  /**
+   * Writes a new file: beside the path, then renamed over it. Whatever was there (a link, or a file with another
+   * name elsewhere) is replaced, never written through, so the file it reached is unchanged (STU-0376).
+   */
   async write(path: string, bytes: Uint8Array): Promise<void> {
-    await mkdir(dirname(this.at(path)), { recursive: true });
-    await writeFile(this.at(path), bytes);
+    const full = await this.changing(path);
+    await mkdir(dirname(full), { recursive: true });
+    const temp = join(dirname(full), `.${basename(full)}.studio-${process.pid}`);
+    await writeFile(temp, bytes);
+    try {
+      if ((await lstat(full).catch(() => null))?.isSymbolicLink()) await removeLink(full);
+      await rename(temp, full);
+    } catch (error) {
+      await rm(temp, { force: true });
+      throw error;
+    }
   }
 
   async move(from: string, to: string): Promise<void> {
+    const source = await this.changing(from);
+    const target = await this.changing(to);
     if (await this.exists(to)) throw new Error(`${to}: already exists`);
-    await mkdir(dirname(this.at(to)), { recursive: true });
-    await rename(this.at(from), this.at(to));
+    await mkdir(dirname(target), { recursive: true });
+    await rename(source, target);
   }
 
   async exists(path: string): Promise<boolean> {
@@ -52,13 +86,20 @@ export class NodeFileSystem implements FileSystemPort {
   }
 
   async remove(path: string): Promise<void> {
-    await rm(this.at(path));
+    const full = await this.changing(path);
+    if ((await lstat(full).catch(() => null))?.isSymbolicLink()) await removeLink(full);
+    else await rm(full);
   }
 
   watch(onChange: () => void): () => void {
     const watcher = fsWatch(this.root, { recursive: true }, () => onChange());
     return () => watcher.close();
   }
+}
+
+/** Takes away a link, never what it points at: `unlink` for a file link, `rmdir` for a Windows folder link. */
+async function removeLink(link: string): Promise<void> {
+  await unlink(link).catch(() => rmdir(link));
 }
 
 /**

@@ -22,9 +22,15 @@ pub enum Added {
 pub fn shim(tools: &Path, windows: bool) -> (&'static str, String) {
     let tools = tools.display();
     if windows {
-        ("tutors-studio.cmd", format!("@echo off\r\n\"{tools}\" studio %*\r\n"))
+        (
+            "tutors-studio.cmd",
+            format!("@echo off\r\n\"{tools}\" studio %*\r\n"),
+        )
     } else {
-        ("tutors-studio", format!("#!/bin/sh\nexec \"{tools}\" studio \"$@\"\n"))
+        (
+            "tutors-studio",
+            format!("#!/bin/sh\nexec \"{tools}\" studio \"$@\"\n"),
+        )
     }
 }
 
@@ -46,9 +52,18 @@ pub fn on_path(path: &str, dir: &Path, windows: bool) -> bool {
 /// Where the command goes: Studio's own folder of commands on Windows, ~/.local/bin elsewhere.
 fn command_dir(app: &AppHandle) -> Result<PathBuf, String> {
     if cfg!(windows) {
-        Ok(app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("bin"))
+        Ok(app
+            .path()
+            .app_local_data_dir()
+            .map_err(|e| e.to_string())?
+            .join("bin"))
     } else {
-        Ok(app.path().home_dir().map_err(|e| e.to_string())?.join(".local").join("bin"))
+        Ok(app
+            .path()
+            .home_dir()
+            .map_err(|e| e.to_string())?
+            .join(".local")
+            .join("bin"))
     }
 }
 
@@ -64,7 +79,11 @@ fn add_to_user_path(dir: &Path) -> Result<bool, String> {
         .env("STUDIO_CLI_DIR", dir)
         .output()
         .map_err(|e| e.to_string())?;
-    Ok(on_path(String::from_utf8_lossy(&output.stdout).trim(), dir, true))
+    Ok(on_path(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        dir,
+        true,
+    ))
 }
 
 #[tauri::command]
@@ -86,7 +105,10 @@ pub fn cli_add(app: AppHandle) -> Result<Added, String> {
     let found = add_to_user_path(&dir)?;
     #[cfg(not(windows))]
     let found = on_path(&std::env::var("PATH").unwrap_or_default(), &dir, false);
-    Ok(Added::Added { command: file.display().to_string(), on_path: found })
+    Ok(Added::Added {
+        command: file.display().to_string(),
+        on_path: found,
+    })
 }
 
 #[cfg(test)]
@@ -95,18 +117,35 @@ mod tests {
 
     #[test]
     fn the_command_runs_the_tools_program_as_studio() {
-        let (name, text) = shim(Path::new("/Applications/Tutors Studio.app/Contents/MacOS/tutors-tools"), false);
+        let (name, text) = shim(
+            Path::new("/Applications/Tutors Studio.app/Contents/MacOS/tutors-tools"),
+            false,
+        );
         assert_eq!(name, "tutors-studio");
         assert_eq!(text, "#!/bin/sh\nexec \"/Applications/Tutors Studio.app/Contents/MacOS/tutors-tools\" studio \"$@\"\n");
-        let (name, text) = shim(Path::new("C:\\Program Files\\Tutors Studio\\tutors-tools.exe"), true);
+        let (name, text) = shim(
+            Path::new("C:\\Program Files\\Tutors Studio\\tutors-tools.exe"),
+            true,
+        );
         assert_eq!(name, "tutors-studio.cmd");
-        assert_eq!(text, "@echo off\r\n\"C:\\Program Files\\Tutors Studio\\tutors-tools.exe\" studio %*\r\n");
+        assert_eq!(
+            text,
+            "@echo off\r\n\"C:\\Program Files\\Tutors Studio\\tutors-tools.exe\" studio %*\r\n"
+        );
     }
 
     #[test]
     fn finds_a_folder_on_the_path() {
-        assert!(on_path("/usr/bin:/home/l/.local/bin/", Path::new("/home/l/.local/bin"), false));
+        assert!(on_path(
+            "/usr/bin:/home/l/.local/bin/",
+            Path::new("/home/l/.local/bin"),
+            false
+        ));
         assert!(!on_path("/usr/bin", Path::new("/home/l/.local/bin"), false));
-        assert!(on_path("C:\\Windows;c:\\users\\l\\appdata\\local\\dev.tutors.studio\\bin", Path::new("C:\\Users\\L\\AppData\\Local\\dev.tutors.studio\\bin"), true));
+        assert!(on_path(
+            "C:\\Windows;c:\\users\\l\\appdata\\local\\dev.tutors.studio\\bin",
+            Path::new("C:\\Users\\L\\AppData\\Local\\dev.tutors.studio\\bin"),
+            true
+        ));
     }
 }

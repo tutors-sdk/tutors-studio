@@ -15,7 +15,9 @@ use tauri::ipc::{Channel, Response};
 
 /// The library folder a call names, refused unless it is a folder that exists.
 fn library_root(root: &str) -> Result<PathBuf, String> {
-    let root = PathBuf::from(root).canonicalize().map_err(|e| format!("{root}: {e}"))?;
+    let root = PathBuf::from(root)
+        .canonicalize()
+        .map_err(|e| format!("{root}: {e}"))?;
     if !root.is_dir() {
         return Err(format!("{}: not a folder", root.display()));
     }
@@ -72,7 +74,12 @@ const HEARD_EVERY: usize = 200;
 /// Looks through `root` for folders holding a marker, depth first in name order. Never inside a folder holding one,
 /// past `look.depth`, into a folder `look` passes over or one it can't open, or through a link. `heard` hears
 /// how far it has got every `HEARD_EVERY` folders and at each marker; `stopped` ends it early.
-pub fn find_in(root: &Path, look: &Look, heard: &mut dyn FnMut(Heard), stopped: &dyn Fn() -> bool) -> Looked {
+pub fn find_in(
+    root: &Path,
+    look: &Look,
+    heard: &mut dyn FnMut(Heard),
+    stopped: &dyn Fn() -> bool,
+) -> Looked {
     let mut found = Vec::new();
     let mut looked = 0;
     let mut stack: Vec<(String, usize)> = vec![(String::new(), 0)];
@@ -80,12 +87,20 @@ pub fn find_in(root: &Path, look: &Look, heard: &mut dyn FnMut(Heard), stopped: 
         if stopped() {
             break;
         }
-        let Ok(read) = fs::read_dir(if dir.is_empty() { root.to_path_buf() } else { root.join(&dir) }) else { continue };
+        let Ok(read) = fs::read_dir(if dir.is_empty() {
+            root.to_path_buf()
+        } else {
+            root.join(&dir)
+        }) else {
+            continue;
+        };
         looked += 1;
         let mut files = Vec::new();
         let mut dirs = Vec::new();
         for entry in read.flatten() {
-            let Ok(kind) = entry.file_type() else { continue };
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
             let name = entry.file_name().to_string_lossy().into_owned();
             // A link, or a Windows junction, is neither: Studio never follows one.
             if kind.is_file() {
@@ -95,24 +110,49 @@ pub fn find_in(root: &Path, look: &Look, heard: &mut dyn FnMut(Heard), stopped: 
             }
         }
         if let Some(marker) = look.markers.iter().find(|marker| files.contains(marker)) {
-            found.push(Found { dir, marker: marker.clone() });
-            heard(Heard { looked, found: found.len() });
+            found.push(Found {
+                dir,
+                marker: marker.clone(),
+            });
+            heard(Heard {
+                looked,
+                found: found.len(),
+            });
             continue;
         }
         if looked % HEARD_EVERY == 0 {
-            heard(Heard { looked, found: found.len() });
+            heard(Heard {
+                looked,
+                found: found.len(),
+            });
         }
         if depth >= look.depth {
             continue;
         }
-        dirs.retain(|name| !look.skip.contains(name) && !look.skip_starts.iter().any(|start| name.starts_with(start.as_str())));
+        dirs.retain(|name| {
+            !look.skip.contains(name)
+                && !look
+                    .skip_starts
+                    .iter()
+                    .any(|start| name.starts_with(start.as_str()))
+        });
         dirs.sort();
         // Pushed last to first, so the first by name is looked in first.
         for name in dirs.into_iter().rev() {
-            stack.push((if dir.is_empty() { name } else { format!("{dir}/{name}") }, depth + 1));
+            stack.push((
+                if dir.is_empty() {
+                    name
+                } else {
+                    format!("{dir}/{name}")
+                },
+                depth + 1,
+            ));
         }
     }
-    heard(Heard { looked, found: found.len() });
+    heard(Heard {
+        looked,
+        found: found.len(),
+    });
     Looked { found, looked }
 }
 
@@ -121,16 +161,26 @@ pub fn find_in(root: &Path, look: &Look, heard: &mut dyn FnMut(Heard), stopped: 
 pub struct LibrarySearch(pub std::sync::Mutex<Option<Arc<AtomicBool>>>);
 
 #[tauri::command]
-pub async fn library_find(search: tauri::State<'_, LibrarySearch>, root: String, look: Look, heard: Channel<Heard>) -> Result<Looked, String> {
+pub async fn library_find(
+    search: tauri::State<'_, LibrarySearch>,
+    root: String,
+    look: Look,
+    heard: Channel<Heard>,
+) -> Result<Looked, String> {
     let root = library_root(&root)?;
     let stop = Arc::new(AtomicBool::new(false));
     if let Ok(mut current) = search.0.lock() {
         *current = Some(stop.clone());
     }
     tauri::async_runtime::spawn_blocking(move || {
-        find_in(&root, &look, &mut |progress| {
-            let _ = heard.send(progress);
-        }, &|| stop.load(Ordering::Relaxed))
+        find_in(
+            &root,
+            &look,
+            &mut |progress| {
+                let _ = heard.send(progress);
+            },
+            &|| stop.load(Ordering::Relaxed),
+        )
     })
     .await
     .map_err(|e| e.to_string())
@@ -156,10 +206,22 @@ mod tests {
         fs::create_dir_all(dir.join("web-dev")).unwrap();
         fs::write(dir.join("web-dev/course.md"), "# Web Development").unwrap();
         let root = dir.to_string_lossy().to_string();
-        assert_eq!(read_in(&root, "web-dev/course.md").unwrap(), b"# Web Development");
-        assert_eq!(tauri::async_runtime::block_on(library_list(root.clone(), "".into())).unwrap().len(), 1);
+        assert_eq!(
+            read_in(&root, "web-dev/course.md").unwrap(),
+            b"# Web Development"
+        );
+        assert_eq!(
+            tauri::async_runtime::block_on(library_list(root.clone(), "".into()))
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(read_in(&root, "../outside.md").is_err());
-        assert!(tauri::async_runtime::block_on(library_list(dir.join("missing").to_string_lossy().to_string(), "".into())).is_err());
+        assert!(tauri::async_runtime::block_on(library_list(
+            dir.join("missing").to_string_lossy().to_string(),
+            "".into()
+        ))
+        .is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -192,11 +254,28 @@ mod tests {
         }
         let mut heard = 0;
         let looked = find_in(&dir, &look(), &mut |_| heard += 1, &|| false);
-        let found: Vec<(&str, &str)> = looked.found.iter().map(|f| (f.dir.as_str(), f.marker.as_str())).collect();
-        assert_eq!(found, vec![("1/2/3", "course.md"), ("a/shared", "registry.json"), ("b/web", "course.md")]);
+        let found: Vec<(&str, &str)> = looked
+            .found
+            .iter()
+            .map(|f| (f.dir.as_str(), f.marker.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                ("1/2/3", "course.md"),
+                ("a/shared", "registry.json"),
+                ("b/web", "course.md")
+            ]
+        );
         assert!(heard >= 4);
         let stopped = find_in(&dir, &look(), &mut |_| {}, &|| true);
-        assert_eq!(stopped, Looked { found: vec![], looked: 0 });
+        assert_eq!(
+            stopped,
+            Looked {
+                found: vec![],
+                looked: 0
+            }
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 }

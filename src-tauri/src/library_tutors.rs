@@ -42,7 +42,9 @@ pub struct Visit {
 
 /// Whether a visit's id is a course Studio serves on this computer: "127.0.0.1:<port>".
 fn served_here(id: &str) -> bool {
-    id.strip_prefix("127.0.0.1:").is_some_and(|port| !port.is_empty() && port.len() <= 5 && port.chars().all(|c| c.is_ascii_digit()))
+    id.strip_prefix("127.0.0.1:").is_some_and(|port| {
+        !port.is_empty() && port.len() <= 5 && port.chars().all(|c| c.is_ascii_digit())
+    })
 }
 
 /// Copies the course in `from` into `to`, leaving out build output, dependencies and hidden folders, and
@@ -75,7 +77,9 @@ pub fn copy_course(from: &Path, to: &Path) -> std::io::Result<()> {
 pub fn copy_folder(cache: &Path, course: &Path) -> PathBuf {
     let mut hasher = DefaultHasher::new();
     course.hash(&mut hasher);
-    cache.join("library-builds").join(format!("{:016x}", hasher.finish()))
+    cache
+        .join("library-builds")
+        .join(format!("{:016x}", hasher.finish()))
 }
 
 /// Builds the copy with the Tutors tools bundled beside Studio, else the pinned generator with Deno.
@@ -83,36 +87,58 @@ fn build(copy: &Path) -> Result<(), String> {
     let result = if bundled_tools().is_some() {
         run(TOOLS, &["build".to_string()], copy)
     } else {
-        run("deno", &["run", "-A", "--node-modules-dir=none", GENERATOR].map(String::from), copy)
+        run(
+            "deno",
+            &["run", "-A", "--node-modules-dir=none", GENERATOR].map(String::from),
+            copy,
+        )
     };
     match result.code {
-        None => Err(format!("Studio couldn't run the Tutors generator: {}", result.stderr.trim())),
+        None => Err(format!(
+            "Studio couldn't run the Tutors generator: {}",
+            result.stderr.trim()
+        )),
         Some(0) if copy.join("json").join("tutors.json").is_file() => Ok(()),
         Some(_) => {
             let text = format!("{}\n{}", result.stdout, result.stderr);
             let lines: Vec<&str> = text.trim().lines().collect();
-            Err(format!("The Tutors generator stopped before it finished building the course.\n{}", lines[lines.len().saturating_sub(12)..].join("\n")))
+            Err(format!(
+                "The Tutors generator stopped before it finished building the course.\n{}",
+                lines[lines.len().saturating_sub(12)..].join("\n")
+            ))
         }
     }
 }
 
 /// Copies the course in `folder` into Studio's own folder, builds it and serves the build; the port.
 #[tauri::command]
-pub async fn library_tutors_serve(app: AppHandle, served: State<'_, LibraryServed>, folder: String) -> Result<u16, String> {
-    let course = PathBuf::from(&folder).canonicalize().map_err(|_| format!("Studio can't find {folder}."))?;
+pub async fn library_tutors_serve(
+    app: AppHandle,
+    served: State<'_, LibraryServed>,
+    folder: String,
+) -> Result<u16, String> {
+    let course = PathBuf::from(&folder)
+        .canonicalize()
+        .map_err(|_| format!("Studio can't find {folder}."))?;
     if !course.join("course.md").is_file() {
-        return Err(format!("{folder} isn't a Tutors course: it has no course.md."));
+        return Err(format!(
+            "{folder} isn't a Tutors course: it has no course.md."
+        ));
     }
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
     let copy = copy_folder(&cache, &course);
     let built = copy.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        copy_course(&course, &built).map_err(|e| format!("Studio couldn't copy the course: {e}"))?;
+        copy_course(&course, &built)
+            .map_err(|e| format!("Studio couldn't copy the course: {e}"))?;
         build(&built)
     })
     .await
     .map_err(|e| e.to_string())??;
-    let root = copy.join("json").canonicalize().map_err(|e| e.to_string())?;
+    let root = copy
+        .join("json")
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
     let mut served = served.0.lock().map_err(|e| e.to_string())?;
     if let Some(earlier) = served.remove(&PathBuf::from(&folder)) {
         earlier.stop.store(true, Ordering::Relaxed);
@@ -144,12 +170,19 @@ localStorage.studioLibrary=JSON.stringify(ids);if(next!==was)location.reload();}
 
 /// Lists the library on the reader's home page at `link`, once the Tutors window shows it.
 #[tauri::command]
-pub async fn library_tutors_list(app: AppHandle, link: String, visits: Vec<Visit>) -> Result<(), String> {
+pub async fn library_tutors_list(
+    app: AppHandle,
+    link: String,
+    visits: Vec<Visit>,
+) -> Result<(), String> {
     if !is_reader_home(&link) {
         return Err("Studio lists the library only on a Tutors reader on this computer.".into());
     }
     if let Some(visit) = visits.iter().find(|visit| !served_here(&visit.id)) {
-        return Err(format!("{}: not a course Studio serves on this computer.", visit.id));
+        return Err(format!(
+            "{}: not a course Studio serves on this computer.",
+            visit.id
+        ));
     }
     let script = list_script(&visits);
     let home = link.trim_end_matches('/').to_string();
@@ -206,17 +239,34 @@ mod tests {
         std::fs::write(copy.join("stale.md"), "old").unwrap();
         copy_course(&course, &copy).unwrap();
         assert!(copy.starts_with(cache.path().join("library-builds")));
-        assert_eq!(std::fs::read_to_string(copy.join("topic-01/talk-1/talk.md")).unwrap(), "Talk");
-        assert!(!copy.join("json").exists() && !copy.join(".git").exists() && !copy.join("stale.md").exists());
+        assert_eq!(
+            std::fs::read_to_string(copy.join("topic-01/talk-1/talk.md")).unwrap(),
+            "Talk"
+        );
+        assert!(
+            !copy.join("json").exists()
+                && !copy.join(".git").exists()
+                && !copy.join("stale.md").exists()
+        );
         // The library folder is as it was.
-        assert_eq!(std::fs::read_to_string(course.join("json/tutors.json")).unwrap(), "{}");
+        assert_eq!(
+            std::fs::read_to_string(course.join("json/tutors.json")).unwrap(),
+            "{}"
+        );
         assert_eq!(copy_folder(cache.path(), &course), copy);
-        assert_ne!(copy_folder(cache.path(), &library.path().join("mobile")), copy);
+        assert_ne!(
+            copy_folder(cache.path(), &library.path().join("mobile")),
+            copy
+        );
     }
 
     #[test]
     fn a_title_cannot_run_in_the_tutors_window() {
-        let script = list_script(&[Visit { id: "127.0.0.1:8300".into(), title: "x'});alert(1);({'".into(), credits: "</script>".into() }]);
+        let script = list_script(&[Visit {
+            id: "127.0.0.1:8300".into(),
+            title: "x'});alert(1);({'".into(),
+            credits: "</script>".into(),
+        }]);
         assert!(script.contains(r#""title":"x'});alert(1);({'""#));
         assert!(script.starts_with("(()=>{const lib=[{\"id\":\"127.0.0.1:8300\""));
     }

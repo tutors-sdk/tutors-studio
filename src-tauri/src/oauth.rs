@@ -25,8 +25,14 @@ pub fn oauth_loopback_start() -> Result<u16, String> {
 /// The query string of the first request to the listener, in the five minutes after it started.
 #[tauri::command]
 pub async fn oauth_loopback_wait() -> Result<String, String> {
-    let listener = LISTENER.lock().map_err(|e| e.to_string())?.take().ok_or("Studio isn't waiting for a sign-in.")?;
-    tauri::async_runtime::spawn_blocking(move || answer(&listener, WAIT)).await.map_err(|e| e.to_string())?
+    let listener = LISTENER
+        .lock()
+        .map_err(|e| e.to_string())?
+        .take()
+        .ok_or("Studio isn't waiting for a sign-in.")?;
+    tauri::async_runtime::spawn_blocking(move || answer(&listener, WAIT))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn answer(listener: &TcpListener, wait: Duration) -> Result<String, String> {
@@ -35,14 +41,22 @@ fn answer(listener: &TcpListener, wait: Duration) -> Result<String, String> {
         match listener.accept() {
             Ok((mut stream, _)) => {
                 stream.set_nonblocking(false).map_err(|e| e.to_string())?;
-                stream.set_read_timeout(Some(Duration::from_secs(5))).map_err(|e| e.to_string())?;
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .map_err(|e| e.to_string())?;
                 let mut buffer = [0u8; 8192];
                 let read = stream.read(&mut buffer).map_err(|e| e.to_string())?;
                 let request = String::from_utf8_lossy(&buffer[..read]);
-                let target = request.lines().next().and_then(|line| line.split_whitespace().nth(1)).unwrap_or("/");
+                let target = request
+                    .lines()
+                    .next()
+                    .and_then(|line| line.split_whitespace().nth(1))
+                    .unwrap_or("/");
                 if !target.starts_with("/?") {
                     // A browser asking for /favicon.ico, say: not the answer.
-                    let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    let _ = stream.write_all(
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    );
                     continue;
                 }
                 let query = target[2..].to_string();
@@ -73,12 +87,19 @@ mod tests {
         let browser = std::thread::spawn(move || {
             for target in ["/favicon.ico", "/?code=abc&state=xyz"] {
                 let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-                stream.write_all(format!("GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes()).unwrap();
+                stream
+                    .write_all(
+                        format!("GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes(),
+                    )
+                    .unwrap();
                 let mut reply = String::new();
                 let _ = stream.read_to_string(&mut reply);
             }
         });
-        assert_eq!(answer(&listener, Duration::from_secs(10)).unwrap(), "code=abc&state=xyz");
+        assert_eq!(
+            answer(&listener, Duration::from_secs(10)).unwrap(),
+            "code=abc&state=xyz"
+        );
         browser.join().unwrap();
     }
 
