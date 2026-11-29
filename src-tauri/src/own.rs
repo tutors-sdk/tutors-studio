@@ -12,12 +12,19 @@ use tauri::State;
 pub struct OwnState(pub Mutex<Option<PathBuf>>);
 
 fn own_root(state: &State<OwnState>) -> Result<PathBuf, String> {
-    state.0.lock().map_err(|e| e.to_string())?.clone().ok_or_else(|| "no folder of your files is open".to_string())
+    state
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or_else(|| "no folder of your files is open".to_string())
 }
 
 #[tauri::command]
 pub fn own_open(state: State<OwnState>, root: String) -> Result<(), String> {
-    let root = PathBuf::from(root).canonicalize().map_err(|e| e.to_string())?;
+    let root = PathBuf::from(root)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err(format!("{}: not a folder", root.display()));
     }

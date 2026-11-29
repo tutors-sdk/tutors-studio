@@ -47,11 +47,83 @@ pub fn open_root(state: &State<CourseState>) -> Result<PathBuf, String> {
 }
 
 fn root_of(state: &State<CourseState>) -> Result<PathBuf, String> {
-    state.0.lock().map_err(|e| e.to_string())?.as_ref().map(|c| c.root.clone()).ok_or_else(|| "no course is open".to_string())
+    state
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .as_ref()
+        .map(|c| c.root.clone())
+        .ok_or_else(|| "no course is open".to_string())
 }
 
 fn at(state: &State<CourseState>, relative: &str) -> Result<PathBuf, String> {
     resolve(&root_of(state)?, relative)
+}
+
+/// A path Studio changes (writes, moves or removes): `resolve`, and no folder on the way to it may be a link,
+/// so a change can never land in, or take from, a folder outside the course that a link points at (STU-0375).
+/// The last part may be a link: moving or removing it touches only the link, and `write_copy` replaces it.
+pub fn resolve_for_change(root: &Path, relative: &str) -> Result<PathBuf, String> {
+    let full = resolve(root, relative)?;
+    let mut folder = root.to_path_buf();
+    let parts: Vec<_> = Path::new(relative)
+        .components()
+        .filter(|c| matches!(c, Component::Normal(_)))
+        .collect();
+    for part in parts.iter().take(parts.len().saturating_sub(1)) {
+        folder.push(part);
+        match fs::symlink_metadata(&folder) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                let linked = folder
+                    .strip_prefix(root)
+                    .unwrap_or(&folder)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                return Err(format!("{relative}: {linked} is a link to a folder outside the course, so Studio won't change anything through it"));
+            }
+            Ok(_) => {}
+            Err(_) => break,
+        }
+    }
+    Ok(full)
+}
+
+fn changing(state: &State<CourseState>, relative: &str) -> Result<PathBuf, String> {
+    resolve_for_change(&root_of(state)?, relative)
+}
+
+/// Writes `bytes` as a new file at `to`: written beside it, then renamed over it. Whatever was at `to` (a link,
+/// or a file with other names elsewhere) is replaced, never written through, so the file it reached is unchanged (STU-0376).
+pub fn write_copy(to: &Path, bytes: &[u8]) -> Result<(), String> {
+    let parent = to
+        .parent()
+        .ok_or_else(|| "no folder to write in".to_string())?;
+    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let name = to
+        .file_name()
+        .ok_or_else(|| "no file name".to_string())?
+        .to_string_lossy()
+        .into_owned();
+    let temp = parent.join(format!(".{name}.studio-{}", std::process::id()));
+    fs::write(&temp, bytes).map_err(|e| e.to_string())?;
+    // A link is only a name: it goes first, so the rename never meets it (Windows won't rename over one).
+    if fs::symlink_metadata(to)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false)
+    {
+        if let Err(e) = remove_link(to) {
+            let _ = fs::remove_file(&temp);
+            return Err(e.to_string());
+        }
+    }
+    fs::rename(&temp, to).map_err(|e| {
+        let _ = fs::remove_file(&temp);
+        e.to_string()
+    })
+}
+
+fn remove_link(link: &Path) -> std::io::Result<()> {
+    fs::remove_file(link).or_else(|_| fs::remove_dir(link))
 }
 
 fn err<E: std::fmt::Display>(path: &str) -> impl Fn(E) -> String + '_ {
@@ -65,9 +137,17 @@ pub fn list_dir(dir: &Path) -> Result<Vec<DirEntry>, String> {
         let meta = entry.metadata().map_err(|e| e.to_string())?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if meta.is_dir() {
-            entries.push(DirEntry { name, kind: "dir", size: None });
+            entries.push(DirEntry {
+                name,
+                kind: "dir",
+                size: None,
+            });
         } else {
-            entries.push(DirEntry { name, kind: "file", size: Some(meta.len()) });
+            entries.push(DirEntry {
+                name,
+                kind: "file",
+                size: Some(meta.len()),
+            });
         }
     }
     Ok(entries)
@@ -86,7 +166,13 @@ pub fn move_path(from: &Path, to: &Path) -> Result<(), String> {
 /// A new course's folder name: lower-case letters and digits in hyphen-separated runs, as Tutors
 /// names folders. Anything else (a separator, "..", a dot) is refused, so the folder lands in `parent`.
 pub fn is_course_folder_name(name: &str) -> bool {
-    !name.is_empty() && name.split('-').all(|run| !run.is_empty() && run.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+    !name.is_empty()
+        && name.split('-').all(|run| {
+            !run.is_empty()
+                && run
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        })
 }
 
 /// Makes `parent/name` as a new, empty folder, failing when anything already has that name.
@@ -112,7 +198,11 @@ pub fn copy_to_new_folder(from: &Path, parent: &Path, name: &str) -> Result<Path
         return Err(format!("{}: nothing was built there", from.display()));
     }
     for n in 1..100 {
-        let candidate = if n == 1 { name.to_string() } else { format!("{name}-{n}") };
+        let candidate = if n == 1 {
+            name.to_string()
+        } else {
+            format!("{name}-{n}")
+        };
         match make_course_folder(parent, &candidate) {
             Ok(folder) => {
                 copy_tree(from, &folder)?;
@@ -122,7 +212,10 @@ pub fn copy_to_new_folder(from: &Path, parent: &Path, name: &str) -> Result<Path
             Err(e) => return Err(e),
         }
     }
-    Err(format!("{} already holds 99 copies of {name}", parent.display()))
+    Err(format!(
+        "{} already holds 99 copies of {name}",
+        parent.display()
+    ))
 }
 
 fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
@@ -141,20 +234,32 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn save_copy(state: State<CourseState>, from: String, parent: String, name: String) -> Result<String, String> {
+pub fn save_copy(
+    state: State<CourseState>,
+    from: String,
+    parent: String,
+    name: String,
+) -> Result<String, String> {
     let folder = copy_to_new_folder(&at(&state, &from)?, Path::new(&parent), &name)?;
     Ok(folder.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
-pub fn create_course(app: AppHandle, state: State<CourseState>, parent: String, name: String) -> Result<(), String> {
+pub fn create_course(
+    app: AppHandle,
+    state: State<CourseState>,
+    parent: String,
+    name: String,
+) -> Result<(), String> {
     let folder = make_course_folder(Path::new(&parent), &name)?;
     open_course(app, state, folder.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
 pub fn open_course(app: AppHandle, state: State<CourseState>, root: String) -> Result<(), String> {
-    let root = PathBuf::from(root).canonicalize().map_err(|e| e.to_string())?;
+    let root = PathBuf::from(root)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err(format!("{}: not a folder", root.display()));
     }
@@ -163,13 +268,19 @@ pub fn open_course(app: AppHandle, state: State<CourseState>, root: String) -> R
     let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         // Built output (json/, html/) and Studio's own dot folders aren't the lecturer's changes: a build
         // heard as a change would rebuild a live course forever (ADR 0042).
-        if event.map(|e| e.paths.iter().any(|p| lecturers_change(&watched, p))).unwrap_or(true) {
+        if event
+            .map(|e| e.paths.iter().any(|p| lecturers_change(&watched, p)))
+            .unwrap_or(true)
+        {
             let _ = emitter.emit("course-changed", ());
         }
     })
     .ok()
     .and_then(|mut w| w.watch(&root, RecursiveMode::Recursive).ok().map(|_| w));
-    *state.0.lock().map_err(|e| e.to_string())? = Some(OpenCourse { root, _watcher: watcher });
+    *state.0.lock().map_err(|e| e.to_string())? = Some(OpenCourse {
+        root,
+        _watcher: watcher,
+    });
     Ok(())
 }
 
@@ -185,16 +296,12 @@ pub fn fs_read(state: State<CourseState>, path: String) -> Result<Vec<u8>, Strin
 
 #[tauri::command]
 pub fn fs_write(state: State<CourseState>, path: String, bytes: Vec<u8>) -> Result<(), String> {
-    let full = at(&state, &path)?;
-    if let Some(parent) = full.parent() {
-        fs::create_dir_all(parent).map_err(err(&path))?;
-    }
-    fs::write(full, bytes).map_err(err(&path))
+    write_copy(&changing(&state, &path)?, &bytes).map_err(err(&path))
 }
 
 #[tauri::command]
 pub fn fs_move(state: State<CourseState>, from: String, to: String) -> Result<(), String> {
-    move_path(&at(&state, &from)?, &at(&state, &to)?).map_err(err(&to))
+    move_path(&changing(&state, &from)?, &changing(&state, &to)?).map_err(err(&to))
 }
 
 #[tauri::command]
@@ -204,18 +311,29 @@ pub fn fs_exists(state: State<CourseState>, path: String) -> Result<bool, String
 
 #[tauri::command]
 pub fn fs_remove(state: State<CourseState>, path: String) -> Result<(), String> {
-    fs::remove_file(at(&state, &path)?).map_err(err(&path))
+    let full = changing(&state, &path)?;
+    if fs::symlink_metadata(&full)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false)
+    {
+        return remove_link(&full).map_err(err(&path));
+    }
+    fs::remove_file(full).map_err(err(&path))
 }
 
 /// Whether a changed path is the lecturer's: anything in the course but the generator's output and dot folders.
 pub fn lecturers_change(root: &Path, path: &Path) -> bool {
-    let relative = path
-        .strip_prefix(root)
-        .map(Path::to_path_buf)
-        .or_else(|_| {
-            let parent = path.parent().and_then(|p| p.canonicalize().ok()).ok_or(())?;
-            parent.join(path.file_name().unwrap_or_default()).strip_prefix(root).map(Path::to_path_buf).map_err(|_| ())
-        });
+    let relative = path.strip_prefix(root).map(Path::to_path_buf).or_else(|_| {
+        let parent = path
+            .parent()
+            .and_then(|p| p.canonicalize().ok())
+            .ok_or(())?;
+        parent
+            .join(path.file_name().unwrap_or_default())
+            .strip_prefix(root)
+            .map(Path::to_path_buf)
+            .map_err(|_| ())
+    });
     match relative {
         Ok(relative) => match relative.components().next() {
             Some(Component::Normal(first)) => {
@@ -235,26 +353,55 @@ mod tests {
     #[test]
     fn a_build_is_not_the_lecturers_change() {
         let root = Path::new("/home/lecturer/web-dev");
-        assert!(lecturers_change(root, Path::new("/home/lecturer/web-dev/topic-01/topic.md")));
-        assert!(lecturers_change(root, Path::new("/home/lecturer/web-dev/course.md")));
-        assert!(!lecturers_change(root, Path::new("/home/lecturer/web-dev/json/tutors.json")));
-        assert!(!lecturers_change(root, Path::new("/home/lecturer/web-dev/json")));
-        assert!(!lecturers_change(root, Path::new("/home/lecturer/web-dev/html/index.html")));
-        assert!(!lecturers_change(root, Path::new("/home/lecturer/web-dev/.tutors-bin/topic-02/topic.md")));
+        assert!(lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/topic-01/topic.md")
+        ));
+        assert!(lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/course.md")
+        ));
+        assert!(!lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/json/tutors.json")
+        ));
+        assert!(!lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/json")
+        ));
+        assert!(!lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/html/index.html")
+        ));
+        assert!(!lecturers_change(
+            root,
+            Path::new("/home/lecturer/web-dev/.tutors-bin/topic-02/topic.md")
+        ));
     }
 
     #[test]
     fn resolve_keeps_paths_inside_the_course() {
         let root = Path::new("/courses/web");
-        assert_eq!(resolve(root, "topic-01/talk-01/slides.pdf").unwrap(), root.join("topic-01").join("talk-01").join("slides.pdf"));
+        assert_eq!(
+            resolve(root, "topic-01/talk-01/slides.pdf").unwrap(),
+            root.join("topic-01").join("talk-01").join("slides.pdf")
+        );
         assert_eq!(resolve(root, "").unwrap(), root.to_path_buf());
-        assert_eq!(resolve(root, "./course.md").unwrap(), root.join("course.md"));
+        assert_eq!(
+            resolve(root, "./course.md").unwrap(),
+            root.join("course.md")
+        );
     }
 
     #[test]
     fn resolve_refuses_anything_that_escapes() {
         let root = Path::new("/courses/web");
-        for bad in ["../other/course.md", "topic-01/../../x", "/etc/passwd", "topic-01\\..\\..\\x"] {
+        for bad in [
+            "../other/course.md",
+            "topic-01/../../x",
+            "/etc/passwd",
+            "topic-01\\..\\..\\x",
+        ] {
             assert!(resolve(root, bad).is_err(), "{bad} should be refused");
         }
     }
@@ -265,12 +412,22 @@ mod tests {
         fs::create_dir_all(dir.path().join("Week 3")).unwrap();
         fs::write(dir.path().join("Week 3/topic.md"), "# Week 3").unwrap();
         fs::write(dir.path().join("course.md"), "# C").unwrap();
-        let mut names: Vec<_> = list_dir(dir.path()).unwrap().into_iter().map(|e| format!("{}:{}", e.name, e.kind)).collect();
+        let mut names: Vec<_> = list_dir(dir.path())
+            .unwrap()
+            .into_iter()
+            .map(|e| format!("{}:{}", e.name, e.kind))
+            .collect();
         names.sort();
         assert_eq!(names, vec!["Week 3:dir", "course.md:file"]);
         move_path(&dir.path().join("Week 3"), &dir.path().join("topic-week-3")).unwrap();
         assert!(dir.path().join("topic-week-3/topic.md").exists());
-        assert_eq!(move_path(&dir.path().join("topic-week-3"), &dir.path().join("course.md")), Err("already exists".to_string()));
+        assert_eq!(
+            move_path(
+                &dir.path().join("topic-week-3"),
+                &dir.path().join("course.md")
+            ),
+            Err("already exists".to_string())
+        );
     }
 
     #[test]
@@ -278,7 +435,9 @@ mod tests {
         for ok in ["web-dev", "a", "cs101", "intro-to-2027"] {
             assert!(is_course_folder_name(ok), "{ok}");
         }
-        for bad in ["", "-a", "a-", "a--b", "Web", "a/b", "..", "a.b", "a b", "a\\b", "café"] {
+        for bad in [
+            "", "-a", "a-", "a--b", "Web", "a/b", "..", "a.b", "a b", "a\\b", "café",
+        ] {
             assert!(!is_course_folder_name(bad), "{bad}");
         }
     }
@@ -294,13 +453,21 @@ mod tests {
         fs::create_dir(&parent).unwrap();
         let first = copy_to_new_folder(&built, &parent, "web-website").unwrap();
         assert_eq!(first, parent.join("web-website"));
-        assert_eq!(fs::read_to_string(first.join("unit-1/index.html")).unwrap(), "<h1>Unit</h1>");
+        assert_eq!(
+            fs::read_to_string(first.join("unit-1/index.html")).unwrap(),
+            "<h1>Unit</h1>"
+        );
         fs::write(first.join("index.html"), "mine").unwrap();
         let second = copy_to_new_folder(&built, &parent, "web-website").unwrap();
         assert_eq!(second, parent.join("web-website-2"));
-        assert_eq!(fs::read_to_string(first.join("index.html")).unwrap(), "mine");
+        assert_eq!(
+            fs::read_to_string(first.join("index.html")).unwrap(),
+            "mine"
+        );
         assert!(copy_to_new_folder(&built, &parent, "../escape").is_err());
-        assert!(copy_to_new_folder(&dir.path().join("course/json"), &parent, "web-website").is_err());
+        assert!(
+            copy_to_new_folder(&dir.path().join("course/json"), &parent, "web-website").is_err()
+        );
     }
 
     #[test]
@@ -312,8 +479,106 @@ mod tests {
         fs::write(made.join("course.md"), "# Mine").unwrap();
         let again = make_course_folder(&parent, "web-dev").unwrap_err();
         assert!(again.ends_with("already exists"), "{again}");
-        assert_eq!(fs::read_to_string(made.join("course.md")).unwrap(), "# Mine");
+        assert_eq!(
+            fs::read_to_string(made.join("course.md")).unwrap(),
+            "# Mine"
+        );
         assert!(make_course_folder(&parent, "../escape").is_err());
         assert!(!parent.join("../escape").exists());
+    }
+
+    #[cfg(unix)]
+    fn link(target: &Path, at: &Path) {
+        std::os::unix::fs::symlink(target, at).unwrap();
+    }
+
+    #[cfg(windows)]
+    fn link(target: &Path, at: &Path) {
+        // Making a link on Windows can need Developer Mode; a machine without it has nothing to test here.
+        let made = if target.is_dir() {
+            std::os::windows::fs::symlink_dir(target, at)
+        } else {
+            std::os::windows::fs::symlink_file(target, at)
+        };
+        if made.is_err() {
+            eprintln!("skipped: this Windows account can't make links");
+        }
+    }
+
+    #[test]
+    fn a_change_through_a_linked_folder_is_refused_and_the_folder_it_reaches_is_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("my-material");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("slides.pdf"), "%PDF original").unwrap();
+        let course = dir.path().join("course");
+        fs::create_dir_all(&course).unwrap();
+        link(&outside, &course.join("topic-01"));
+        if fs::symlink_metadata(course.join("topic-01")).is_err() {
+            return;
+        }
+        let refused = resolve_for_change(&course, "topic-01/slides.pdf").unwrap_err();
+        assert!(refused.contains("topic-01 is a link"), "{refused}");
+        assert!(resolve_for_change(&course, "topic-01/deeper/x.md").is_err());
+        // The link itself can go to the bin: only the link moves.
+        let link_itself = resolve_for_change(&course, "topic-01").unwrap();
+        move_path(
+            &link_itself,
+            &resolve_for_change(&course, ".tutors-bin/topic-01").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read_to_string(outside.join("slides.pdf")).unwrap(),
+            "%PDF original"
+        );
+        assert!(resolve_for_change(&course, "topic-02/slides.pdf").is_ok());
+    }
+
+    #[test]
+    fn a_write_over_a_linked_file_replaces_the_link_and_leaves_the_original() {
+        let dir = tempfile::tempdir().unwrap();
+        let original = dir.path().join("Documents/slides.pdf");
+        fs::create_dir_all(original.parent().unwrap()).unwrap();
+        fs::write(&original, "%PDF original").unwrap();
+        let course = dir.path().join("course/topic-01/talk-01");
+        fs::create_dir_all(&course).unwrap();
+        link(&original, &course.join("slides.pdf"));
+        if fs::symlink_metadata(course.join("slides.pdf")).is_err() {
+            return;
+        }
+        write_copy(&course.join("slides.pdf"), b"%PDF new").unwrap();
+        assert_eq!(fs::read_to_string(&original).unwrap(), "%PDF original");
+        assert_eq!(
+            fs::read_to_string(course.join("slides.pdf")).unwrap(),
+            "%PDF new"
+        );
+        assert!(!fs::symlink_metadata(course.join("slides.pdf"))
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        let names: Vec<_> = list_dir(&course)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.name)
+            .collect();
+        assert_eq!(
+            names,
+            vec!["slides.pdf"],
+            "no temporary file is left behind"
+        );
+    }
+
+    #[test]
+    fn a_write_over_a_file_with_another_name_elsewhere_leaves_that_name_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let original = dir.path().join("Documents/notes.md");
+        fs::create_dir_all(original.parent().unwrap()).unwrap();
+        fs::write(&original, "# Mine").unwrap();
+        let in_course = dir.path().join("course/notes.md");
+        fs::create_dir_all(in_course.parent().unwrap()).unwrap();
+        fs::hard_link(&original, &in_course).unwrap();
+        write_copy(&in_course, b"# Studio's").unwrap();
+        assert_eq!(fs::read_to_string(&original).unwrap(), "# Mine");
+        assert_eq!(fs::read_to_string(&in_course).unwrap(), "# Studio's");
     }
 }

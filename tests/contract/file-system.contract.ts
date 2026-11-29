@@ -25,6 +25,15 @@ export function fileSystemContract(name: string, make: (files: Record<string, st
       expect(await fs.exists("topic-02")).toBe(true);
     });
 
+    it("keeps its own copy of what it writes, and leaves nothing else beside it (STU-0373)", async () => {
+      const fs = await make({ "topic-01/talk-01/slides.pdf": "%PDF old" });
+      const added = bytes("%PDF new");
+      await fs.write("topic-01/talk-01/slides.pdf", added);
+      added.fill(0);
+      expect(text(await fs.read("topic-01/talk-01/slides.pdf"))).toBe("%PDF new");
+      expect((await fs.list("topic-01/talk-01")).map((e) => e.name)).toEqual(["slides.pdf"]);
+    });
+
     it("moves a folder with everything in it", async () => {
       const fs = await make({ "Week 3/topic.md": "# W", "Week 3/talk-01/s.pdf": "%PDF" });
       await fs.move("Week 3", "topic-week-3");

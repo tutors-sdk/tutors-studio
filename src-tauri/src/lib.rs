@@ -4,10 +4,10 @@ mod cli;
 mod fs;
 mod library;
 mod library_tutors;
-mod oauth;
-mod registry;
 mod live;
+mod oauth;
 mod own;
+mod registry;
 mod tool;
 mod updates;
 
@@ -19,7 +19,11 @@ const STUDIO_WINDOW: &str = "main";
 
 /// Whether a window event ends Studio: its own window closing. The Tutors window closing alone doesn't.
 pub fn ends_studio(label: &str, event: &WindowEvent) -> bool {
-    label == STUDIO_WINDOW && matches!(event, WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed)
+    label == STUDIO_WINDOW
+        && matches!(
+            event,
+            WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
+        )
 }
 
 /// Set by the release workflow's install check (ADR 0017): the installed app opens its window, loads
@@ -27,14 +31,18 @@ pub fn ends_studio(label: &str, event: &WindowEvent) -> bool {
 const INSTALL_CHECK: &str = "TUTORS_STUDIO_INSTALL_CHECK";
 
 /// WebView2's switches that Tauri gives every window (wry's own default), kept when more are added.
-const WEBVIEW2_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+const WEBVIEW2_DEFAULT_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
 
 /// Edge WebDriver drives the window (ADR 0047) by putting its switches, remote debugging among them, in
 /// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS and starting Studio with any others (the journeys' proxy) as
 /// arguments. Tauri sets the window's browser arguments itself, and WebView2 then reads neither, so the
 /// window takes them here. Without that variable or arguments the window keeps Tauri's default.
 fn webview_args(variable: Option<String>, args: impl Iterator<Item = String>) -> Option<String> {
-    let mut extra: Vec<String> = variable.into_iter().filter(|value| !value.trim().is_empty()).collect();
+    let mut extra: Vec<String> = variable
+        .into_iter()
+        .filter(|value| !value.trim().is_empty())
+        .collect();
     extra.extend(args.filter(|arg| arg.starts_with("--proxy-server=")));
     if extra.is_empty() {
         return None;
@@ -45,7 +53,10 @@ fn webview_args(variable: Option<String>, args: impl Iterator<Item = String>) ->
 /// The WebView2 arguments every Studio window takes, or None for Tauri's default. Every window must take the
 /// same ones: WebView2 won't open a second window on the same profile with different arguments.
 pub fn window_browser_args() -> Option<String> {
-    webview_args(std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").ok(), std::env::args().skip(1))
+    webview_args(
+        std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").ok(),
+        std::env::args().skip(1),
+    )
 }
 
 pub fn run() {
@@ -65,7 +76,8 @@ pub fn run() {
         // build has no updater, and Settings says to download the new version instead.
         .setup(|app| {
             if app.config().plugins.0.contains_key("updater") {
-                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
             }
             Ok(())
         })
@@ -80,10 +92,15 @@ pub fn run() {
         .manage(library::LibrarySearch::default())
         .manage(library_tutors::LibraryServed::default())
         .manage(live::LiveState(Mutex::new(live::Live::default())))
-        .manage(updates::UpdateState(Mutex::new(updates::Pending::default())))
+        .manage(updates::UpdateState(
+            Mutex::new(updates::Pending::default()),
+        ))
         .on_page_load(move |webview, payload| {
             if install_check && payload.event() == PageLoadEvent::Finished {
-                println!("Tutors Studio install check: window opened and loaded {}", payload.url());
+                println!(
+                    "Tutors Studio install check: window opened and loaded {}",
+                    payload.url()
+                );
                 webview.app_handle().exit(0);
             }
         })
@@ -163,12 +180,22 @@ mod tests {
     #[test]
     fn the_window_keeps_tauris_arguments_when_nothing_is_added() {
         assert_eq!(webview_args(None, std::iter::empty()), None);
-        assert_eq!(webview_args(Some("  ".into()), vec!["course".to_string()].into_iter()), None);
+        assert_eq!(
+            webview_args(Some("  ".into()), vec!["course".to_string()].into_iter()),
+            None
+        );
     }
 
     #[test]
     fn the_drivers_switches_and_the_proxy_go_to_the_window() {
-        let args = webview_args(Some("--remote-debugging-port=0".into()), vec!["--proxy-server=http://127.0.0.1:9".to_string(), "other".to_string()].into_iter());
+        let args = webview_args(
+            Some("--remote-debugging-port=0".into()),
+            vec![
+                "--proxy-server=http://127.0.0.1:9".to_string(),
+                "other".to_string(),
+            ]
+            .into_iter(),
+        );
         assert_eq!(
             args.as_deref(),
             Some("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=0 --proxy-server=http://127.0.0.1:9")

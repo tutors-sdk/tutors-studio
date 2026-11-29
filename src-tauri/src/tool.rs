@@ -26,14 +26,20 @@ pub const TOOLS: &str = "tutors-tools";
 /// The bundled Tutors tools program, when this copy of Studio carries one: beside Studio's own program.
 pub fn bundled_tools() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let path = exe.parent()?.join(format!("{TOOLS}{}", std::env::consts::EXE_SUFFIX));
+    let path = exe
+        .parent()?
+        .join(format!("{TOOLS}{}", std::env::consts::EXE_SUFFIX));
     path.is_file().then_some(path)
 }
 
 /// Whether `args` are a call Studio's own adapters make.
 pub fn allowed(tool: &str, args: &[String], _root: &Path) -> Result<(), String> {
     let first = args.first().map(String::as_str).unwrap_or("");
-    let generate = |rest: &[String]| [GENERATOR, WEBSITE_GENERATOR].iter().any(|generator| rest == ["run", "-A", "--node-modules-dir=none", generator]);
+    let generate = |rest: &[String]| {
+        [GENERATOR, WEBSITE_GENERATOR]
+            .iter()
+            .any(|generator| rest == ["run", "-A", "--node-modules-dir=none", generator])
+    };
     match tool {
         "deno" if args == ["--version"] || generate(args) => Ok(()),
         TOOLS if args.len() == 1 && ["--version", "build", "website"].contains(&first) => Ok(()),
@@ -47,10 +53,22 @@ pub fn allowed(tool: &str, args: &[String], _root: &Path) -> Result<(), String> 
                 &["remote"],
                 &["add", "-A"],
             ];
-            let remote_name = |name: &str| !name.is_empty() && !name.starts_with('-') && name.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
-            if fixed.iter().any(|shape| args.iter().map(String::as_str).eq(shape.iter().copied()))
+            let remote_name = |name: &str| {
+                !name.is_empty()
+                    && !name.starts_with('-')
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+            };
+            if fixed
+                .iter()
+                .any(|shape| args.iter().map(String::as_str).eq(shape.iter().copied()))
                 || (args.len() == 3 && args[0] == "commit" && args[1] == "-m")
-                || (args.len() == 4 && args[0] == "push" && args[1] == "-u" && remote_name(&args[2]) && args[3] == "HEAD")
+                || (args.len() == 4
+                    && args[0] == "push"
+                    && args[1] == "-u"
+                    && remote_name(&args[2])
+                    && args[3] == "HEAD")
             {
                 Ok(())
             } else {
@@ -65,7 +83,13 @@ pub fn run(tool: &str, args: &[String], cwd: &Path) -> ToolResult {
     let program = if tool == TOOLS {
         match bundled_tools() {
             Some(path) => path,
-            None => return ToolResult { code: None, stdout: String::new(), stderr: "this copy of Studio carries no Tutors tools".into() },
+            None => {
+                return ToolResult {
+                    code: None,
+                    stdout: String::new(),
+                    stderr: "this copy of Studio carries no Tutors tools".into(),
+                }
+            }
         }
     } else {
         PathBuf::from(tool)
@@ -76,22 +100,35 @@ pub fn run(tool: &str, args: &[String], cwd: &Path) -> ToolResult {
             stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
         },
-        Err(e) => ToolResult { code: None, stdout: String::new(), stderr: e.to_string() },
+        Err(e) => ToolResult {
+            code: None,
+            stdout: String::new(),
+            stderr: e.to_string(),
+        },
     }
 }
 
 #[tauri::command]
-pub async fn run_tool(state: State<'_, CourseState>, tool: String, args: Vec<String>) -> Result<ToolResult, String> {
+pub async fn run_tool(
+    state: State<'_, CourseState>,
+    tool: String,
+    args: Vec<String>,
+) -> Result<ToolResult, String> {
     let root = crate::fs::open_root(&state)?;
     allowed(&tool, &args, &root)?;
-    tauri::async_runtime::spawn_blocking(move || run(&tool, &args, &root)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || run(&tool, &args, &root))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 const SERVICE: &str = "dev.tutors.studio";
 
 #[tauri::command]
 pub fn secret_get(name: String) -> Result<Option<String>, String> {
-    match keyring::Entry::new(SERVICE, &name).map_err(|e| e.to_string())?.get_password() {
+    match keyring::Entry::new(SERVICE, &name)
+        .map_err(|e| e.to_string())?
+        .get_password()
+    {
         Ok(value) => Ok(Some(value)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(e.to_string()),
@@ -100,7 +137,10 @@ pub fn secret_get(name: String) -> Result<Option<String>, String> {
 
 #[tauri::command]
 pub fn secret_set(name: String, value: String) -> Result<(), String> {
-    keyring::Entry::new(SERVICE, &name).map_err(|e| e.to_string())?.set_password(&value).map_err(|e| e.to_string())
+    keyring::Entry::new(SERVICE, &name)
+        .map_err(|e| e.to_string())?
+        .set_password(&value)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -115,9 +155,29 @@ mod tests {
     fn runs_only_the_calls_studio_makes() {
         let root = Path::new("/home/lecturer/web-dev");
         assert!(allowed("deno", &args(&["--version"]), root).is_ok());
-        assert!(allowed("deno", &args(&["run", "-A", "--node-modules-dir=none", GENERATOR]), root).is_ok());
-        assert!(allowed("deno", &args(&["run", "-A", "--node-modules-dir=none", WEBSITE_GENERATOR]), root).is_ok());
-        assert!(allowed("deno", &args(&["run", "-A", "--node-modules-dir=none", "jsr:@tutors/tutors-lite"]), root).is_err());
+        assert!(allowed(
+            "deno",
+            &args(&["run", "-A", "--node-modules-dir=none", GENERATOR]),
+            root
+        )
+        .is_ok());
+        assert!(allowed(
+            "deno",
+            &args(&["run", "-A", "--node-modules-dir=none", WEBSITE_GENERATOR]),
+            root
+        )
+        .is_ok());
+        assert!(allowed(
+            "deno",
+            &args(&[
+                "run",
+                "-A",
+                "--node-modules-dir=none",
+                "jsr:@tutors/tutors-lite"
+            ]),
+            root
+        )
+        .is_err());
         assert!(allowed("deno", &args(&["run", "-A", "evil.ts"]), root).is_err());
         assert!(allowed("bash", &args(&["-c", "rm -rf /"]), root).is_err());
         assert!(allowed("tutors-tools", &args(&["build"]), root).is_ok());
@@ -136,7 +196,12 @@ mod tests {
         assert!(allowed("git", &args(&["status", "--porcelain"]), root).is_ok());
         assert!(allowed("git", &args(&["commit", "-m", "Week 3 slides"]), root).is_ok());
         assert!(allowed("git", &args(&["push", "-u", "origin", "HEAD"]), root).is_ok());
-        assert!(allowed("git", &args(&["push", "-u", "--receive-pack=evil", "HEAD"]), root).is_err());
+        assert!(allowed(
+            "git",
+            &args(&["push", "-u", "--receive-pack=evil", "HEAD"]),
+            root
+        )
+        .is_err());
         assert!(allowed("git", &args(&["-c", "core.sshCommand=evil", "push"]), root).is_err());
         assert!(allowed("git", &args(&["clone", "https://x"]), root).is_err());
         assert!(allowed("git", &args(&["commit", "-m", "x", "--amend"]), root).is_err());

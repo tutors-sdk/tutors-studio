@@ -8,7 +8,9 @@ use std::path::PathBuf;
 
 /// The registry folder a call names, and the file it writes, refused unless the folder is a registry.
 fn registry_file(root: &str, path: &str) -> Result<PathBuf, String> {
-    let root = PathBuf::from(root).canonicalize().map_err(|e| format!("{root}: {e}"))?;
+    let root = PathBuf::from(root)
+        .canonicalize()
+        .map_err(|e| format!("{root}: {e}"))?;
     if !root.is_dir() {
         return Err(format!("{}: not a folder", root.display()));
     }

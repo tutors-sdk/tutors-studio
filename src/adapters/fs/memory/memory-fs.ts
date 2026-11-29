@@ -33,12 +33,13 @@ export class MemoryFileSystem implements FileSystemPort {
   async read(path: string): Promise<Uint8Array> {
     const bytes = this.files.get(normalise(path));
     if (!bytes) throw new Error(`${path}: no such file`);
-    return bytes;
+    return bytes.slice();
   }
 
   async write(path: string, bytes: Uint8Array): Promise<void> {
     if (this.failOn.has(normalise(path))) throw new Error(`${path}: permission denied`);
-    this.files.set(normalise(path), bytes);
+    // A copy, as a disk keeps one: changing the bytes the caller passed later never changes the course (STU-0373).
+    this.files.set(normalise(path), bytes.slice());
     this.changed();
   }
 

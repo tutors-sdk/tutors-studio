@@ -36,8 +36,16 @@ pub struct Site {
     fallback: Option<&'static str>,
     csp: Option<&'static str>,
 }
-pub(crate) const COURSE_SITE: Site = Site { cors: true, fallback: None, csp: None };
-const READER_SITE: Site = Site { cors: false, fallback: Some(READER_FALLBACK), csp: Some(READER_CSP) };
+pub(crate) const COURSE_SITE: Site = Site {
+    cors: true,
+    fallback: None,
+    csp: None,
+};
+const READER_SITE: Site = Site {
+    cors: false,
+    fallback: Some(READER_FALLBACK),
+    csp: Some(READER_CSP),
+};
 
 /// The Tutors repository's package name, and what the reader's /healthz names itself.
 const TUTORS_PACKAGE: &str = "tutors-mono-repo";
@@ -76,8 +84,16 @@ pub fn facts_of(folder: &Path) -> Facts {
     let package_name = std::fs::read_to_string(folder.join("package.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .and_then(|json| json.get("name").and_then(|name| name.as_str()).map(str::to_string));
-    Facts { package_name, reader: folder.join("apps").join("reader").is_dir(), installed: folder.join("node_modules").is_dir() }
+        .and_then(|json| {
+            json.get("name")
+                .and_then(|name| name.as_str())
+                .map(str::to_string)
+        });
+    Facts {
+        package_name,
+        reader: folder.join("apps").join("reader").is_dir(),
+        installed: folder.join("node_modules").is_dir(),
+    }
 }
 
 /// The file a request path names inside `root`, or None for anything outside it or not a file.
@@ -93,13 +109,21 @@ pub fn file_for(root: &Path, request_path: &str) -> Option<PathBuf> {
         }
     }
     let file = file.canonicalize().ok()?;
-    let file = if file.is_dir() { file.join("index.html") } else { file };
+    let file = if file.is_dir() {
+        file.join("index.html")
+    } else {
+        file
+    };
     (file.starts_with(root) && file.is_file()).then_some(file)
 }
 
 /// The file to answer a request with: the one it names, else the site's fallback page, if it has one.
 fn file_or_fallback(root: &Path, request_path: &str, site: Site) -> Option<PathBuf> {
-    file_for(root, request_path).or_else(|| site.fallback.map(|page| root.join(page)).filter(|page| page.is_file()))
+    file_for(root, request_path).or_else(|| {
+        site.fallback
+            .map(|page| root.join(page))
+            .filter(|page| page.is_file())
+    })
 }
 
 fn percent_decode(text: &str) -> Option<String> {
@@ -120,7 +144,12 @@ fn percent_decode(text: &str) -> Option<String> {
 }
 
 fn content_type(file: &Path) -> &'static str {
-    match file.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+    match file
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
         Some("json") => "application/json",
         Some("html") => "text/html",
         Some("md") => "text/markdown",
@@ -163,17 +192,26 @@ fn answer(mut stream: TcpStream, root: &Path, site: Site) {
     let reply = match (method, file_or_fallback(root, path, site)) {
         ("GET" | "HEAD", Some(file)) => match std::fs::read(&file) {
             Ok(body) => {
-                let header = format!("HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\n{common}\r\n", content_type(&file), body.len());
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\n{common}\r\n",
+                    content_type(&file),
+                    body.len()
+                );
                 let mut reply = header.into_bytes();
                 if method == "GET" {
                     reply.extend_from_slice(&body);
                 }
                 reply
             }
-            Err(_) => format!("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n{common}\r\n").into_bytes(),
+            Err(_) => {
+                format!("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n{common}\r\n").into_bytes()
+            }
         },
-        ("GET" | "HEAD", None) => format!("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n{common}\r\n").into_bytes(),
-        _ => format!("HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\n{common}\r\n").into_bytes(),
+        ("GET" | "HEAD", None) => {
+            format!("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n{common}\r\n").into_bytes()
+        }
+        _ => format!("HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\n{common}\r\n")
+            .into_bytes(),
     };
     let _ = stream.write_all(&reply);
 }
@@ -189,7 +227,12 @@ fn serve_site(root: PathBuf, first: u16, site: Site) -> Result<Server, String> {
 }
 
 /// Serves `root` as `site` on the first free port of `count` from `first`, on 127.0.0.1 only, until `stop` is set.
-pub(crate) fn serve_on(root: PathBuf, first: u16, count: u16, site: Site) -> Result<Server, String> {
+pub(crate) fn serve_on(
+    root: PathBuf,
+    first: u16,
+    count: u16,
+    site: Site,
+) -> Result<Server, String> {
     let last = first + (count - 1);
     let listener = (first..=last)
         .find_map(|port| TcpListener::bind(("127.0.0.1", port)).ok())
@@ -215,11 +258,21 @@ pub(crate) fn serve_on(root: PathBuf, first: u16, count: u16, site: Site) -> Res
 
 /// Whether the Tutors reader answers on `port` of this computer (IPv4 or IPv6, as `localhost` resolves).
 fn reader_answers(port: u16) -> bool {
-    let Ok(addresses) = ("localhost", port).to_socket_addrs() else { return false };
+    let Ok(addresses) = ("localhost", port).to_socket_addrs() else {
+        return false;
+    };
     addresses.into_iter().any(|address| {
-        let Ok(mut stream) = TcpStream::connect_timeout(&address, Duration::from_millis(800)) else { return false };
+        let Ok(mut stream) = TcpStream::connect_timeout(&address, Duration::from_millis(800))
+        else {
+            return false;
+        };
         let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-        if stream.write_all(format!("GET /healthz HTTP/1.0\r\nHost: localhost:{port}\r\n\r\n").as_bytes()).is_err() {
+        if stream
+            .write_all(
+                format!("GET /healthz HTTP/1.0\r\nHost: localhost:{port}\r\n\r\n").as_bytes(),
+            )
+            .is_err()
+        {
             return false;
         }
         let mut body = String::new();
@@ -244,16 +297,29 @@ pub fn origin_in(line: &str) -> Option<String> {
         }
     }
     let after = plain.split("Local:").nth(1)?.trim_start();
-    let rest = after.strip_prefix("http://localhost:").or_else(|| after.strip_prefix("http://127.0.0.1:"))?;
+    let rest = after
+        .strip_prefix("http://localhost:")
+        .or_else(|| after.strip_prefix("http://127.0.0.1:"))?;
     let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-    let host = if after.starts_with("http://localhost:") { "localhost" } else { "127.0.0.1" };
+    let host = if after.starts_with("http://localhost:") {
+        "localhost"
+    } else {
+        "127.0.0.1"
+    };
     (!digits.is_empty()).then(|| format!("http://{host}:{digits}"))
 }
 
 /// True for a link Studio shows in its Tutors window: a reader on this computer reading a course on this computer.
 pub fn is_live_link(link: &str) -> bool {
-    let Some(rest) = link.strip_prefix("http://localhost:").or_else(|| link.strip_prefix("http://127.0.0.1:")) else { return false };
-    let Some((port, course)) = rest.split_once("/course/127.0.0.1:") else { return false };
+    let Some(rest) = link
+        .strip_prefix("http://localhost:")
+        .or_else(|| link.strip_prefix("http://127.0.0.1:"))
+    else {
+        return false;
+    };
+    let Some((port, course)) = rest.split_once("/course/127.0.0.1:") else {
+        return false;
+    };
     let numeric = |s: &str| !s.is_empty() && s.len() <= 5 && s.chars().all(|c| c.is_ascii_digit());
     numeric(port) && numeric(course)
 }
@@ -261,7 +327,12 @@ pub fn is_live_link(link: &str) -> bool {
 /// The home page of a reader on this computer, where it lists the courses read in it (isReaderHome in
 /// src/domain/live-tutors.ts, STU-0311).
 pub fn is_reader_home(link: &str) -> bool {
-    let Some(rest) = link.strip_prefix("http://localhost:").or_else(|| link.strip_prefix("http://127.0.0.1:")) else { return false };
+    let Some(rest) = link
+        .strip_prefix("http://localhost:")
+        .or_else(|| link.strip_prefix("http://127.0.0.1:"))
+    else {
+        return false;
+    };
     let port = rest.strip_suffix('/').unwrap_or(rest);
     !port.is_empty() && port.len() <= 5 && port.chars().all(|c| c.is_ascii_digit())
 }
@@ -270,11 +341,15 @@ fn stop_child(child: &mut Child) {
     #[cfg(unix)]
     {
         // `pnpm dev` runs Vite as a child of its own: stop the whole group Studio started it in.
-        let _ = Command::new("kill").args(["-TERM", &format!("-{}", child.id())]).status();
+        let _ = Command::new("kill")
+            .args(["-TERM", &format!("-{}", child.id())])
+            .status();
     }
     #[cfg(windows)]
     {
-        let _ = Command::new("taskkill").args(["/PID", &child.id().to_string(), "/T", "/F"]).status();
+        let _ = Command::new("taskkill")
+            .args(["/PID", &child.id().to_string(), "/T", "/F"])
+            .status();
     }
     let _ = child.kill();
     let _ = child.wait();
@@ -300,9 +375,17 @@ pub fn reader_folder(resources: Option<PathBuf>) -> Option<PathBuf> {
         std::env::var_os("TUTORS_READER").map(PathBuf::from),
         resources.map(|dir| dir.join("reader")),
         // `pnpm tauri dev` copies no resources: there, the reader `pnpm bundle reader` built in the source tree (ADR 0066).
-        cfg!(debug_assertions).then(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("resources").join("reader")),
+        cfg!(debug_assertions).then(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("resources")
+                .join("reader")
+        }),
     ];
-    candidates.into_iter().flatten().find(|dir| dir.join(READER_FALLBACK).is_file()).and_then(|dir| dir.canonicalize().ok())
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|dir| dir.join(READER_FALLBACK).is_file())
+        .and_then(|dir| dir.canonicalize().ok())
 }
 
 fn inside_reader(app: &AppHandle) -> Option<PathBuf> {
@@ -336,7 +419,10 @@ pub fn tutors_facts(folder: String) -> Facts {
 /// Serves the open course's json/ folder, starting again if a different course was served before; the port.
 #[tauri::command]
 pub fn tutors_serve(course: State<CourseState>, live: State<LiveState>) -> Result<u16, String> {
-    let root = crate::fs::open_root(&course)?.join("json").canonicalize().map_err(|_| "The course hasn't been built yet.".to_string())?;
+    let root = crate::fs::open_root(&course)?
+        .join("json")
+        .canonicalize()
+        .map_err(|_| "The course hasn't been built yet.".to_string())?;
     let mut live = live.0.lock().map_err(|e| e.to_string())?;
     if let Some(server) = &live.server {
         if server.root == root {
@@ -353,12 +439,17 @@ pub fn tutors_serve(course: State<CourseState>, live: State<LiveState>) -> Resul
 
 #[tauri::command]
 pub async fn tutors_reader_answers() -> bool {
-    tauri::async_runtime::spawn_blocking(|| reader_answers(READER_PORT)).await.unwrap_or(false)
+    tauri::async_runtime::spawn_blocking(|| reader_answers(READER_PORT))
+        .await
+        .unwrap_or(false)
 }
 
 /// Starts `pnpm dev` in the lecturer's copy of Tutors, in anonymous mode, and waits for the address it answers on.
 #[tauri::command]
-pub async fn tutors_reader_start(live: State<'_, LiveState>, folder: String) -> Result<String, String> {
+pub async fn tutors_reader_start(
+    live: State<'_, LiveState>,
+    folder: String,
+) -> Result<String, String> {
     let folder = PathBuf::from(folder);
     let facts = facts_of(&folder);
     if facts.package_name.as_deref() != Some(TUTORS_PACKAGE) || !facts.reader {
@@ -373,7 +464,12 @@ pub async fn tutors_reader_start(live: State<'_, LiveState>, folder: String) -> 
         c.arg("dev");
         c
     };
-    command.current_dir(&folder).env("PUBLIC_ANON_MODE", "TRUE").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .current_dir(&folder)
+        .env("PUBLIC_ANON_MODE", "TRUE")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -384,9 +480,23 @@ pub async fn tutors_reader_start(live: State<'_, LiveState>, folder: String) -> 
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let mut child = command.spawn().map_err(|e| format!("Studio couldn't run pnpm: {e}"))?;
+    let mut child = command
+        .spawn()
+        .map_err(|e| format!("Studio couldn't run pnpm: {e}"))?;
     let heard = Arc::new(Mutex::new((None::<String>, Vec::<String>::new())));
-    for pipe in [child.stdout.take().map(|p| Box::new(p) as Box<dyn Read + Send>), child.stderr.take().map(|p| Box::new(p) as Box<dyn Read + Send>)].into_iter().flatten() {
+    for pipe in [
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
+    {
         let heard = heard.clone();
         thread::spawn(move || {
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
@@ -405,7 +515,18 @@ pub async fn tutors_reader_start(live: State<'_, LiveState>, folder: String) -> 
     let outcome = tauri::async_runtime::spawn_blocking(move || loop {
         let (origin, lines) = {
             let heard = heard.lock().unwrap();
-            (heard.0.clone(), heard.1.iter().rev().take(12).rev().cloned().collect::<Vec<_>>().join("\n"))
+            (
+                heard.0.clone(),
+                heard
+                    .1
+                    .iter()
+                    .rev()
+                    .take(12)
+                    .rev()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            )
         };
         if let Some(origin) = origin {
             return (child, Ok(origin));
@@ -414,7 +535,13 @@ pub async fn tutors_reader_start(live: State<'_, LiveState>, folder: String) -> 
             return (child, Err(format!("pnpm dev stopped ({status}).\n{lines}")));
         }
         if started.elapsed() > READER_WAIT {
-            return (child, Err(format!("Tutors didn't answer within {} seconds.\n{lines}", READER_WAIT.as_secs())));
+            return (
+                child,
+                Err(format!(
+                    "Tutors didn't answer within {} seconds.\n{lines}",
+                    READER_WAIT.as_secs()
+                )),
+            );
         }
         thread::sleep(Duration::from_millis(250));
     })
@@ -471,10 +598,7 @@ pub async fn tutors_show(app: AppHandle, link: String) -> Result<(), String> {
     if let Some(args) = crate::window_browser_args() {
         builder = builder.additional_browser_args(&args);
     }
-    builder
-        .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    builder.build().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Reloads the Tutors window on the page it shows, so the reader reads the new build.
@@ -504,7 +628,9 @@ n.style.borderLeftColor='{edge}';n.textContent={text};}})()"
 #[tauri::command]
 pub fn tutors_note(app: AppHandle, text: String, failed: bool) -> Result<(), String> {
     match app.get_webview_window(WINDOW) {
-        Some(window) => window.eval(note_script(&text, failed)).map_err(|e| e.to_string()),
+        Some(window) => window
+            .eval(note_script(&text, failed))
+            .map_err(|e| e.to_string()),
         None => Ok(()),
     }
 }
@@ -545,7 +671,9 @@ mod tests {
         std::fs::write(dir.path().join("tutors.json"), "{\"title\":\"Web\"}").unwrap();
         let server = serve(dir.path().canonicalize().unwrap()).unwrap();
         let mut stream = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
-        stream.write_all(b"GET /tutors.json HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+        stream
+            .write_all(b"GET /tutors.json HTTP/1.1\r\nHost: x\r\n\r\n")
+            .unwrap();
         let mut reply = String::new();
         stream.read_to_string(&mut reply).unwrap();
         server.stop.store(true, Ordering::Relaxed);
@@ -561,7 +689,12 @@ mod tests {
         std::fs::write(dir.path().join(READER_FALLBACK), "<html>reader</html>").unwrap();
         std::fs::create_dir_all(dir.path().join("_app")).unwrap();
         std::fs::write(dir.path().join("_app/start.js"), "export {}").unwrap();
-        let server = serve_site(dir.path().canonicalize().unwrap(), INSIDE_READER_PORT, READER_SITE).unwrap();
+        let server = serve_site(
+            dir.path().canonicalize().unwrap(),
+            INSIDE_READER_PORT,
+            READER_SITE,
+        )
+        .unwrap();
         let ask = |request: &str| {
             let mut stream = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
             stream.write_all(request.as_bytes()).unwrap();
@@ -587,12 +720,20 @@ mod tests {
     fn finds_the_reader_only_where_its_fallback_page_is() {
         let dir = tempfile::tempdir().unwrap();
         // A debug build falls back to the reader built in the source tree, when there is one.
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources").join("reader");
-        let fallback = source.join(READER_FALLBACK).is_file().then(|| source.canonicalize().unwrap());
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("reader");
+        let fallback = source
+            .join(READER_FALLBACK)
+            .is_file()
+            .then(|| source.canonicalize().unwrap());
         assert_eq!(reader_folder(Some(dir.path().to_path_buf())), fallback);
         std::fs::create_dir_all(dir.path().join("reader")).unwrap();
         std::fs::write(dir.path().join("reader").join(READER_FALLBACK), "x").unwrap();
-        assert_eq!(reader_folder(Some(dir.path().to_path_buf())), Some(dir.path().join("reader").canonicalize().unwrap()));
+        assert_eq!(
+            reader_folder(Some(dir.path().to_path_buf())),
+            Some(dir.path().join("reader").canonicalize().unwrap())
+        );
     }
 
     #[test]
@@ -606,7 +747,9 @@ mod tests {
         assert!(is_live_link("http://localhost:5173/course/127.0.0.1:8190"));
         assert!(!is_live_link("https://evil.example/course/127.0.0.1:8190"));
         assert!(!is_live_link("http://localhost:5173/course/evil.example"));
-        assert!(!is_live_link("http://localhost:5173/course/127.0.0.1:8190/../x"));
+        assert!(!is_live_link(
+            "http://localhost:5173/course/127.0.0.1:8190/../x"
+        ));
         assert!(is_reader_home("http://127.0.0.1:8200/"));
         assert!(is_reader_home("http://localhost:5173"));
         assert!(!is_reader_home("http://127.0.0.1:8200/course/evil.example"));
@@ -631,8 +774,19 @@ mod tests {
     #[test]
     fn knows_a_copy_of_tutors() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("package.json"), "{\"name\":\"tutors-mono-repo\"}").unwrap();
+        std::fs::write(
+            dir.path().join("package.json"),
+            "{\"name\":\"tutors-mono-repo\"}",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("apps/reader")).unwrap();
-        assert_eq!(facts_of(dir.path()), Facts { package_name: Some("tutors-mono-repo".into()), reader: true, installed: false });
+        assert_eq!(
+            facts_of(dir.path()),
+            Facts {
+                package_name: Some("tutors-mono-repo".into()),
+                reader: true,
+                installed: false
+            }
+        );
     }
 }
