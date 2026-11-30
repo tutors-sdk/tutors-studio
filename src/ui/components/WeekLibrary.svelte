@@ -68,7 +68,7 @@
         <input type="search" bind:value={typed} placeholder="git, css grid, week 3 lab" autocomplete="off" />
       </label>
       <p class="status" role="status" aria-live="polite">
-        {typed.trim() === "" ? `${index.length} weeks and items in ${courses} ready course${courses === 1 ? "" : "s"}.` : foundCount(matches.length, typed)}
+        {typed.trim() === "" ? `${index.length} weeks and items in ${courses} course${courses === 1 ? "" : "s"}.` : foundCount(matches.length, typed)}
       </p>
       {#if matches.length > 0}
         <ul class="found" aria-label="Found in your library">

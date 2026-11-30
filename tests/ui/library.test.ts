@@ -226,4 +226,37 @@ describe("the library screen with a course open (ADR 0070)", () => {
     expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Note: Reading");
     expect((screen.getByLabelText("Add picks to") as HTMLSelectElement).value).toBe("/courses/mobile");
   });
+
+  it("lets the lecturer pick the sound parts of a course that needs fixing (STU-0450, STU-0451)", async () => {
+    const files = new MemoryFileSystem({ "old/course.md": "# Old Module\n", "old/topic-01/note-01/note.md": "# Loose reading\n" });
+    const shelf = createLibrary({ library: memoryLibrary({ "/old": files }), rules: courseRules, settings: new MemorySettings({ libraryFolders: ["/old"] }) });
+    render(Library, { library: { ...screenOf(["/old"]), shelf }, onOpen: vi.fn(), onClose: vi.fn() });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Old Module" }));
+    const items = screen.getByRole("list", { name: "Weeks and items in Old Module" });
+    expect(items.textContent).toContain("1 problem to fix");
+    expect(screen.queryByRole("button", { name: "Pick topic-01 from Old Module" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Pick Loose reading from Old Module" }));
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Loose reading");
+  });
+
+  it("leads from a link to another course to that course's items (STU-0453, STU-0454)", async () => {
+    const portfolio = {
+      "portfolio/course.md": "# Teaching Portfolio\n",
+      "portfolio/topic-01/topic.md": "# Modules\n",
+      "portfolio/topic-01/web-01/web.md": "# Classic Design Patterns\n",
+      "portfolio/topic-01/web-01/weburl": "https://tutors.dev/course/edeleastar-patterns\n",
+      "patterns/course.md": "# Design Patterns\n",
+      "patterns/topic-01/topic.md": "# Strategy\n",
+      "patterns/topic-01/note-01/note.md": "# Strategy notes\n",
+    };
+    const linked = memoryLibrary({ "/portfolio": new MemoryFileSystem(portfolio) });
+    const shelf = createLibrary({ library: linked, rules: courseRules, settings: new MemorySettings({ libraryFolders: ["/portfolio"] }) });
+    render(Library, { library: { ...screenOf(["/portfolio"]), shelf }, onOpen: vi.fn(), onClose: vi.fn() });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Teaching Portfolio" }));
+    expect(screen.queryByRole("button", { name: "Pick Classic Design Patterns from Teaching Portfolio" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pick Modules from Teaching Portfolio" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Pick from Design Patterns, which Classic Design Patterns links to" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick Strategy notes from Design Patterns" }));
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Strategy notes");
+  });
 });

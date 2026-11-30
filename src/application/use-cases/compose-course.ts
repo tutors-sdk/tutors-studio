@@ -1,3 +1,4 @@
+import { heldBack, lendable } from "../../domain/library.ts";
 import { borrowedWords, COPY_NOTICE, copiedName, creditsPage, pickable, SOURCES_FILE, weeksNeeded, type ComposePick, type Source } from "../../domain/compose.ts";
 import { courseFolderName } from "../../domain/new-course.ts";
 import { itemsFolder, storedFolderOf } from "../../domain/registry.ts";
@@ -74,6 +75,8 @@ export async function planComposedCourse(
   else if (answers.weeks < weeksNeeded(picks))
     problems.push({ field: "weeks", message: `Something you picked goes in week ${weeksNeeded(picks)}, so the course needs at least ${weeksNeeded(picks)} weeks.` });
   if (picks.length === 0) problems.push({ field: "picks", message: "Pick at least one week or item from your library." });
+  const held = picks.find((pick) => !lendable(pick.item));
+  if (held) problems.push({ field: "picks", message: heldBack(held.item, held.course.title) });
   const unpickable = picks.find((pick) => !pickable(pick.item));
   if (unpickable) problems.push({ field: "picks", message: `${unpickable.item.title} holds weeks of its own: pick those weeks, or the items in them, instead.` });
   if (problems.length > 0) return { ok: false, problems };

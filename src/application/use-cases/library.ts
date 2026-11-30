@@ -1,5 +1,9 @@
+import type { CourseFolder } from "../../domain/course-map.ts";
 import {
+  courseLinkOf,
+  currentReading,
   groupOf,
+  LIBRARY_READING,
   itemsOf,
   LIBRARY_DEPTH,
   LIBRARY_MARKERS,
@@ -193,6 +197,25 @@ async function registryEntries(library: LibraryPort, folder: string, dir: string
   return entries;
 }
 
+/** The web items of a course that link to another Tutors course, by their folders (STU-0453). */
+async function courseLinksIn(fs: FileSystemPort, tree: CourseFolder): Promise<Record<string, string>> {
+  const links: Record<string, string> = {};
+  const walk = async (folder: CourseFolder): Promise<void> => {
+    for (const child of folder.children) {
+      if (child.kind === "web") {
+        const id = await fs.read(joined(child.path, "weburl")).then(
+          (bytes) => courseLinkOf(new TextDecoder().decode(bytes)),
+          () => null,
+        );
+        if (id !== null) links[child.path] = id;
+      }
+      await walk(child);
+    }
+  };
+  await walk(tree);
+  return links;
+}
+
 async function checked(deps: LibraryDeps, folder: string, path: string): Promise<LibraryCourse> {
   const fs = libraryCourseFiles(deps.library, folder, path);
   const [findings, tree] = await Promise.all([deps.rules.validate(fs), deps.rules.buildTree(fs)]);
@@ -204,8 +227,8 @@ async function checked(deps: LibraryDeps, folder: string, path: string): Promise
     group,
     errors: findings.filter((finding) => finding.severity === "error").length,
     warnings: findings.filter((finding) => finding.severity === "warn").length,
-    // A course that needs fixing lends nothing until it is fixed (STU-0263).
-    items: group === "ready" ? itemsOf(tree) : [],
+    // A course that needs fixing still lends what has no problem in it (STU-0450); a link to another course is that course's card (STU-0453).
+    items: itemsOf(tree, findings, await courseLinksIn(fs, tree)),
   };
 }
 
@@ -225,10 +248,10 @@ export function createLibrary(deps: LibraryDeps & { settings: SettingsPort; now?
   const folders = () => deps.settings.get("libraryFolders");
   /** Keeps what a look found, unless the lecturer stopped it: a stopped look didn't see everything. */
   const remember = async (library: Library) => {
-    if (!library.stopped) await deps.settings.set("libraryFound", { looked: now().toISOString(), library });
+    if (!library.stopped) await deps.settings.set("libraryFound", { looked: now().toISOString(), library, reading: LIBRARY_READING });
     return library;
   };
-  const kept = async (): Promise<Library> => (await deps.settings.get("libraryFound"))?.library ?? { courses: [], unread: [] };
+  const kept = async (): Promise<Library> => currentReading(await deps.settings.get("libraryFound"))?.library ?? { courses: [], unread: [] };
   return {
     folders,
     async add(folder: string): Promise<string[]> {
@@ -246,7 +269,7 @@ export function createLibrary(deps: LibraryDeps & { settings: SettingsPort; now?
     },
     /** What Studio found when it last looked, for the folders in the library now; null when it hasn't looked. */
     async remembered(): Promise<RememberedLibrary | null> {
-      const remembered = await deps.settings.get("libraryFound");
+      const remembered = currentReading(await deps.settings.get("libraryFound"));
       return remembered === null ? null : { ...remembered, library: rememberedIn(remembered.library, await folders()) };
     },
     /** Looks through every library folder again (STU-0331). */
@@ -257,7 +280,7 @@ export function createLibrary(deps: LibraryDeps & { settings: SettingsPort; now?
     async searchOne(folder: string, watch: LibraryWatch = {}): Promise<Library> {
       const fresh = await searchLibrary(deps, [folder], watch);
       const library = { ...relooked(rememberedIn(await kept(), await folders()), [folder], fresh), ...(fresh.stopped ? { stopped: true } : {}) };
-      if (!fresh.stopped) await deps.settings.set("libraryFound", { looked: now().toISOString(), library });
+      if (!fresh.stopped) await deps.settings.set("libraryFound", { looked: now().toISOString(), library, reading: LIBRARY_READING });
       return library;
     },
   };
