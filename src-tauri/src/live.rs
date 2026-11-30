@@ -890,6 +890,109 @@ mod tests {
         assert!(!group_alive(group));
     }
 
+    /// Studio stood in for: binds a reader the way `tutors_reader_start` does. The reader is Node starting
+    /// Node and `cmd /C ping`, as `pnpm dev` starts Vite; it writes their ids to STUDIO_STANDIN. Run only
+    /// by the tests below, as a process of its own they then end.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn studio_standin() {
+        let Some(marker) = std::env::var_os("STUDIO_STANDIN") else {
+            return;
+        };
+        let script = "const {spawn}=require('child_process');\
+            const a=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});\
+            const b=spawn('cmd',['/C','ping','-n','300','127.0.0.77'],{stdio:'ignore'});\
+            require('fs').writeFileSync(process.env.STUDIO_STANDIN,[process.pid,a.pid,b.pid].join(' '));\
+            setInterval(()=>{},1000);";
+        let mut command = reader_command(&["node", "-e", script]);
+        command.env("STUDIO_STANDIN", &marker);
+        let child = command.spawn().unwrap();
+        bind_to_studio(&child);
+        let started = Instant::now();
+        while !PathBuf::from(&marker).exists() && started.elapsed() < Duration::from_secs(30) {
+            thread::sleep(Duration::from_millis(100));
+        }
+        if std::env::var_os("STUDIO_STANDIN_WAITS").is_some() {
+            thread::sleep(Duration::from_secs(120));
+        }
+    }
+
+    #[cfg(windows)]
+    fn running(pid: &str) -> bool {
+        let listing = Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&listing.stdout).contains(&format!("\"{pid}\""))
+    }
+
+    /// Runs the stand-in Studio, ends it the way `end` says, and lists the reader's processes still running.
+    #[cfg(windows)]
+    fn left_running_after(waits: bool, end: impl FnOnce(&mut Child)) -> Vec<String> {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("pids");
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "live::tests::studio_standin",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("STUDIO_STANDIN", &marker);
+        if waits {
+            command.env("STUDIO_STANDIN_WAITS", "1");
+        }
+        let mut studio = command.spawn().unwrap();
+        let started = Instant::now();
+        while !marker.exists() && started.elapsed() < Duration::from_secs(60) {
+            thread::sleep(Duration::from_millis(100));
+        }
+        thread::sleep(Duration::from_millis(500));
+        let pids: Vec<String> = std::fs::read_to_string(&marker)
+            .expect("the reader never started")
+            .split_whitespace()
+            .map(String::from)
+            .collect();
+        assert_eq!(pids.len(), 3);
+        assert!(
+            pids.iter().all(|pid| running(pid)),
+            "the reader's processes didn't all start"
+        );
+        end(&mut studio);
+        let started = Instant::now();
+        while pids.iter().any(|pid| running(pid)) && started.elapsed() < Duration::from_secs(10) {
+            thread::sleep(Duration::from_millis(200));
+        }
+        pids.into_iter().filter(|pid| running(pid)).collect()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn everything_the_reader_started_stops_when_studio_is_killed() {
+        let left = left_running_after(true, |studio| {
+            studio.kill().unwrap();
+            let _ = studio.wait();
+        });
+        assert!(
+            left.is_empty(),
+            "still running after Studio was killed: {left:?}"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn everything_the_reader_started_stops_when_studio_closes() {
+        let left = left_running_after(false, |studio| {
+            let _ = studio.wait();
+        });
+        assert!(
+            left.is_empty(),
+            "still running after Studio closed: {left:?}"
+        );
+    }
+
     #[cfg(windows)]
     #[test]
     fn the_reader_stops_when_the_job_studio_holds_closes() {
