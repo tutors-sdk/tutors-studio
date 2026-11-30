@@ -36,8 +36,8 @@ Feature: Adding from my library inside a week
       When the lecturer searches the library for "zebra"
       Then the command shall say nothing in the library is called "zebra"
 
-  @stu-0447 @ears-event
-  Rule: When the lecturer adds something found in a week's library search, the Studio shall show the plan that copies it into that week, saying that it copies, and write nothing until the lecturer accepts it.
+  @stu-0460 @ears-event
+  Rule: When the lecturer presses Add to this week on something found in a week's library search, the Studio shall copy it into that week and save it at once, saying what it copied and that Changes can put it back.
 
     Scenario: A lab found by name, added to week 2
       When the lecturer searches the library for "lab 1"

@@ -59,8 +59,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     // The week's page shows the panel on a week students will see, whenever Studio has a library to search.
     const detail = readFileSync("src/ui/components/NodeDetail.svelte", "utf8");
     expect(detail).toContain(`{#if library && arrange && node.kind === "topic" && !node.excluded}`);
-    expect(detail).toContain(`<WeekLibraryPanel {library} week={node.path} name={heading} onPropose={arrange.onPropose} />`);
-    expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("library={weekLibraryOf(library, course)}");
+    expect(detail).toContain(`<WeekLibraryPanel {library} week={node.path} name={heading} />`);
+    expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("library={weekLibraryOf(library, course, session)}");
     page = readFileSync("src/ui/components/WeekLibrary.svelte", "utf8");
   };
   const item = (path: string, kind: string, title: string): LibraryItem => ({ path, kind, title });
@@ -111,7 +111,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   );
 
   Rule(
-    "When the lecturer adds something found in a week's library search, the Studio shall show the plan that copies it into that week, saying that it copies, and write nothing until the lecturer accepts it.",
+    "When the lecturer presses Add to this week on something found in a week's library search, the Studio shall copy it into that week and save it at once, saying what it copied and that Changes can put it back.",
     ({ RuleScenario }) => {
       RuleScenario("A lab found by name, added to week 2", ({ When, And, Then }) => {
         When(SEARCHES, searches);

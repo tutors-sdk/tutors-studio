@@ -186,7 +186,7 @@ describe("the library screen with a course open (ADR 0070)", () => {
     expect(search).toHaveBeenCalledTimes(1);
   });
 
-  it("puts a pick in the open course and copies it there once the plan is accepted", async () => {
+  it("puts a pick in the open course and copies and saves it on Insert into course (STU-0459)", async () => {
     const course = new MemoryFileSystem({ "course.md": "# Mobile\n", "topic-01/topic.md": "# Week 1\n" });
     const map = buildCourseMap(await courseRules.buildTree(course), []);
     const accept = vi.fn(async (plan: Plan) => (await applyPlan(course, plan)).ok);
@@ -197,9 +197,7 @@ describe("the library screen with a course open (ADR 0070)", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Pick from Web Development" }));
     await fireEvent.click(screen.getByRole("button", { name: "Pick Reading from Web Development" }));
     expect(screen.getByRole("heading", { name: "Add to Mobile" })).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "See the plan" }));
-    await waitFor(() => expect(screen.getByText("Copy 1 item copied from 1 course into this course.")).toBeTruthy());
-    await fireEvent.click(screen.getByRole("button", { name: "Make this change" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Insert into course" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(new TextDecoder().decode(await course.read("topic-01/note-01/note.md"))).toBe("# Reading\n");
   });

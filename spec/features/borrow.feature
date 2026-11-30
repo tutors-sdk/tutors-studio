@@ -18,8 +18,8 @@ Feature: Adding library material to a course I have
       And a lab can go in "Weeks 1–2: Week 1", "Weeks 1–2: Week 2" and the module's own unit
       And a unit can go only in "A new unit at the end of the course"
 
-  @stu-0333 @ears-event
-  Rule: When the lecturer adds library picks to an open course, the Studio shall show one plan that copies each into the course's folder under the next free number of its kind, saying that it copies, and write nothing until the lecturer accepts it.
+  @stu-0459 @ears-event
+  Rule: When the lecturer presses Insert into course with library picks for an open course, the Studio shall copy each into the course's folder under the next free number of its kind and save it at once, saying that it copies and that Changes can put it back.
 
     Scenario: A week as the unit's next week, and a lab into week 1
       When the lecturer borrows "web-dev:unit-1/topic-02@unit-1" and "web-dev:unit-1/topic-01/lab-01@unit-1/topic-01" into "Mobile"

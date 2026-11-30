@@ -96,7 +96,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   );
 
   Rule(
-    "When the lecturer adds library picks to an open course, the Studio shall show one plan that copies each into the course's folder under the next free number of its kind, saying that it copies, and write nothing until the lecturer accepts it.",
+    "When the lecturer presses Insert into course with library picks for an open course, the Studio shall copy each into the course's folder under the next free number of its kind and save it at once, saying that it copies and that Changes can put it back.",
     ({ RuleScenario }) => {
       RuleScenario("A week as the unit's next week, and a lab into week 1", ({ When, Then, And }) => {
         When(BORROWS, borrows);

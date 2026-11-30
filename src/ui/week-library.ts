@@ -10,13 +10,14 @@ type LibraryProps = ComponentProps<typeof Library>;
 import type { WeekLibrary } from "./components/node-detail-props.ts";
 
 /** The library searched by name from a week of the open course (STU-0445); absent without a library or a way to borrow. */
-export const weekLibraryOf = (library: LibraryScreen | undefined, course: OpenedCourse | null): WeekLibrary | undefined =>
-  library && course?.borrow
+export const weekLibraryOf = (library: LibraryScreen | undefined, course: OpenedCourse | null, session: CourseSession | null): WeekLibrary | undefined =>
+  library && course?.borrow && session
     ? {
         folders: () => library.shelf.folders(),
         remembered: async () => (await library.shelf.remembered())?.library ?? null,
         look: (progress) => library.shelf.search({ progress: (next) => progress(libraryProgressLine(next)) }),
         plan: course.borrow,
+        apply: (plan) => session.apply(plan),
       }
     : undefined;
 
