@@ -4,6 +4,7 @@
   import type { ArrangePlan, Explanation } from "../../application/ports/authoring.ts";
   import DropZone from "./DropZone.svelte";
   import AddItem from "./AddItem.svelte";
+  import WeekLibraryPanel from "./WeekLibrary.svelte";
   import MakeVisible from "./MakeVisible.svelte";
   import type { DroppedFile } from "../../domain/material.ts";
   import { removable, stepAction, type ArrangeAction, type DropPlace } from "../../domain/arrange.ts";
@@ -56,6 +57,7 @@
     engagement = null,
     arrange,
     onRollOver,
+    library,
   }: NodeDetailProps = $props();
   const resourceTints = ["topic", "talk", "lab", "video", "web", "notebook", "quiz"];
   const tintOf = (kind: string | null) => (resourceTints.includes(kind ?? "") ? `var(--ui-resource-${kind})` : "var(--ui-raised)");
@@ -279,6 +281,12 @@
   {#if onItem && onAcceptMaterial && addsTo}
     {#key node.path}
       <AddItem scope={addsTo} where={heading} onPlan={(word, title, address) => onItem(node.path, word, title, address)} onAccept={onAcceptMaterial} {showFileNames} />
+    {/key}
+  {/if}
+
+  {#if library && arrange && node.kind === "topic" && !node.excluded}
+    {#key node.path}
+      <WeekLibraryPanel {library} week={node.path} name={heading} onPropose={arrange.onPropose} />
     {/key}
   {/if}
 

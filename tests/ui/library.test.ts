@@ -203,4 +203,27 @@ describe("the library screen with a course open (ADR 0070)", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(new TextDecoder().decode(await course.read("topic-01/note-01/note.md"))).toBe("# Reading\n");
   });
+
+  it("adds picks to any course the lecturer chooses, keeping what was picked (STU-0449)", async () => {
+    const course = new MemoryFileSystem({ "course.md": "# Mobile\n", "topic-01/topic.md": "# Week 1\n" });
+    const map = buildCourseMap(await courseRules.buildTree(course), []);
+    const into = { name: "Mobile", map, plan: (picks: BorrowPick[]) => planBorrow({ library: port, newId: () => "b", today: () => "2026-11-28" }, course, picks), accept: vi.fn() };
+    const choose = vi.fn();
+    const list = [
+      { path: "/courses/mobile", name: "Mobile" },
+      { path: "/courses/games", name: "Games" },
+    ];
+    const shown = render(Library, { library: screenOf(["/teaching"]), onOpen: vi.fn(), onClose: vi.fn(), courses: { list, open: null, choose } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Web Development" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Pick Reading from Web Development" }));
+    const target = screen.getByLabelText("Add picks to") as HTMLSelectElement;
+    expect([...target.options].map((option) => option.text)).toEqual(["A new course", "Mobile", "Games"]);
+    await fireEvent.change(target, { target: { value: "/courses/mobile" } });
+    expect(choose).toHaveBeenCalledWith("/courses/mobile");
+    // The app opens the course chosen, and the library adds to it.
+    await shown.rerender({ into, courses: { list, open: list[0], choose } });
+    expect(await screen.findByRole("heading", { name: "Add to Mobile" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Note: Reading");
+    expect((screen.getByLabelText("Add picks to") as HTMLSelectElement).value).toBe("/courses/mobile");
+  });
 });

@@ -9,6 +9,7 @@
   import { GUIDE_NOTICE } from "../domain/guide.ts";
   import StartScreen from "./components/StartScreen.svelte";
   import Library from "./components/Library.svelte";
+  import { libraryTargets, weekLibraryOf } from "./week-library.ts";
   import NewCourse from "./components/NewCourse.svelte";
   import CourseSidebar from "./components/CourseSidebar.svelte";
   import Companion from "./components/Companion.svelte";
@@ -287,10 +288,9 @@
 
   const openHistory = () => (pane = { kind: "history" });
   const openLibrary = () => (voice.leftStart(), (settingsOpen = false), (libraryOpen = true));
-  /** The open course, which library picks go into (ADR 0070). */
-  const into = $derived(
-    course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session!.apply(plan) } : undefined,
-  );
+  const closeLibrary = () => (libraryOpen = false);
+  /** The open course, which library picks go into (ADR 0070), and every course they can go to (STU-0449). */
+  const pickTo = $derived(libraryTargets({ course, session, view, courses: recentList.courses, choose: (path) => (path ? open(path) : closeCourse()) }));
   /** What is open over the start screen, topmost first, for Back and Home (STU-0325). */
   /** The work queue's button and side panel, there only while the helper is (STU-0433). */
   const queue = $derived(prefs.helperShown ? helper.queue : undefined);
@@ -333,7 +333,7 @@
   {:else if loading}
     <LoadCourse folderName={loading.folderName} preview={loading.preview} onCreate={createLoaded} onCancel={() => (loading = null)} />
   {:else if libraryOpen && library}
-    <Library {library} {into} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={() => (libraryOpen = false)} />
+    <Library {library} {...pickTo} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={closeLibrary} />
   {:else if starting}
     <NewCourse check={newCourse.check} onCreate={create} onCancel={() => (starting = false)} guidedFirst={offersSample(recentList.courses.length)} />
   {:else if prefs.welcoming && course === null}
@@ -498,6 +498,7 @@
           onSelect={selectNode}
           arrange={nodeArrange(view.map, session, course.authoring)}
           onRollOver={course.rollOver ? rollOver : undefined}
+          library={weekLibraryOf(library, course)}
         />
       {/if}
     </main>

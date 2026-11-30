@@ -10,7 +10,8 @@
   import Share from "./Share.svelte";
   import LibraryInTutors from "./LibraryInTutors.svelte";
   import Borrow from "./Borrow.svelte";
-  import { borrowable, borrowPlaces, firstPlace, type BorrowPick } from "../../domain/borrow.ts";
+  import { borrowable, borrowPlaces, firstPlace, repicked, type BorrowPick } from "../../domain/borrow.ts";
+  import { untrack } from "svelte";
 
   interface Props {
     library: LibraryScreen;
@@ -21,8 +22,24 @@
     onClose: () => void;
     /** The course open now, which picks are copied into (ADR 0070); absent from the start screen, where picks make a new course. */
     into?: LibraryInto;
+    /** The lecturer's courses, any of which picks can be added to (STU-0449): choosing one opens it, null closes the open one for a new course. */
+    courses?: { list: { path: string; name: string }[]; open: { path: string; name: string } | null; choose: (path: string | null) => void | Promise<void> };
   }
-  let { library: screen, choose, onOpen, onClose, into }: Props = $props();
+  let { library: screen, choose, onOpen, onClose, into, courses }: Props = $props();
+  /** Every course picks can go to: the lecturer's courses, with the open one even when it isn't among them. */
+  const targets = $derived(
+    courses === undefined ? [] : courses.open === null || courses.list.some((listed) => listed.path === courses.open!.path) ? courses.list : [courses.open, ...courses.list],
+  );
+  let switching = $state(false);
+  async function target(event: Event) {
+    const path = (event.currentTarget as HTMLSelectElement).value;
+    switching = true;
+    try {
+      await courses?.choose(path === "" ? null : path);
+    } finally {
+      switching = false;
+    }
+  }
   const shelf = $derived(screen.shelf);
 
   let folders = $state<string[]>([]);
@@ -32,6 +49,14 @@
   let picks = $state<ComposePick[]>([]);
   /** Picks for the open course, each with where it goes in it. */
   let borrowed = $state<BorrowPick[]>([]);
+  // Choosing another course keeps what was picked, each placed in the course now chosen (STU-0449).
+  $effect(() => {
+    const map = into?.map ?? null;
+    untrack(() => {
+      if (picks.length === 0 && borrowed.length === 0) return;
+      ({ picks, borrowed } = repicked({ picks, borrowed }, map));
+    });
+  });
   /** When Studio last looked through the library folders (ISO time), shown while it shows what it found then (STU-0328). */
   let looked = $state<string | null>(null);
   /** The ready course being shared from, by its folder. */
@@ -259,6 +284,15 @@
         </ul>
       {/if}
     {/if}
+    {#if targets.length > 0 && ready.length > 0}
+      <label class="target">
+        Add picks to
+        <select value={into && courses?.open ? courses.open.path : ""} disabled={switching} onchange={target}>
+          <option value="">A new course</option>
+          {#each targets as listed (listed.path)}<option value={listed.path}>{listed.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
     {#if into && borrowed.length > 0}
       <Borrow bind:picks={borrowed} {into} onRemove={(index) => (borrowed = borrowed.filter((_, at) => at !== index))} onDone={onClose} />
     {:else if into && ready.length > 0}
@@ -267,8 +301,9 @@
       <Compose bind:picks preview={screen.preview} onCreate={create} onRemove={(index) => (picks = picks.filter((_, at) => at !== index))} />
     {:else if ready.length > 0}
       <p class="hint">
-        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. To add them to a course you have, open that course, then press Your
-        library.
+        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. {targets.length > 0
+          ? "To add them to a course you have, choose it in Add picks to."
+          : "To add them to a course you have, open that course, then press Your library."}
       </p>
     {/if}
     <button class="link" onclick={onClose}>Back</button>
@@ -303,6 +338,23 @@
   p {
     margin: 0 0 var(--space-4);
     color: var(--ui-muted);
+  }
+  .target {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-6);
+    font-size: var(--font-label);
+    color: var(--ui-ink);
+  }
+  .target select {
+    font: inherit;
+    font-size: var(--font-control);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--radius-control);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
   }
   .status {
     margin-top: var(--space-4);
