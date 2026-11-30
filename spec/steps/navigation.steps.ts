@@ -113,4 +113,30 @@ describeFeature(feature, ({ Rule }) => {
       });
     },
   );
+
+  Rule(
+    "If the Studio ends without quitting, through a crash, a force quit or an interrupt, then the Studio shall still stop the copy of Tutors it started and everything that copy started, on every operating system.",
+    ({ RuleScenario }) => {
+      RuleScenario("Studio ends without quitting", ({ Given, Then, And }) => {
+        let live = "";
+        Given("how the Studio's desktop side starts a copy of Tutors", () => void (live = readFileSync("src-tauri/src/live.rs", "utf8")));
+        Then("on macOS and Linux the copy runs under a guard that stops its whole process group when Studio's end of a pipe closes", () => {
+          expect(live).toContain('let mut command = reader_command(&["pnpm", "dev"]);');
+          expect(live).toMatch(/const READER_GUARD: &str = "exec 3<&0 0<\/dev\/null[\s\S]*\{ read -r line <&3; kill -TERM 0; \} &/);
+          expect(live).toContain("c.process_group(0);");
+          expect(live).toContain("command.stdin(Stdio::piped());");
+        });
+        And("on Windows the copy runs in a job that stops every process in it when Studio's process ends", () => {
+          expect(live).toContain("bind_to_studio(&child);");
+          expect(live).toContain("const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;");
+          expect(live).toContain("static STUDIO_JOB: OnceLock<usize>");
+        });
+        And("the desktop side's own tests end Studio's side and find nothing the copy started still running", () => {
+          expect(live).toContain("fn the_reader_and_everything_it_started_stop_when_studio_goes_however_it_goes()");
+          expect(live).toContain("fn the_reader_stops_when_the_job_studio_holds_closes()");
+          expect(live).toContain("fn studio_still_hears_the_reader_stop_by_itself()");
+        });
+      });
+    },
+  );
 });

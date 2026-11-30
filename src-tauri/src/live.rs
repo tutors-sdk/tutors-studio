@@ -393,6 +393,141 @@ fn stop_child(child: &mut Child) {
     let _ = child.wait();
 }
 
+/// On unix the reader runs under a small shell, in a process group of its own, that holds the read end
+/// of a pipe only Studio writes to. However Studio ends (quit, crash, force quit, Ctrl-C under
+/// `pnpm tauri dev`) the pipe closes and the shell stops the whole group, `pnpm`, Vite and all (STU-0444).
+/// If the program stops by itself, the shell ends with its status, so Studio still hears it stop.
+#[cfg(unix)]
+const READER_GUARD: &str = "exec 3<&0 0</dev/null
+\"$@\" 3<&- &
+p=$!
+{ read -r line <&3; kill -TERM 0; } &
+w=$!
+wait $p
+s=$?
+kill $w 2>/dev/null
+exit $s";
+
+/// The command that runs a program as the reader Studio starts: one that can't outlive Studio (STU-0444).
+fn reader_command(program: &[&str]) -> Command {
+    #[cfg(unix)]
+    let mut command = {
+        use std::os::unix::process::CommandExt;
+        let mut c = Command::new("sh");
+        c.args(["-c", READER_GUARD, "sh"]).args(program);
+        c.process_group(0);
+        c
+    };
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut c = Command::new("cmd");
+        c.arg("/C").args(program);
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        c
+    };
+    command.stdin(Stdio::piped());
+    command
+}
+
+/// On Windows, puts the reader in a job that Windows closes when Studio's process ends, however it ends,
+/// and that stops every process in it when it closes (STU-0444). On unix the guard shell does this.
+#[cfg(windows)]
+fn bind_to_studio(child: &Child) {
+    use std::sync::OnceLock;
+    static STUDIO_JOB: OnceLock<usize> = OnceLock::new();
+    let job = *STUDIO_JOB.get_or_init(|| windows_job::kill_on_close() as usize);
+    if job != 0 {
+        windows_job::assign(job as windows_job::Handle, child);
+    }
+}
+
+#[cfg(unix)]
+fn bind_to_studio(_child: &Child) {}
+
+/// The three calls into kernel32 a job that ends with Studio needs; Rust's standard library links kernel32.
+#[cfg(windows)]
+mod windows_job {
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawHandle;
+    use std::process::Child;
+
+    pub type Handle = *mut c_void;
+    const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: i32 = 9;
+    const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct BasicLimits {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct ExtendedLimits {
+        basic: BasicLimits,
+        io_counters: [u64; 6],
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(attributes: *mut c_void, name: *const u16) -> Handle;
+        fn SetInformationJobObject(
+            job: Handle,
+            class: i32,
+            info: *const c_void,
+            length: u32,
+        ) -> i32;
+        fn AssignProcessToJobObject(job: Handle, process: Handle) -> i32;
+        fn CloseHandle(handle: Handle) -> i32;
+    }
+
+    /// A new job that stops every process in it when its last handle closes; null if Windows refuses.
+    pub fn kill_on_close() -> Handle {
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null_mut(), std::ptr::null());
+            if job.is_null() {
+                return job;
+            }
+            let mut limits = ExtendedLimits::default();
+            limits.basic.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let set = SetInformationJobObject(
+                job,
+                JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                &limits as *const ExtendedLimits as *const c_void,
+                std::mem::size_of::<ExtendedLimits>() as u32,
+            );
+            if set == 0 {
+                CloseHandle(job);
+                return std::ptr::null_mut();
+            }
+            job
+        }
+    }
+
+    pub fn assign(job: Handle, child: &Child) -> bool {
+        unsafe { AssignProcessToJobObject(job, child.as_raw_handle() as Handle) != 0 }
+    }
+
+    pub fn close(job: Handle) {
+        unsafe {
+            CloseHandle(job);
+        }
+    }
+}
+
 /// Stops serving the course and the reader Studio started; heard when Studio quits, too.
 pub fn stop_all(live: &mut Live) {
     if let Some(server) = live.server.take() {
@@ -493,34 +628,16 @@ pub async fn tutors_reader_start(
     if facts.package_name.as_deref() != Some(TUTORS_PACKAGE) || !facts.reader {
         return Err("This folder isn't a copy of Tutors.".into());
     }
-    let mut command = if cfg!(windows) {
-        let mut c = Command::new("cmd");
-        c.args(["/C", "pnpm", "dev"]);
-        c
-    } else {
-        let mut c = Command::new("pnpm");
-        c.arg("dev");
-        c
-    };
+    let mut command = reader_command(&["pnpm", "dev"]);
     command
         .current_dir(&folder)
         .env("PUBLIC_ANON_MODE", "TRUE")
-        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        command.process_group(0);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
     let mut child = command
         .spawn()
         .map_err(|e| format!("Studio couldn't run pnpm: {e}"))?;
+    bind_to_studio(&child);
     let heard = Arc::new(Mutex::new((None::<String>, Vec::<String>::new())));
     for pipe in [
         child
@@ -685,6 +802,101 @@ pub fn tutors_stop(app: AppHandle, live: State<LiveState>) -> Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ends_within(child: &mut Child, seconds: u64) -> Option<std::process::ExitStatus> {
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(seconds) {
+            if let Ok(Some(status)) = child.try_wait() {
+                return Some(status);
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        None
+    }
+
+    #[cfg(unix)]
+    fn group_alive(group: u32) -> bool {
+        // A stopped process can linger as a zombie until something reaps it: count only the living.
+        let listing = Command::new("ps")
+            .args(["-eo", "pgid=,stat="])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&listing.stdout)
+            .lines()
+            .any(|line| {
+                let mut fields = line.split_whitespace();
+                fields.next() == Some(&group.to_string())
+                    && !fields.next().unwrap_or("Z").starts_with('Z')
+            })
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_reader_and_everything_it_started_stop_when_studio_goes_however_it_goes() {
+        // `sh -c 'sleep 300 & wait'` stands for pnpm running Vite as a child of its own.
+        let mut child = reader_command(&["sh", "-c", "sleep 300 & wait"])
+            .spawn()
+            .unwrap();
+        let group = child.id();
+        thread::sleep(Duration::from_millis(300));
+        assert!(group_alive(group));
+        // Studio ending closes its end of the pipe: nothing else is needed.
+        drop(child.stdin.take());
+        assert!(
+            ends_within(&mut child, 5).is_some(),
+            "the guard shell kept running"
+        );
+        let started = Instant::now();
+        while group_alive(group) && started.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(
+            !group_alive(group),
+            "a process the reader started outlived Studio"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn studio_still_hears_the_reader_stop_by_itself() {
+        let mut child = reader_command(&["sh", "-c", "exit 3"]).spawn().unwrap();
+        let status = ends_within(&mut child, 5).expect("the guard shell didn't end");
+        assert_eq!(status.code(), Some(3));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stopping_the_reader_stops_everything_it_started() {
+        let mut child = reader_command(&["sh", "-c", "sleep 300 & wait"])
+            .spawn()
+            .unwrap();
+        let group = child.id();
+        thread::sleep(Duration::from_millis(300));
+        stop_child(&mut child);
+        let started = Instant::now();
+        while group_alive(group) && started.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(!group_alive(group));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_reader_stops_when_the_job_studio_holds_closes() {
+        let mut child = reader_command(&["ping", "-n", "300", "127.0.0.1"])
+            .spawn()
+            .unwrap();
+        let job = windows_job::kill_on_close();
+        assert!(!job.is_null());
+        assert!(windows_job::assign(job, &child));
+        thread::sleep(Duration::from_millis(300));
+        assert!(child.try_wait().unwrap().is_none());
+        windows_job::close(job);
+        assert!(
+            ends_within(&mut child, 5).is_some(),
+            "the reader outlived Studio's job"
+        );
+    }
 
     #[test]
     fn serves_only_files_inside_the_built_folder() {
