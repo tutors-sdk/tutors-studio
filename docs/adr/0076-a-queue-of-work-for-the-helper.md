@@ -21,6 +21,16 @@ After ADR 0075 the helper could see the screen and write into the page open in a
 - **A failure stops one task, not the queue** (STU-0406): the task says why in the assistant's own sentence (not allowed to read this course, no key, Ollama not running) or "Something went wrong with this one…", and the next task starts.
 - **No new port.** The queue is `WorkQueue` in `src/application/companion/work-queue.ts`, over the `CompanionPort` each task captured when it was asked. Editors still hand the helper an `OpenPage` (`EditorOnScreen`) while on screen; `read` now returns where the selection was (`at`) and `put` takes it back, so two requests from one page each keep their own selection. `HelperOnScreen` holds the queue and `HelperRoutes` (open a course by folder, select, open a page) for Go there.
 
+## Amendment, 2026-11-30: a side panel, and one request at a time everywhere
+
+Leigh, 2026-11-30: "The queue is not visible or easy to see lets add a dedicated queue capability so a user can see it, perhaps a side panel?" and "it also looks like the AI tool tries to do things in parallel so the 2nd action fails, set a cap of 1 action at a time and hence the queue concept".
+
+- **A Work queue button and side panel** (STU-0433). The bar at the top of every screen has a Work queue button beside Your library while AI assistance is on; it opens the queue in a side panel of its own (`QueuePanel.svelte`), docked as a third column beside the course, as wide as the contents, or lying over the page from the right when the window has one column. With AI assistance off, the button and panel are gone with the helper (STU-0413).
+- **The button counts** (STU-0434) what is working, waiting, ready to put in, and finished since the lecturer last looked in the helper or the panel.
+- **The first request opens it** (STU-0435), once per window, so the lecturer sees where the work went; after that it stays as they leave it.
+- **Order in the panel** (STU-0436): now and next first, in the order asked, then the finished, newest first, with Clear finished.
+- **One request to the assistant at a time, whichever asked** (STU-0437). The helper's queue was already one at a time, but the other "Ask your AI agent" buttons (titles and order, lab steps, outcomes, notes) went straight to the assistant, so a second request could reach a model on a laptop while it was still answering the first, and fail. Every assistant in the window is now made through one `AssistantLane`, `windowLane` (`src/application/assistant-lane.ts`, wrapped in `src/main.ts` with `oneAtATime`): every request waits for the one before it, success or failure, and the side panel says how many requests from other AI buttons are in line. A button pressed while the queue works shows its own "working" state a little longer; nothing fails for being second.
+
 ## Consequences
 
 - The queue lives in the window: closing Studio lets it go, and a task already being worked on can't be stopped, only left to finish. Neither was asked for; both can follow if lecturers want them.

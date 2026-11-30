@@ -82,3 +82,9 @@ export function putLater(asked: PageOnScreen, now: string, markdown: string, int
   if (asked.selected === "" || at === -1 || now.indexOf(asked.selected, at + 1) !== -1) return { ok: false, message: SELECTION_GONE };
   return { ok: true, writing: now.slice(0, at) + markdown + now.slice(at + asked.selected.length), into, changed: now.trim() !== asked.text.trim() };
 }
+
+/** The side panel's two lists (STU-0436): work going on, waiting or ready to put in, in the order asked; then the finished, newest first. */
+export function panelLists<T extends { id: number; state: TaskState }>(tasks: readonly T[]): { going: T[]; finished: T[] } {
+  const active = (task: T) => task.state === "working" || task.state === "waiting" || task.state === "ready";
+  return { going: tasks.filter(active), finished: tasks.filter((task) => !active(task)).sort((a, b) => b.id - a.id) };
+}

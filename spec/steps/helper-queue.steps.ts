@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { EditorState } from "@codemirror/state";
@@ -9,9 +10,11 @@ import { MemorySettings } from "../../src/adapters/settings/memory/memory-settin
 import { createCompanion, type CompanionPort } from "../../src/application/companion/companion.ts";
 import type { OpenPage, QueuedTask } from "../../src/application/companion/work-queue.ts";
 import { chosenAssistant } from "../../src/application/use-cases/assistant.ts";
+import { AssistantLane, oneAtATime } from "../../src/application/assistant-lane.ts";
+import type { AssistantPort } from "../../src/application/ports/assistant.ts";
 import { createPreferences } from "../../src/application/use-cases/preferences.ts";
 import type { MapNode } from "../../src/domain/course-map.ts";
-import { placeLine, queueCount, stateLine, type TaskState } from "../../src/domain/work-queue.ts";
+import { panelLists, placeLine, queueCount, stateLine, type TaskState } from "../../src/domain/work-queue.ts";
 import { HelperOnScreen, type WindowNow } from "../../src/ui/helper-on-screen.svelte.ts";
 import { readSource, sourceChange, type ReadRange } from "../../src/ui/source-writing.ts";
 import { FakeClaude } from "../../tests/support/fake-claude.ts";
@@ -402,4 +405,165 @@ describeFeature(feature, ({ Rule }) => {
       And("the first task shall say {string}", (_, sentence: string) => expect(helper.tasks[0].said).toBe(sentence));
     });
   });
+
+  /** Opening the side panel, as the Work queue button does; the panel marks what finished as seen when it shows. */
+  const opensQueue = () => {
+    helper.show(true);
+    helper.seeAll();
+  };
+  const closesQueue = () => helper.show(false);
+  const panelOpen = () => expect(helper.shown).toBe(true);
+  const panelClosed = () => expect(helper.shown).toBe(false);
+
+  Rule(
+    "While AI assistance is on, the Studio shall offer a Work queue button on every screen that opens the helper's queue in a side panel of its own beside the course.",
+    ({ RuleScenario }) => {
+      RuleScenario("The button in the bar at the top of every screen", ({ Then, And }) => {
+        Then("the bar at the top of every screen shall be given the queue only while the helper is shown", () => {
+          const app = readFileSync("src/ui/App.svelte", "utf8");
+          expect(app).toContain("const queue = $derived(prefs.helperShown ? helper.queue : undefined);");
+          const shell = app.slice(app.indexOf('<div class="shell"'));
+          expect(shell.split("\n")[1]).toContain(" {queue} ");
+          expect(readFileSync("src/ui/components/NavBar.svelte", "utf8")).toContain("{#if queue}");
+        });
+        And("the side panel shall be part of the helper, so it is gone while AI assistance is off", () => {
+          expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("{#if prefs.helperShown}<Companion");
+          expect(readFileSync("src/ui/components/Companion.svelte", "utf8")).toMatch(/\{#if queue\.shown\}\s*<QueuePanel/);
+        });
+      });
+      RuleScenario("Opening and closing the side panel", ({ Given, When, Then }) => {
+        Given("Claude is chosen and allowed to read the course", allowed);
+        When("the lecturer opens the work queue", opensQueue);
+        Then("the work queue's side panel shall be open", panelOpen);
+        When("the lecturer closes the work queue", closesQueue);
+        Then("the work queue's side panel shall be closed", panelClosed);
+      });
+    },
+  );
+
+  Rule(
+    "While the work queue's side panel is closed, the Work queue button shall show how many tasks are working, waiting, ready to put in, or finished and not yet seen.",
+    ({ RuleScenario }) => {
+      RuleScenario("Two answers finish while the lecturer works elsewhere", ({ Given, And, When, Then }) => {
+        Given("Claude is chosen and allowed to read the course", allowed);
+        And("the lecturer has opened and closed the work queue", () => (opensQueue(), closesQueue()));
+        When("the lecturer asks the helper {string}, {string} and {string} one after another", async (_: unknown, ...questions: string[]) => {
+          for (const question of questions) await asks(_, question);
+        });
+        And("the queue has finished", finished);
+        Then("{int} tasks shall be finished and not yet seen", (_, count: number) => {
+          expect(helper.fresh).toBe(count);
+          expect(
+            queueCount(
+              helper.tasks.map((each) => each.state),
+              helper.fresh,
+            ),
+          ).toBe(`${count} finished`);
+        });
+        When("the lecturer opens the work queue", opensQueue);
+        Then("none shall be finished and not yet seen", () => expect(helper.fresh).toBe(0));
+      });
+    },
+  );
+
+  Rule("When the lecturer queues work for the first time since Studio opened, the Studio shall open the work queue's side panel.", ({ RuleScenario }) => {
+    RuleScenario("The first request opens it, later ones leave it as the lecturer left it", ({ Given, When, Then, And }) => {
+      Given("Claude is chosen and allowed to read the course", allowed);
+      When("the lecturer asks the helper {string}", asks);
+      Then("the work queue's side panel shall be open", panelOpen);
+      When("the lecturer closes the work queue", closesQueue);
+      And("the lecturer asks the helper {string}", asks);
+      Then("the work queue's side panel shall be closed", panelClosed);
+    });
+  });
+
+  Rule(
+    "The work queue's side panel shall list the work going on, waiting or ready to put in first, in the order asked, then the finished work, newest first.",
+    ({ RuleScenario }) => {
+      RuleScenario("A mixed queue", ({ Then }) => {
+        Then(
+          "a queue of tasks {int} done, {int} working, {int} failed, {int} waiting and {int} ready shall list {int}, {int}, {int} and then {int}, {int}",
+          (_: unknown, ...ids: number[]) => {
+            const states: TaskState[] = ["done", "working", "failed", "waiting", "ready"];
+            const lists = panelLists(ids.slice(0, 5).map((id, index) => ({ id, state: states[index] })));
+            expect(lists.going.map((each) => each.id)).toEqual(ids.slice(5, 8));
+            expect(lists.finished.map((each) => each.id)).toEqual(ids.slice(8));
+          },
+        );
+      });
+    },
+  );
+
+  Rule(
+    "The Studio shall send the assistant one request at a time, whichever button, helper or queue it came from, and have every other request wait its turn.",
+    ({ RuleScenario }) => {
+      /** An assistant that holds each request until the step lets it answer, and records which it is working on. */
+      let started: string[] = [];
+      let pending: { what: string; answer: () => void; fail: () => void }[] = [];
+      let lanes: AssistantPort;
+      let page: Promise<string>;
+      let titles: Promise<unknown>;
+      const slowAssistant = () => {
+        started = [];
+        pending = [];
+        const hold = <T>(what: string, value: T) =>
+          new Promise<T>((resolve, reject) => {
+            started.push(what);
+            pending.push({ what, answer: () => resolve(value), fail: () => reject(new Error(`${what} failed`)) });
+          });
+        const slow = {
+          capabilities: () => ({ modelId: "slow", local: true }),
+          draft: () => hold("page", "# Flexbox"),
+          suggest: () => hold("suggestion", [{ for: "talk-1", value: "Flexbox" }]),
+        } as unknown as AssistantPort;
+        lanes = oneAtATime(slow, new AssistantLane());
+      };
+      const writesPage = async () => {
+        page = lanes.draft("page", "Fill in each heading");
+        await settle();
+      };
+      const suggests = async () => {
+        titles = lanes.suggest("title", {});
+        await settle();
+      };
+      const finishes = async (how: "answer" | "fail") => {
+        const first = pending.shift()!;
+        first[how]();
+        await settle();
+      };
+
+      RuleScenario("A suggestion asked while the helper is writing", ({ Given, When, And, Then }) => {
+        Given("an assistant that takes its time", slowAssistant);
+        When("the helper asks it to write a page", writesPage);
+        And("a button asks it to suggest titles before it has finished", suggests);
+        Then("the assistant shall be working on {int} request", (_, count: number) => expect(started).toEqual(["page"].slice(0, count)));
+        When("the assistant finishes the page", () => finishes("answer"));
+        Then("the assistant shall be working on the suggestion", () => expect(started).toEqual(["page", "suggestion"]));
+        And("both shall have their answers", async () => {
+          pending.shift()!.answer();
+          expect(await page).toBe("# Flexbox");
+          expect(await titles).toEqual([{ for: "talk-1", value: "Flexbox" }]);
+        });
+      });
+      RuleScenario("A request that fails lets the next one go", ({ Given, When, And, Then }) => {
+        Given("an assistant that takes its time", slowAssistant);
+        When("the helper asks it to write a page", writesPage);
+        And("a button asks it to suggest titles before it has finished", suggests);
+        And("the page fails", async () => {
+          const failed = expect(page).rejects.toThrow("page failed");
+          await finishes("fail");
+          await failed;
+        });
+        Then("the assistant shall be working on the suggestion", () => expect(started).toEqual(["page", "suggestion"]));
+      });
+      RuleScenario("Every assistant in the window goes through the one lane", ({ Then }) => {
+        Then("each course's assistant shall be made through the one lane", () => {
+          const main = readFileSync("src/main.ts", "utf8");
+          expect(main).toContain("const assistantLane = windowLane;");
+          expect(main.match(/chosenAssistant\(/g)).toHaveLength(1);
+          expect(main).toMatch(/oneAtATime\(\s*chosenAssistant\(/);
+        });
+      });
+    },
+  );
 });

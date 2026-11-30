@@ -16,6 +16,11 @@ const queue = (tasks: QueuedTask[] = [], here = true) => ({
   clear: vi.fn(),
   here: () => here,
   goTo: vi.fn(),
+  fresh: 0,
+  seeAll: vi.fn(),
+  shown: false,
+  show: vi.fn(),
+  others: 0,
 });
 const base = {
   moment: null,
@@ -84,7 +89,7 @@ describe("the helper's queue (ADR 0076)", () => {
   it("shows each task with where it was asked and how it stands, and the count on the closed helper (STU-0399)", async () => {
     const tasks = [task(1, "working"), task(2, "waiting"), task(3, "ready")];
     render(Companion, { ...base, queue: queue(tasks, false) });
-    expect(screen.getByRole("button", { name: "Your queue: 1 working, 1 waiting, 1 ready to put in. Open the helper" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Your queue: 1 working, 1 waiting, 1 ready to put in. Show the work queue" })).toBeTruthy();
     await openHelper();
     expect(screen.getByText("Your queue: 1 working, 1 waiting, 1 ready to put in")).toBeTruthy();
     expect(screen.getAllByText("Writing in Web Development 2 › Week 2: Layout › Flexbox")).toHaveLength(3);

@@ -292,6 +292,8 @@
     course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session!.apply(plan) } : undefined,
   );
   /** What is open over the start screen, topmost first, for Back and Home (STU-0325). */
+  /** The work queue's button and side panel, there only while the helper is (STU-0433). */
+  const queue = $derived(prefs.helperShown ? helper.queue : undefined);
   const layers = (): Layer[] => [
     { open: settingsOpen, close: () => (settingsOpen = false) },
     { open: loading !== null, close: () => (loading = null) },
@@ -307,7 +309,7 @@
 
 {#if updates}<UpdateReady {updates} />{/if}
 <div class="shell" class:with-status={features.rulesVersion}>
-  <NavBar canBack={canGoBack(layers())} onBack={() => goBack(layers())} onHome={() => goHome(layers())} onLibrary={library && !libraryOpen ? openLibrary : undefined} />
+  <NavBar canBack={canGoBack(layers())} onBack={() => goBack(layers())} onHome={() => goHome(layers())} {queue} onLibrary={library && !libraryOpen ? openLibrary : undefined} />
   {#if settingsOpen}
     <main class="detail wide">
       <Settings

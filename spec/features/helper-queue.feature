@@ -182,3 +182,68 @@ Feature: A queue of work for the helper, each task remembering where I asked
       And the queue has finished
       Then the queue shall hold "Fill in each heading" failed and "How do I publish this?" done
       And the first task shall say "Something went wrong with this one. Nothing changed. Ask again, or go on with the rest of the queue."
+
+  @stu-0433 @ears-state
+  Rule: While AI assistance is on, the Studio shall offer a Work queue button on every screen that opens the helper's queue in a side panel of its own beside the course.
+
+    Scenario: The button in the bar at the top of every screen
+      Then the bar at the top of every screen shall be given the queue only while the helper is shown
+      And the side panel shall be part of the helper, so it is gone while AI assistance is off
+
+    Scenario: Opening and closing the side panel
+      Given Claude is chosen and allowed to read the course
+      When the lecturer opens the work queue
+      Then the work queue's side panel shall be open
+      When the lecturer closes the work queue
+      Then the work queue's side panel shall be closed
+
+  @stu-0434 @ears-state
+  Rule: While the work queue's side panel is closed, the Work queue button shall show how many tasks are working, waiting, ready to put in, or finished and not yet seen.
+
+    Scenario: Two answers finish while the lecturer works elsewhere
+      Given Claude is chosen and allowed to read the course
+      And the lecturer has opened and closed the work queue
+      When the lecturer asks the helper "First?", "Second?" and "Third?" one after another
+      And the queue has finished
+      Then 3 tasks shall be finished and not yet seen
+      When the lecturer opens the work queue
+      Then none shall be finished and not yet seen
+
+  @stu-0435 @ears-event
+  Rule: When the lecturer queues work for the first time since Studio opened, the Studio shall open the work queue's side panel.
+
+    Scenario: The first request opens it, later ones leave it as the lecturer left it
+      Given Claude is chosen and allowed to read the course
+      When the lecturer asks the helper "First?"
+      Then the work queue's side panel shall be open
+      When the lecturer closes the work queue
+      And the lecturer asks the helper "Second?"
+      Then the work queue's side panel shall be closed
+
+  @stu-0436 @ears-ubiquitous
+  Rule: The work queue's side panel shall list the work going on, waiting or ready to put in first, in the order asked, then the finished work, newest first.
+
+    Scenario: A mixed queue
+      Then a queue of tasks 1 done, 2 working, 3 failed, 4 waiting and 5 ready shall list 2, 4, 5 and then 3, 1
+
+  @stu-0437 @ears-ubiquitous
+  Rule: The Studio shall send the assistant one request at a time, whichever button, helper or queue it came from, and have every other request wait its turn.
+
+    Scenario: A suggestion asked while the helper is writing
+      Given an assistant that takes its time
+      When the helper asks it to write a page
+      And a button asks it to suggest titles before it has finished
+      Then the assistant shall be working on 1 request
+      When the assistant finishes the page
+      Then the assistant shall be working on the suggestion
+      And both shall have their answers
+
+    Scenario: A request that fails lets the next one go
+      Given an assistant that takes its time
+      When the helper asks it to write a page
+      And a button asks it to suggest titles before it has finished
+      And the page fails
+      Then the assistant shall be working on the suggestion
+
+    Scenario: Every assistant in the window goes through the one lane
+      Then each course's assistant shall be made through the one lane
