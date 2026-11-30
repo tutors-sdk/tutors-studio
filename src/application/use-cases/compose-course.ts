@@ -128,10 +128,11 @@ export async function planComposedCourse(
         if (!renamed.has(first)) {
           const taken = namesIn(place);
           const kind = /^[a-z]+/.exec(first)?.[0] ?? first;
-          // Kept as it is unless a folder of that kind already has its number (lab-01 beside lab-01-arrays).
+          // Kept as it is unless a folder of that kind already has its number (talk-01 beside talk-01-arrays), or it
+          // is a lab in a lab-… folder, which takes Tutors' book-… (STU-0445).
           const numberOf = (name: string) => /^[a-z]+-?(\d+)/.exec(name)?.[1];
           const clashes = taken.some((name) => name === first || (name.startsWith(kind) && numberOf(name) !== undefined && Number(numberOf(name)) === Number(numberOf(first))));
-          renamed.set(first, clashes ? copiedName(kind, first, taken) : first);
+          renamed.set(first, clashes || kind === "lab" ? copiedName(kind, first, taken) : first);
         }
         files.set(`${place}/${renamed.get(first)}/${rest.join("/")}`, file.bytes);
       }

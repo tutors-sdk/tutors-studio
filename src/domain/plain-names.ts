@@ -54,7 +54,7 @@ const stepFile = (title: string) => `00.${stepName(title)}.md`;
 
 /**
  * The folder for a new item among the names already in its parent: a week is numbered (topic-04), an
- * item is numbered and named from its title (lab-02-css-grid), so the folder still reads well in Git.
+ * item is numbered and named from its title (book-02-css-grid), so the folder still reads well in Git.
  */
 export function plainFolder(plain: PlainKind, title: string, taken: readonly string[]): string {
   const numbered = nextItemFolder(plain.kind, taken);

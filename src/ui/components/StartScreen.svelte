@@ -20,6 +20,8 @@
     onSample?: () => void;
     /** Opens the Studio guide, a Tutors course about Studio (STU-0356). */
     onGuide?: () => void;
+    /** Change a copy of the guide in Studio, made in a folder the lecturer picks (STU-0357). */
+    onGuideCopy?: () => void;
     /** The library: folders where the lecturer keeps courses, searched and checked (STU-0261). */
     onLibrary?: () => void;
     /** View Tutors locally: Tutors' own home page in its window (STU-0311), the step under way, and why it didn't open. Absent in the browser preview. */
@@ -27,7 +29,7 @@
     /** Studio's home folder and Set home or Change home (STU-0421, STU-0422); absent in the browser preview. */
     home?: { folder: string | null; onChoose: () => void };
   }
-  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onGuide, onLibrary, tutors, home }: Props = $props();
+  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onGuide, onGuideCopy, onLibrary, tutors, home }: Props = $props();
 </script>
 
 <main class="start">
@@ -71,6 +73,7 @@
       {#if onLibrary}<button class="secondary" onclick={onLibrary}>Your library</button>{/if}
       {#if onSample && offersSample(recent.length)}<button class="secondary" onclick={onSample}>Try it with a sample course</button>{/if}
       {#if onGuide}<button class="secondary" onclick={onGuide}>Open the Studio guide</button>{/if}
+      {#if onGuideCopy}<button class="link" onclick={onGuideCopy}>Change a copy of the guide</button>{/if}
     </div>
     <p class="hint">
       A new course takes two questions: its name, and how many weeks it runs and what a typical week holds. To load a course, point at its folder: a Tutors course opens as it is,

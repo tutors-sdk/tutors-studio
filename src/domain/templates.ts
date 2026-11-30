@@ -6,6 +6,7 @@
  * same template and length always give the same files.
  */
 import { slugify } from "./slug.ts";
+import { folderWord } from "./material.ts";
 import type { QuizForm } from "./quiz.ts";
 
 /** The lengths a template comes in, in teaching weeks. */
@@ -145,14 +146,14 @@ export function templateItemFiles(item: TemplateItem, week: number): { path: str
   }
 }
 
-/** Folders for a topic's items, numbered per kind and named from the title: lab-01-week-3-lab, lab-02-week-3-extra-practice. */
+/** Folders for a topic's items, numbered per kind and named from the title: book-01-week-3-lab, book-02-week-3-extra-practice. */
 function itemFolders(items: readonly TemplateItem[], week: number): string[] {
   const counts: Record<string, number> = {};
   return items.map((item) => {
     counts[item.kind] = (counts[item.kind] ?? 0) + 1;
     const n = String(counts[item.kind]).padStart(2, "0");
     // A panel item is the week's page itself; one per week, so it needs no name.
-    return item.kind.startsWith("panel") ? `${item.kind}-${n}` : `${item.kind}-${n}-${slugify(item.title.replace("{n}", String(week)))}`;
+    return item.kind.startsWith("panel") ? `${item.kind}-${n}` : `${folderWord(item.kind)}-${n}-${slugify(item.title.replace("{n}", String(week)))}`;
   });
 }
 

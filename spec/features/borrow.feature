@@ -25,7 +25,7 @@ Feature: Adding library material to a course I have
       When the lecturer borrows "web-dev:unit-1/topic-02@unit-1" and "web-dev:unit-1/topic-01/lab-01@unit-1/topic-01" into "Mobile"
       Then the command shall print "Plan: Copy 2 items copied from 1 course into this course."
       And the command shall also print a line starting "Studio copies each item into this course's folder."
-      And "Mobile" shall hold "unit-1/topic-03/lab-01/00.Setup.md" and "unit-1/topic-01/lab-02/00.Setup.md"
+      And "Mobile" shall hold "unit-1/topic-03/lab-01/00.Setup.md" and "unit-1/topic-01/book-01/00.Setup.md"
       And "Mobile" shall check with no errors
       And the library folder shall be as it was
 

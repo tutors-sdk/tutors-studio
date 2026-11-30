@@ -97,6 +97,6 @@ The reference course copies no videos and no GitHub cards, because each needs an
 
 ## What changed from the original
 
-- Folder names follow Studio's pattern (`topic-01-introducing-javascript`, `lab-01-js-intro`, `talk-02-js-introduction`), not the original's (`topic-01-js-intro`, `book-b-js-introduction`). Tutors reads both the same way, and students only see titles.
+- Folder names follow Studio's pattern (`topic-01-introducing-javascript`, `book-01-js-intro`, `talk-02-js-introduction`), not the original's (`topic-01-js-intro`, `book-b-js-introduction`). Students only see titles. Labs keep Tutors' `book-` convention, which the reader needs to open a lab from its card.
 - Labs are built from the original `book-…` folders. Each lab's first page and steps keep their titles, and each step's page is named after its title (`01.Running-Javascript.md` rather than `01.01.md`).
 - Nothing from the original pages, slides or PDFs is in the new course until you add it.

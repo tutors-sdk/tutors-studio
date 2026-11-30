@@ -93,4 +93,15 @@ export class TutorsHome {
     this.opening = null;
     if (!opened.ok) this.failed = opened.reason;
   }
+
+  /** Open the Studio guide: the guide Studio carries, shown in Tutors on this computer (STU-0441). */
+  async guide() {
+    const tutors = this.#tutors();
+    if (!tutors || this.opening !== null) return;
+    this.failed = null;
+    this.opening = "Starting";
+    const opened = await tutors.guide((step) => (this.opening = step));
+    this.opening = null;
+    if (!opened.ok) this.failed = opened.reason;
+  }
 }

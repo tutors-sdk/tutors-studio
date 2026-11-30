@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { MemoryFileSystem } from "../../src/adapters/fs/memory/memory-fs.ts";
@@ -5,9 +6,11 @@ import { noAssistant } from "../../src/adapters/assistant/none/none-assistant.ts
 import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-adapter.ts";
 import { LocalTelemetry } from "../../src/adapters/telemetry/local/local-telemetry.ts";
 import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
-import type { AuthoringPort, ItemPlan } from "../../src/application/ports/authoring.ts";
+import type { ArrangePlan, AuthoringPort, ItemPlan } from "../../src/application/ports/authoring.ts";
 import { flatten } from "../../src/domain/course-map.ts";
 import { plainKind } from "../../src/domain/plain-names.ts";
+import { copiedName } from "../../src/domain/compose.ts";
+import { templateById, templateFiles } from "../../src/domain/templates.ts";
 import type { Finding } from "../../src/domain/finding.ts";
 
 const feature = await loadFeature("spec/features/plain-names.feature");
@@ -279,6 +282,101 @@ describeFeature(feature, ({ Rule }) => {
         And("it shall have {int} slides", (_, count: number) => expect(slides()).toHaveLength(count));
         When("the lecturer accepts the plan", accept);
         Then("the course shall have no errors", noErrors);
+      });
+    },
+  );
+
+  Rule(
+    "Where the Studio names a lab's folder, whether a new lab, a lab in a template or example, or a lab it copies into a course, the Studio shall start the name with book-, Tutors' own name for a lab's folder, so the reader opens the lab from its card.",
+    ({ RuleScenario }) => {
+      RuleScenario("Labs Studio names", ({ Given, When, Then, And }) => {
+        Given('a course whose topic-01 is titled "Week 1" and already holds lab-01', weekOne);
+        When("the lecturer adds a {string} called {string} to {string}", (_, word: string, title: string, folder: string) => add(word, title, folder));
+        Then("the plan shall make {string} with {string}", makes);
+        And("a template's week 2 lab shall be named {string}", (_, name: string) => {
+          const template = templateById("lecture-lab")!;
+          const paths = templateFiles(template, 2, "").map((file) => file.path);
+          expect(paths.some((path) => path.split("/").includes(name))).toBe(true);
+          expect(paths.some((path) => /(^|\/)lab-/.test(path))).toBe(false);
+        });
+        And("a copy of {string} into a week holding {string} shall be named {string}", (_, original: string, there: string, name: string) =>
+          expect(copiedName("lab", original, [there])).toBe(name),
+        );
+      });
+    },
+  );
+
+  Rule(
+    "While a course has a lab in a lab-… folder, the Studio shall offer on Check one plan that renames each such folder to book-…, keeping the rest of its name, and write nothing until the lecturer accepts it.",
+    ({ RuleScenario }) => {
+      let renames: ArrangePlan;
+      const labs = (_: unknown, first: string, second: string, third: string) => {
+        const lab = (path: string) => ({ [`${path}/01.${path.endsWith("arrays") ? "Arrays" : "Setup"}.md`]: `# ${path.endsWith("arrays") ? "Arrays" : "Setup"}\n\nStart here.\n` });
+        fs = new MemoryFileSystem({
+          "course.md": "# Web Development\n",
+          "netlify.toml": '[build]\n  publish = "json"\n',
+          "topic-01/topic.md": "# Week 1\n",
+          "topic-02/topic.md": "# Week 2\n",
+          ...lab(first),
+          ...lab(second),
+          ...lab(third),
+        });
+        before = fs.snapshot();
+        authoring = createAuthoring({ fs, rules: courseRules, assistant: noAssistant, telemetry: new LocalTelemetry(), newId: () => "plan-1" });
+      };
+      const ask = async () => {
+        renames = await authoring.planLabNames();
+      };
+      const renamed = (_: unknown, from: string, to: string) => {
+        expect(renames.ok).toBe(true);
+        expect(renames.ok ? renames.plan.ops : []).toContainEqual({ op: "move", from, to });
+      };
+      RuleScenario("A course made before Studio named labs book-…", ({ Given, When, Then, And }) => {
+        Given("a course with labs {string} and {string} beside {string}", labs);
+        When("the lecturer asks Studio to rename its labs", ask);
+        Then("the plan shall rename {string} to {string}", renamed);
+        And("the plan shall rename {string} to {string}", renamed);
+        And("nothing shall have changed yet", () => expect(fs.snapshot()).toEqual(before));
+        When("the lecturer accepts the renames", async () => {
+          if (!renames.ok) throw new Error(renames.message);
+          expect(await authoring.apply(renames.plan)).toEqual({ ok: true });
+        });
+        Then("{string} shall show as a {string} titled {string}", shows);
+        And("the course shall have no errors", noErrors);
+      });
+      RuleScenario("A course whose labs are all book-…", ({ Given, When, Then }) => {
+        Given("a course with labs {string} and {string} beside {string}", labs);
+        When("the lecturer asks Studio to rename its labs", ask);
+        Then("Studio shall offer no plan, saying {string}", (_, words: string) => expect(renames).toEqual({ ok: false, message: words }));
+      });
+    },
+  );
+
+  Rule(
+    "While a course with labs in lab-… folders is open, the Studio shall offer the same rename in Settings, listing each folder it renames before the lecturer accepts it.",
+    ({ RuleScenario }) => {
+      let app = "";
+      let section = "";
+      const read = () => {
+        app = readFileSync("src/ui/App.svelte", "utf8");
+        section = readFileSync("src/ui/components/LabNamesSection.svelte", "utf8");
+      };
+      RuleScenario("Settings with such a course open", ({ Given, Then, And }) => {
+        Given("how Settings is shown with a course open", read);
+        Then("Settings shall be given the open course's lab rename plan and the way to accept it", () =>
+          expect(app).toMatch(
+            /labNames=\{course && session \? \{ name: [^}]*plan: \(\) => course!\.authoring\.planLabNames\(\), accept: session\.apply\.bind\(session\) \} : undefined\}/,
+          ),
+        );
+        And("the rename section shall list each folder it renames and its new name, then offer the rename", () => {
+          expect(section).toContain("{#each found.ops as op");
+          expect(section).toContain("`${op.from} becomes ${op.to}`");
+          expect(section).toContain("labNameWords.action(found.ops.length)");
+        });
+      });
+      RuleScenario("Settings with no course open", ({ Given, Then }) => {
+        Given("how Settings is shown with a course open", read);
+        Then("with no course open Settings shall be given no lab rename", () => expect(app).toMatch(/labNames=\{course && session \?[^\n]*: undefined\}/));
       });
     },
   );

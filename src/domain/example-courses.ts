@@ -7,6 +7,7 @@
  */
 import { stepFileFor } from "./lab-steps.ts";
 import { slugify } from "./slug.ts";
+import { folderWord } from "./material.ts";
 import { templateIcons, templateItemFiles, templatePage, templateStarter, type TemplateKind } from "./templates.ts";
 import { exampleCourses } from "./example-courses-data.ts";
 import type { ExampleCourse, ExampleItem, ExampleUnit } from "./example-course-shape.ts";
@@ -60,7 +61,7 @@ function itemsUnder(items: readonly ExampleItem[], under: string, quiz: (title: 
   return items.flatMap((item) => {
     counts[item.kind] = (counts[item.kind] ?? 0) + 1;
     const n = pad(counts[item.kind]);
-    const folder = item.kind.startsWith("panel") ? `${item.kind}-${n}` : `${item.kind}-${n}-${named(item.title, "item")}`;
+    const folder = item.kind.startsWith("panel") ? `${item.kind}-${n}` : `${folderWord(item.kind)}-${n}-${named(item.title, "item")}`;
     return exampleItemFiles(item, quiz).map((file) => ({ path: `${under}${folder}/${file.path}`, content: file.content }));
   });
 }

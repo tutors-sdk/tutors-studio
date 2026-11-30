@@ -27,7 +27,7 @@ describe("reference courses (ADR 0041)", () => {
       "topic-07-sessions/topic.md",
       "topic-08-weather-top-v2/topic.md",
     ]);
-    expect(paths).toContain("topic-01-introducing-javascript/unit-1-introducing-javascript/lab-01-js-intro/00.Lab-01-JS-Intro.md");
+    expect(paths).toContain("topic-01-introducing-javascript/unit-1-introducing-javascript/book-01-js-intro/00.Lab-01-JS-Intro.md");
   });
 
   it("every page it writes is starter text for the lecturer to write over, never the original's words", () => {

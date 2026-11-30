@@ -31,7 +31,7 @@ tutors-studio load ~/Desktop/web-dev-material ~/courses --name "Web Development"
 ```sh
 tutors-studio ~/courses/web-development-ii              # check: exit 0 when ready, 1 with errors
 tutors-studio ~/courses/web-development-ii fix          # Fix all safe, then check
-tutors-studio <course> arrange "reorder topic-01 lab-02 talk-01"
+tutors-studio <course> arrange "reorder topic-01 book-02 talk-01"
 tutors-studio <course> arrange "retitle topic-01/talk-01 How the web works"
 tutors-studio <course> arrange "hide topic-03"
 tutors-studio <course> undo                             # put back the latest change

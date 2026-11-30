@@ -67,3 +67,12 @@ So Studio says what is happening (STU-0169, STU-0170):
 ## Specified by
 
 STU-0164..STU-0168 (`spec/features/live-tutors.feature`).
+
+## Amendment, 2026-11-30: the reader can't outlive Studio (STU-0444)
+
+Studio already stopped the reader's process group, or its process tree on Windows, when it quit. A Studio that ended any other way (a crash, a force quit, Ctrl-C under `pnpm tauri dev`) left `pnpm dev` and Vite running, because the reader runs in a process group of its own. Now the operating system stops it:
+
+- On macOS and Linux `pnpm dev` runs under a small `sh` guard in that group. The guard holds the read end of a pipe only Studio writes to; when Studio's process ends, however it ends, the pipe closes and the guard sends TERM to the whole group. If `pnpm dev` stops by itself, the guard ends with its status, so Studio still hears it stop.
+- On Windows the reader goes into a job object created with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. Studio holds the job's only handle for its lifetime, Windows closes it when Studio's process ends, and closing it stops every process in the job. Three kernel32 calls are declared in `live.rs`; no new dependency.
+
+The servers Studio runs on threads of its own (the course, the reader inside Studio, the library and the guide) already end with its process.

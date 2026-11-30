@@ -11,4 +11,4 @@ Tutors Studio shows your course the way Tutors will publish it, explains anythin
 
 Week 7 shows every kind of page and card a Tutors course can hold, from code and maths to slides, diagrams and quizzes, with how to make each one in Studio. Week 8 is for when something goes wrong.
 
-Studio opens this guide from its start screen with **Open the Studio guide**. It's a real course on your computer: change anything in it to see what happens. Your own courses are separate.
+Studio opens this guide in Tutors from its start screen with **Open the Studio guide**. **Change a copy of the guide** opens a copy in Studio: change anything in it to see what happens. Your own courses are separate.

@@ -24,7 +24,7 @@ Feature: Adding a lecturer's own material to a course
       When the lecturer drops "Lecture 3 Intro.pdf", "Reading.docx", "Lab/01 Setup.md", "Lab/02 Run.md" and "Python docs.url" on "topic-01"
       Then the plan shall add a Talk "Lecture 3 Intro" as "topic-01/talk-02"
       And the plan shall add a Note "Reading" as "topic-01/note-01"
-      And the plan shall add a Lab "Lab" as "topic-01/lab-01" with steps "01.Setup.md" and "02.Run.md"
+      And the plan shall add a Lab "Lab" as "topic-01/book-01" with steps "01.Setup.md" and "02.Run.md"
       And the plan shall add a Web link "Python docs" as "topic-01/web-01"
       And nothing shall have been written to the course
       When the lecturer accepts the plan

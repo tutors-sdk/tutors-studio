@@ -32,11 +32,11 @@ Feature: Files in a course
     Scenario: A lab folder with a handout and starter code beside its steps
       Given a course with a week "topic-01"
       When the lecturer drops a lab "Lab" whose "01 Setup.md" links "handout.pdf", with "handout.pdf", "starter.zip" and "diagram.png" beside it, on "topic-01"
-      Then the plan shall write "topic-01/lab-01/archives/handout.pdf"
-      And the plan shall also write "topic-01/lab-01/archives/starter.zip"
-      And the picture shall stay at "topic-01/lab-01/diagram.png"
-      And "topic-01/lab-01/01.Setup.md" shall link "archives/handout.pdf"
-      And the plan shall write no PDF straight into "topic-01/lab-01"
+      Then the plan shall write "topic-01/book-01/archives/handout.pdf"
+      And the plan shall also write "topic-01/book-01/archives/starter.zip"
+      And the picture shall stay at "topic-01/book-01/diagram.png"
+      And "topic-01/book-01/01.Setup.md" shall link "archives/handout.pdf"
+      And the plan shall write no PDF straight into "topic-01/book-01"
 
   @stu-0157 @ears-event
   Rule: When a lecturer makes a folder that holds a PDF into a lab, the Studio shall move the PDF into the lab's archives folder, so students still see the lab's steps.

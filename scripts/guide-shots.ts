@@ -110,7 +110,7 @@ async function scrollTo(page: Page, text: string | RegExp): Promise<void> {
 /** Every screenshot: where it goes in the guide, and how to reach the screen from a fresh preview. */
 const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => Promise<void> }> = {
   "new-course": {
-    file: "topic-02-first-course/lab-01-first-course/img/new-course.png",
+    file: "topic-02-first-course/book-01-first-course/img/new-course.png",
     take: async (page, url) => {
       await start(page, url);
       await quietHelper(page);
@@ -120,21 +120,25 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "guided-week": {
-    file: "topic-02-first-course/lab-01-first-course/img/guided-week.png",
+    file: "topic-02-first-course/book-01-first-course/img/guided-week.png",
     take: guided,
   },
   "guided-lab": {
-    file: "topic-03-add-and-write/lab-01-adding-material/img/guided-lab.png",
+    file: "topic-03-add-and-write/book-01-adding-material/img/guided-lab.png",
     take: async (page, url) => {
       await guided(page, url);
-      await button(page, "Skip for now").click();
-      await page.getByRole("button", { name: "Upload your lab content" }).waitFor();
+      const upload = page.getByRole("button", { name: "Upload your lab content" });
+      for (let step = 0; step < 4 && !(await upload.isVisible().catch(() => false)); step++) {
+        await button(page, "Skip for now").click();
+        await page.waitForTimeout(500);
+      }
+      await upload.waitFor();
       await page.waitForTimeout(400);
       await quietHelper(page);
     },
   },
   "upload-slides": {
-    file: "topic-03-add-and-write/lab-01-adding-material/img/upload-slides.png",
+    file: "topic-03-add-and-write/book-01-adding-material/img/upload-slides.png",
     take: async (page, url) => {
       await guided(page, url);
       await button(page, "Leave the guide").click();
@@ -148,7 +152,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "reference-course": {
-    file: "topic-02-first-course/lab-01-first-course/img/reference-course.png",
+    file: "topic-02-first-course/book-01-first-course/img/reference-course.png",
     take: async (page, url) => {
       await start(page, url);
       await quietHelper(page);
@@ -160,11 +164,11 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "course-home": {
-    file: "topic-02-first-course/lab-01-first-course/img/course-home.png",
+    file: "topic-02-first-course/book-01-first-course/img/course-home.png",
     take: webDev,
   },
   week: {
-    file: "topic-03-add-and-write/lab-01-adding-material/img/week.png",
+    file: "topic-03-add-and-write/book-01-adding-material/img/week.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -172,7 +176,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "add-to-week": {
-    file: "topic-03-add-and-write/lab-01-adding-material/img/add-to-week.png",
+    file: "topic-03-add-and-write/book-01-adding-material/img/add-to-week.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -180,7 +184,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   dropped: {
-    file: "topic-03-add-and-write/lab-01-adding-material/img/dropped.png",
+    file: "topic-03-add-and-write/book-01-adding-material/img/dropped.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -193,7 +197,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   write: {
-    file: "topic-03-add-and-write/lab-02-writing-pages/img/write.png",
+    file: "topic-03-add-and-write/book-02-writing-pages/img/write.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -206,7 +210,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "save-plan": {
-    file: "topic-03-add-and-write/lab-02-writing-pages/img/save-plan.png",
+    file: "topic-03-add-and-write/book-02-writing-pages/img/save-plan.png",
     take: async (page, url) => {
       await SHOTS.write.take(page, url);
       await button(page, "Save").click();
@@ -215,7 +219,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "lab-steps": {
-    file: "topic-03-add-and-write/lab-02-writing-pages/img/lab-steps.png",
+    file: "topic-03-add-and-write/book-02-writing-pages/img/lab-steps.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -232,7 +236,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   quiz: {
-    file: "topic-03-add-and-write/lab-02-writing-pages/img/quiz.png",
+    file: "topic-03-add-and-write/book-02-writing-pages/img/quiz.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -270,7 +274,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   check: {
-    file: "topic-04-arrange-and-publish/lab-01-check-and-publish/img/check.png",
+    file: "topic-04-arrange-and-publish/book-01-check-and-publish/img/check.png",
     take: async (page, url) => {
       await sample(page, url);
       await button(page, "Check and publish").click();
@@ -278,7 +282,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "check-ready": {
-    file: "topic-04-arrange-and-publish/lab-01-check-and-publish/img/check-ready.png",
+    file: "topic-04-arrange-and-publish/book-01-check-and-publish/img/check-ready.png",
     take: async (page, url) => {
       await webDev(page, url);
       await button(page, "Check and publish").click();
@@ -328,7 +332,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   assistant: {
-    file: "topic-06-advanced/lab-01-ai-agents/img/assistant.png",
+    file: "topic-06-advanced/book-01-ai-agents/img/assistant.png",
     take: async (page, url) => {
       await start(page, url);
       await quietHelper(page);

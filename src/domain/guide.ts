@@ -36,6 +36,9 @@ export const GUIDE_KEY = "studioGuide";
 /** The page on the reader inside Studio that lists the guide on Tutors' home page in a browser, then goes on there (STU-0432). */
 export const STUDIO_HOME = "/studio-home";
 
+/** Said when this copy of Studio carries no guide built for Tutors (STU-0442). */
+export const NO_GUIDE_IN_TUTORS = "This copy of Studio carries no guide for Tutors. Install Studio again to get it back.";
+
 /** The line under the guide's title on Tutors' home page. */
 export const GUIDE_CREDITS = "Built into Studio: how to make, check and publish a Tutors course";
 

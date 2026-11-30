@@ -1,3 +1,5 @@
+import { folderWord } from "./material.ts";
+import type { CourseFolder } from "./course-map.ts";
 import type { LibraryCourse, LibraryItem } from "./library.ts";
 
 /**
@@ -61,17 +63,19 @@ export interface Source {
 
 /**
  * The folder name a copied item takes beside the names already there: its kind and the next free number,
- * keeping the rest of its old name ("lab-01-arrays" becomes "lab-03-arrays" beside lab-01 and lab-02). Pure.
+ * keeping the rest of its old name ("book-01-arrays" becomes "book-03-arrays" beside book-01 and book-02).
+ * A lab takes Tutors' `book-` whatever its old folder was called ("lab-01-arrays" becomes "book-01-arrays"). Pure.
  */
 export function copiedName(kind: string, original: string, taken: readonly string[]): string {
-  const numbered = new RegExp(`^${kind}-(\\d+)`);
+  const word = folderWord(kind === "book" ? "lab" : kind);
+  const numbered = new RegExp(`^${word}-(\\d+)`);
   const used = taken.flatMap((name) => {
     const match = numbered.exec(name);
     return match ? [Number(match[1])] : [];
   });
   const next = String(Math.max(0, ...used) + 1).padStart(2, "0");
   const rest = original.replace(/^[a-z]+(-?\d+)?/i, "").toLowerCase();
-  return `${kind}-${next}${rest}`;
+  return `${word}-${next}${rest}`;
 }
 
 /** The credits page: every borrowed item, where it came from and when. Rebuilt whole from the sources file. Pure. */
@@ -104,3 +108,38 @@ export function borrowedWords(picks: readonly ComposePick[]): string {
   const courses = new Set(picks.map((pick) => `${pick.course.library}\n${pick.course.path}`)).size;
   return `${picks.length} item${picks.length === 1 ? "" : "s"} copied from ${courses} course${courses === 1 ? "" : "s"}`;
 }
+
+/** Whether a folder is a lab in a lab-… folder, which Tutors' reader can't open from its card (STU-0457). Pure. */
+export const inLabFolder = (folder: { name: string; kind: string | null }): boolean => folder.kind === "lab" && /^lab(?![a-z])/i.test(folder.name);
+
+/**
+ * The renames that put each lab in a lab-… folder into Tutors' book-… instead, keeping the rest of its name and
+ * taking the next free book number beside its siblings ("lab-01-arrays" becomes "book-01-arrays"). Pure.
+ */
+export function labFolderMoves(root: CourseFolder): { from: string; to: string }[] {
+  const moves: { from: string; to: string }[] = [];
+  const visit = (folder: CourseFolder) => {
+    const taken = folder.children.filter((child) => !inLabFolder(child)).map((child) => child.name);
+    for (const child of folder.children) {
+      if (inLabFolder(child)) {
+        const name = copiedName("lab", child.name, taken);
+        taken.push(name);
+        const parent = child.path.slice(0, child.path.length - child.name.length);
+        moves.push({ from: child.path, to: `${parent}${name}` });
+      } else visit(child);
+    }
+  };
+  visit(root);
+  return moves;
+}
+
+/** What Studio says about labs in lab-… folders (STU-0457): its own words about its own rename, not a rule's finding. */
+export const labNameWords = {
+  none: "Every lab is already in a book-… folder, as Tutors names them.",
+  notice: (labs: number) =>
+    labs === 1
+      ? "One lab is in a lab-… folder. Tutors names a lab's folder book-…, and opens a lab from its card only then."
+      : `${labs} labs are in lab-… folders. Tutors names a lab's folder book-…, and opens a lab from its card only then.`,
+  action: (labs: number) => (labs === 1 ? "Rename it to book-…" : "Rename them to book-…"),
+  summary: (labs: number) => `Rename ${labs} lab${labs === 1 ? "" : "s"} to Tutors' book-… folders`,
+};

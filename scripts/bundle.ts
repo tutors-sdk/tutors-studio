@@ -21,6 +21,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { build } from "esbuild";
 
@@ -268,12 +269,26 @@ export const READER_FOLDER = "src-tauri/resources/reader";
 /** Where the Studio guide's build goes for the installer (src-tauri/tauri.reader.conf.json, ADR 0078). */
 export const GUIDE_BUILD = "src-tauri/resources/guide";
 
-/** Where `pnpm bundle guide` builds a copy of guide/, so the course folder itself gains no build output. */
-const GUIDE_COPY = ".cache/guide-build";
+/**
+ * Where `pnpm bundle guide` builds a copy of guide/, so the course folder itself gains no build output: a folder of
+ * the system's temporary folder with no dot in its name. The generator 5.3.0 takes a lab step's name from the
+ * first dot of its whole path, so a dotted folder such as .cache/ breaks every lab step's address.
+ */
+const guideCopy = () => join(tmpdir(), "tutors-studio-guide-build");
+
+/** Whether every lab step in a built course has its address inside its lab: the lab's own, then the step's name. */
+export function stepsInPlace(tutorsJson: string): boolean {
+  type Lo = { type?: string; route?: string; id?: string; los?: Lo[] };
+  const fine = (lo: Lo): boolean =>
+    (lo.type !== "lab" || (lo.los ?? []).every((step) => !/[/.]/.test(step.id ?? "/") && step.route === `${lo.route}/${step.id}`)) && (lo.los ?? []).every(fine);
+  return fine(JSON.parse(tutorsJson) as Lo);
+}
 
 /** Builds guide/ with the generator the manifest pins, from a copy, into GUIDE_BUILD. */
 export function buildGuide(bundle: Bundle, root = "."): void {
-  const copy = join(root, GUIDE_COPY);
+  const copy = guideCopy();
+  if (/[\\/][^\\/]*\.[^\\/]*$|[\\/][^\\/]*\.[^\\/]*[\\/]/.test(copy))
+    throw new Error(`The guide must be built in a folder with no dot in its path, not ${copy}: set TMPDIR to one.`);
   rmSync(copy, { recursive: true, force: true });
   cpSync(join(root, "guide"), copy, { recursive: true, filter: (from) => !/[\\/](json|html)$/.test(from) });
   const args = ["run", "-A", "--node-modules-dir=none", "--no-lock", `jsr:${bundle.generator}`];
@@ -286,6 +301,8 @@ export function buildGuide(bundle: Bundle, root = "."): void {
   if (deno) execFileSync("deno", args, { cwd: copy, stdio: "inherit", shell: process.platform === "win32" });
   else execFileSync("npx", ["-y", `deno@${bundle.deno}`, ...args], { cwd: copy, stdio: "inherit", shell: process.platform === "win32" });
   if (!existsSync(join(copy, "json", "tutors.json"))) throw new Error(`The guide built without its tutors.json: ${copy}/json`);
+  if (!stepsInPlace(readFileSync(join(copy, "json", "tutors.json"), "utf8")))
+    throw new Error("The guide built with lab steps outside the course: build it in a folder with no dot in its path.");
   rmSync(join(root, GUIDE_BUILD), { recursive: true, force: true });
   cpSync(join(copy, "json"), join(root, GUIDE_BUILD), { recursive: true });
   rmSync(copy, { recursive: true, force: true });

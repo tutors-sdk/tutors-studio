@@ -22,7 +22,7 @@ Feature: My files beside the course
       Given a folder of the lecturer's own holding "Lecture 2.pdf", "Lab/01 Setup.md", "Lab/02 Run.md" and ".DS_Store"
       And a course with a week "topic-01"
       When the lecturer drags "Lab" onto "topic-01"
-      Then the plan shall add a Lab "Lab" as "topic-01/lab-01"
+      Then the plan shall add a Lab "Lab" as "topic-01/book-01"
       When the lecturer accepts the plan
       Then the lecturer's own folder shall be as it was
 

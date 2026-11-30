@@ -43,7 +43,7 @@ Feature: Adding from my library inside a week
       When the lecturer searches the library for "lab 1"
       And adds the first match to "unit-1/topic-02" of "Mobile"
       Then the command shall also print a line starting "Studio copies each item into this course's folder."
-      And "Mobile" shall hold "unit-1/topic-02/lab-02/00.Setup.md"
+      And "Mobile" shall hold "unit-1/topic-02/book-01/00.Setup.md"
       And the library folder shall be as it was
 
   @stu-0448 @ears-state

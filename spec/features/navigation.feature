@@ -44,3 +44,12 @@ Feature: Getting around
       Given how the Studio's desktop side hears a window close
       Then closing the Studio's own window quits the Studio
       And quitting stops the course server, the reader and the library courses it serves
+
+  @stu-0444 @ears-unwanted
+  Rule: If the Studio ends without quitting, through a crash, a force quit or an interrupt, then the Studio shall still stop the copy of Tutors it started and everything that copy started, on every operating system.
+
+    Scenario: Studio ends without quitting
+      Given how the Studio's desktop side starts a copy of Tutors
+      Then on macOS and Linux the copy runs under a guard that stops its whole process group when Studio's end of a pipe closes
+      And on Windows the copy runs in a job that stops every process in it when Studio's process ends
+      And the desktop side's own tests end Studio's side and find nothing the copy started still running

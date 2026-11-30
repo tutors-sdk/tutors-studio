@@ -21,6 +21,11 @@ export interface LiveTutorsPort {
   readonly inside: boolean;
   /** Opens Tutors' own home page in the Tutors window, with no course built or served (STU-0311). */
   home(progress?: (step: string) => void): Promise<{ ok: true; link: string } | Failure>;
+  /**
+   * Opens the Studio guide in Tutors on this computer (STU-0441): the guide's build that Studio carries, shown in the
+   * Tutors window or the browser as Tutors opens, with nothing built and no folder asked for.
+   */
+  guide(progress?: (step: string) => void): Promise<{ ok: true; link: string } | Failure>;
   /** Builds the course, serves it, makes sure the reader runs, and shows the course in it. */
   start(progress?: (step: string) => void): Promise<{ ok: true; link: string } | Failure>;
   /**

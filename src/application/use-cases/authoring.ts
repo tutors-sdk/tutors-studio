@@ -21,6 +21,7 @@ import type {
 } from "../ports/authoring.ts";
 import { labelFor, type CourseFolder, type WeekState } from "../../domain/course-map.ts";
 import { nextItemFolder, trayReason, type DroppedFile, type TrayFile } from "../../domain/material.ts";
+import { labFolderMoves, labNameWords } from "../../domain/compose.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import { ATTACHMENTS, attachesFiles, attachmentFor, attachWords, placedForTutors } from "../../domain/attachments.ts";
 import { emptyQuiz, type QuizForm } from "../../domain/quiz.ts";
@@ -367,6 +368,13 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
 
     async binContents(): Promise<string[]> {
       return (await binEntries()).filter((entry) => entry.kind === "file" || entry.link === true).map((entry) => entry.path);
+    },
+
+    async planLabNames(): Promise<ArrangePlan> {
+      const moves = labFolderMoves(await rules.buildTree(fs));
+      if (moves.length === 0) return { ok: false, message: labNameWords.none };
+      const ops = moves.map((move) => ({ op: "move" as const, ...move }));
+      return { ok: true, plan: { id: deps.newId(), summary: labNameWords.summary(moves.length), ops }, notes: [], select: "" };
     },
 
     async planEmptyBin(): Promise<ArrangePlan> {

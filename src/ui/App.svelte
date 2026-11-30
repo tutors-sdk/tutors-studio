@@ -83,9 +83,7 @@
   let loading = $state<MaterialFolder | null>(null);
 
   let course = $state<OpenedCourse | null>(null);
-  $effect(() => {
-    if (course) prefs.readOptIn(course.key);
-  });
+  $effect(() => void (course && prefs.readOptIn(course.key)));
   /**
    * What the open course's page shows instead of the selected week or item, one at a time: the changes made
    * since it opened (STU-0092), Check and publish, publishing, a page being written or edited, or a quiz.
@@ -117,9 +115,7 @@
     selectNode(week);
     incoming = { folder: week, files };
   }
-  const bringOwn = async (week: string, entry: OwnEntry) => {
-    if (myFiles) bring(week, await myFiles.dropped(entry));
-  };
+  const bringOwn = async (week: string, entry: OwnEntry) => void (myFiles && bring(week, await myFiles.dropped(entry)));
   const figures = new CourseFigures();
   $effect(() => figures.read(view, course, () => view));
   /** The course's link in Tutors on this computer while it is live, and how its last rebuild went (ADR 0042). */
@@ -327,6 +323,7 @@
         {usage}
         {commandLine}
         tutors={tutors && folders ? { port: tutors, choose: folders.choose } : undefined}
+        labNames={course && session ? { name: view?.map.title ?? course.name, plan: () => course!.authoring.planLabNames(), accept: session.apply.bind(session) } : undefined}
         onClose={() => (settingsOpen = false)}
       />
     </main>
@@ -349,7 +346,8 @@
       notice={recentList.notice}
       onPutBack={recentList.forgotten ? () => recentList.putBack() : undefined}
       onSample={() => void trySample()}
-      onGuide={studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
+      onGuide={tutors ? () => void home.guide() : studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
+      onGuideCopy={tutors && studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
       onLibrary={library ? openLibrary : undefined}
       tutors={tutors ? { onView: () => void home.view(), opening: home.opening, failed: home.failed } : undefined}
       home={folders ? { folder: prefs.home, onChoose: () => void prefs.chooseHome(folders.choose) } : undefined}
@@ -438,7 +436,7 @@
           assistants={features.assistants}
           readPermission={prefs.chosen === null ? undefined : { name: "Claude", allowed: prefs.allowed, set: (next) => course && prefs.setOptIn(course.key, next) }}
           agent={course.agent && prefs.ai ? agent.forCheck(session.apply.bind(session)) : undefined}
-          onPlanFixAll={() => course!.authoring.planFixAll()}
+          plans={course.authoring}
           onApply={(plan) => session!.apply(plan)}
           onSelect={selectNode}
           onPublish={() => (pane = { kind: "publishing" })}
