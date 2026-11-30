@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { PublishingPort } from "../../application/ports/publishing.ts";
-  import { isNetlifySiteName, netlifySiteFor, publishChoices, readerLinkFor } from "../../domain/publish.ts";
+  import { isNetlifySiteName, NETLIFY_COMING_SOON, NETLIFY_READY, netlifySiteFor, publishChoices, readerLinkFor } from "../../domain/publish.ts";
   import { publishingWords } from "../../domain/publishing-words.ts";
   import { publishedOn } from "../../domain/changes.ts";
   import type { LiveTutorsPort } from "../../application/ports/live-tutors.ts";
@@ -25,9 +25,11 @@
     /** Said beside the preview when tutors.dev runs a newer Tutors than the one inside Studio (STU-0221). */
     ahead?: string | null;
     live?: { port: LiveTutorsPort; link: string | null; problem: string | null; onLive: (link: string | null) => void } | null;
+    /** Whether Netlify is offered; until it is ready, the screen says it is coming soon (STU-0418). */
+    netlify?: boolean;
     onClose: () => void;
   }
-  let { publishing, courseName, advanced, errors, openLink, folders, onSaved, onSettings, live = null, ahead = null, onClose }: Props = $props();
+  let { publishing, courseName, advanced, errors, openLink, folders, onSaved, onSettings, live = null, ahead = null, netlify = NETLIFY_READY, onClose }: Props = $props();
 
   type Outcome = { ok: true; lines: string[]; link?: string; show?: boolean } | { ok: false; reason: string; detail: string };
   let busy = $state<"" | "save" | "publish" | "website">("");
@@ -45,7 +47,7 @@
   const words = $derived(publishingWords(advanced, host?.name));
 
   $effect(() => {
-    if (!publishing) return;
+    if (!publishing || !netlify) return;
     void publishing.host().then((found) => (host = found));
     void publishing.site().then((found) => {
       remembered = found;
@@ -132,10 +134,15 @@
 
 <section class="publish" aria-labelledby="publish-title">
   <p class="eyebrow">Publish</p>
-  <h2 id="publish-title">Put your course online for your students</h2>
+  <h2 id="publish-title">{netlify ? "Put your course online for your students" : "Get your course ready for your students"}</h2>
 
   {#if publishing === null}
     <p class="note">{words.publishDesktopOnly}</p>
+  {:else if !netlify}
+    <div class="card soon">
+      <h3>{NETLIFY_COMING_SOON.title} <span class="badge">{NETLIFY_COMING_SOON.badge}</span></h3>
+      <p class="help">{NETLIFY_COMING_SOON.about}</p>
+    </div>
   {:else}
     <div class="card">
       {#if host !== null && !host.signedIn}
@@ -169,12 +176,14 @@
       {/if}
       <p class="help">Publishing saves the course in its own folder with the setup Tutors expects, checks it, and only then puts it online.</p>
     </div>
-
-    <div class="card quiet-card">
-      <h3>Just save it on this computer</h3>
+  {/if}
+  {#if publishing !== null}
+    <div class="card" class:quiet-card={netlify}>
+      <h3>{netlify ? "Just save it on this computer" : "Save it on this computer"}</h3>
       <p class="help">Checks the course and adds any setup Tutors expects that is missing, in the course's own folder. Nothing goes online.</p>
       <div class="actions">
-        <button class="quiet" disabled={busy !== "" || errors > 0} onclick={save}>{busy === "save" ? "Saving…" : "Save the course"}</button>
+        <!-- With Netlify coming soon, saving is the one next action on this screen, so it is the teal one (DESIGN.md). -->
+        <button class={netlify ? "quiet" : "primary"} disabled={busy !== "" || errors > 0} onclick={save}>{busy === "save" ? "Saving…" : "Save the course"}</button>
       </div>
     </div>
 
@@ -263,6 +272,19 @@
     padding: var(--space-5);
     display: grid;
     gap: var(--space-3);
+  }
+  .card.soon {
+    background: transparent;
+    border-style: dashed;
+  }
+  .badge {
+    margin-left: var(--space-2);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--ui-raised);
+    color: var(--ui-muted);
+    font-size: var(--font-caption);
+    font-weight: var(--weight-medium);
   }
   .row {
     display: flex;

@@ -3,6 +3,7 @@ import type { PreferencesPort } from "../ports/preferences.ts";
 import type { SecretsPort } from "../ports/secrets.ts";
 import type { SettingsPort } from "../ports/settings.ts";
 import { knownClaudeModel, localModelFrom, smallestFirst, type AssistantProvider } from "../../domain/assistant.ts";
+import { needsWelcome, type WelcomeChoices } from "../../domain/welcome.ts";
 import type { LocalModelsPort } from "../ports/local-models.ts";
 
 /** The keychain name of the Claude API key (ADR 0016). */
@@ -20,6 +21,25 @@ export function createPreferences(deps: { settings: SettingsPort; secrets: Secre
     setAdvanced: (on: boolean) => settings.set("advanced", on),
     companionHidden: async () => (await settings.get("companionHidden")) === true,
     setCompanionHidden: (hidden: boolean) => settings.set("companionHidden", hidden),
+    aiAssistance: async () => (await settings.get("aiAssistance")) !== false,
+    setAiAssistance: (on: boolean) => settings.set("aiAssistance", on),
+    tutorsWindow: async () => (await settings.get("tutorsWindow")) === true,
+    setTutorsWindow: (on: boolean) => settings.set("tutorsWindow", on),
+    home: async () => (await settings.get("homeFolder")) ?? null,
+    setHome: (folder: string) => settings.set("homeFolder", folder),
+    welcomed: async () => !needsWelcome({ welcomed: (await settings.get("welcomed")) === true, courses: (await settings.get("recentCourses"))?.length ?? 0 }),
+    async finishWelcome(choices: WelcomeChoices) {
+      await settings.set("advanced", choices.powerUser);
+      await settings.set("aiAssistance", choices.ai);
+      await settings.set("tutorsWindow", choices.tutorsWindow);
+      if (choices.home !== null) await settings.set("homeFolder", choices.home);
+      if (choices.ai) {
+        // Choosing AI assistance shows the helper, even one hidden before; the assistant is only set when one was chosen.
+        await settings.set("companionHidden", false);
+        if (choices.assistant !== "none") await settings.set("assistant", choices.assistant);
+      }
+      await settings.set("welcomed", true);
+    },
     async appearance() {
       return readAppearance(await settings.get("appearance"));
     },

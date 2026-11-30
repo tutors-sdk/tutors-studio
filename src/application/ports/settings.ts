@@ -8,6 +8,14 @@ export interface Settings {
   assistant: "none" | "ollama" | "anthropic" | "openai" | "google";
   assistantModel: string | null;
   companionHidden: boolean;
+  /** AI assistance: the helper and every assistant; off hides them all (STU-0413). On unless the lecturer turns it off. */
+  aiAssistance: boolean;
+  /** Tutors in a window of Studio's own (STU-0419); off by default, when Tutors opens in the web browser. */
+  tutorsWindow: boolean;
+  /** Studio's home folder: where its folder chooser starts, for new courses and everything else (STU-0421); null until set. */
+  homeFolder: string | null;
+  /** Whether the lecturer finished or skipped the first-install welcome (STU-0411). */
+  welcomed: boolean;
   /** Advanced mode: file names, the Tutors .env, the rules version and the markdown editor (ADR 0024). */
   advanced: boolean;
   /** Courses the lecturer has allowed a remote assistant to read, by root path (ADR 0006). */
@@ -44,6 +52,10 @@ export const defaultSettings: Settings = {
   assistant: "none",
   assistantModel: null,
   companionHidden: false,
+  aiAssistance: true,
+  welcomed: false,
+  tutorsWindow: false,
+  homeFolder: null,
   advanced: false,
   remoteOptIn: [],
   recentCourses: [],

@@ -40,6 +40,20 @@ export function isNetlifySiteName(name: string): boolean {
   return name.length > 0 && name.length <= 63 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
 }
 
+/**
+ * Whether Studio offers to put a course on Netlify (STU-0418). Not yet: until it is ready, every place that would
+ * offer Netlify says it is coming soon, and a course is saved on this computer instead. The Netlify code stays,
+ * tested, behind this switch.
+ */
+export const NETLIFY_READY = false;
+
+/** What Studio says wherever Netlify would be offered while it isn't ready (STU-0418). */
+export const NETLIFY_COMING_SOON = {
+  title: "Put your course online with Netlify",
+  badge: "Coming soon",
+  about: "For now Studio saves your course on this computer, checked and ready for Tutors.",
+} as const;
+
 /** Where students read a course published to a Netlify site. */
 export const readerLinkFor = (site: string) => `https://tutors.dev/course/${site}`;
 

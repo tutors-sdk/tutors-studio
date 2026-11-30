@@ -69,13 +69,13 @@
   <h3>{link === null ? "See it in Tutors on this computer" : "Live in Tutors on this computer"}</h3>
   {#if link === null}
     <p class="help">
-      Studio builds the course and shows it in {folder === null && live.inside ? "the Tutors inside Studio" : "Tutors, run from your own copy of Tutors"}, in a window beside
-      Studio. Every change you make shows there a moment later, on the page you're looking at. Nothing leaves this computer, and students see nothing until you publish.
+      Studio builds the course and shows it in {folder === null && live.inside ? "the Tutors inside Studio" : "Tutors, run from your own copy of Tutors"}, in your web browser, or
+      in a window beside Studio if you turned that on in Settings. Nothing leaves this computer, and students see nothing until you publish.
     </p>
   {:else}
     <p class="help">
-      Every change you make rebuilds the course, and the Tutors window reloads on the page it shows. While it rebuilds, the Tutors window and the line at the foot of the contents
-      say it is updating.
+      Every change you make rebuilds the course. In the browser, reload the page to see it; the Tutors window, if you use it, reloads by itself and says while it is updating, as
+      does the line at the foot of the contents.
     </p>
     {#if problem !== null}<p class="blocked" role="alert">{problem}</p>{/if}
   {/if}

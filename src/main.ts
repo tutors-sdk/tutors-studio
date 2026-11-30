@@ -3,6 +3,7 @@
  * disk behind Studio's Rust commands; in a plain browser (`pnpm dev`) a small sample course in memory
  * stands in, so the UI can be worked on without a desktop build.
  */
+import { chooserStart } from "./domain/welcome.ts";
 import { mount } from "svelte";
 import "./ui/paper-tokens.css";
 import "./ui/studio-base.css";
@@ -168,6 +169,8 @@ async function liveFor(courseRoot: string): Promise<LiveTutorsPort> {
     folder: { get: () => settings.get("tutorsFolder"), set: (folder) => settings.set("tutorsFolder", folder) },
     // Only Advanced mode runs Tutors from the lecturer's own copy (STU-0309, STU-0310).
     ownAllowed: () => settings.get("advanced"),
+    // The web browser unless the lecturer turned on Studio's own Tutors window in Settings (STU-0419).
+    where: { inWindow: () => settings.get("tutorsWindow"), browser: openLink },
   });
 }
 
@@ -218,8 +221,8 @@ async function chooseFolder(title: string): Promise<string | null> {
   const answer = (globalThis as { studioChoosesFolder?: () => string | null }).studioChoosesFolder;
   if (answer !== undefined) return answer();
   const { open } = await import("@tauri-apps/plugin-dialog");
-  // The chooser opens where the lecturer last chose a folder, not at the top of the computer.
-  const folder = await open({ directory: true, title, defaultPath: lastChosen() });
+  // The chooser opens in Studio's home folder (STU-0423), else where the lecturer last chose a folder, not at the top of the computer.
+  const folder = await open({ directory: true, title, defaultPath: chooserStart(await settings.get("homeFolder"), lastChosen()) });
   if (typeof folder !== "string") return null;
   try {
     localStorage.setItem(LAST_CHOSEN, folder);

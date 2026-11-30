@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { Accounts } from "../../application/use-cases/accounts.ts";
   import { hostSignIn } from "../../domain/publishing-words.ts";
+  import { NETLIFY_COMING_SOON, NETLIFY_READY } from "../../domain/publish.ts";
 
   interface Props {
     accounts: Accounts;
     advanced: boolean;
+    /** Whether Netlify is offered; until it is ready, Accounts says it is coming soon (STU-0418). */
+    netlify?: boolean;
   }
-  let { accounts, advanced }: Props = $props();
+  let { accounts, advanced, netlify = NETLIFY_READY }: Props = $props();
 
   let host = $state<{ name: string; signedIn: boolean; browser: boolean } | null>(null);
   let token = $state("");
@@ -14,7 +17,7 @@
   let problem = $state("");
   const read = async () => (host = await accounts.host());
   $effect(() => {
-    void read();
+    if (netlify) void read();
   });
   const signing = $derived(hostSignIn(host?.name ?? "Netlify", advanced));
 
@@ -40,7 +43,10 @@
 
 <fieldset>
   <legend>Accounts</legend>
-  {#if host}
+  {#if !netlify}
+    <p>Netlify <span class="badge">{NETLIFY_COMING_SOON.badge}</span></p>
+    <p class="help">{NETLIFY_COMING_SOON.about}</p>
+  {:else if host}
     {#if host.signedIn}
       <p>Signed in to {host.name}, so Publish puts your course online with one press.</p>
       <div class="row"><button class="quiet" onclick={signOut}>Sign out of {host.name}</button></div>
@@ -85,6 +91,15 @@
   .help {
     font-size: var(--font-label);
     color: var(--ui-muted);
+  }
+  .badge {
+    margin-left: var(--space-2);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--ui-raised);
+    color: var(--ui-muted);
+    font-size: var(--font-caption);
+    font-weight: var(--weight-medium);
   }
   .problem {
     color: var(--ui-danger);
