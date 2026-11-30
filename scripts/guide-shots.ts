@@ -127,8 +127,12 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     file: "topic-03-add-and-write/lab-01-adding-material/img/guided-lab.png",
     take: async (page, url) => {
       await guided(page, url);
-      await button(page, "Skip for now").click();
-      await page.getByRole("button", { name: "Upload your lab content" }).waitFor();
+      const upload = page.getByRole("button", { name: "Upload your lab content" });
+      for (let step = 0; step < 4 && !(await upload.isVisible().catch(() => false)); step++) {
+        await button(page, "Skip for now").click();
+        await page.waitForTimeout(500);
+      }
+      await upload.waitFor();
       await page.waitForTimeout(400);
       await quietHelper(page);
     },
