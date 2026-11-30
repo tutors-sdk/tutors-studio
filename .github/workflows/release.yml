@@ -113,6 +113,9 @@ jobs:
       - name: Build the Tutors reader inside Studio
         shell: bash
         run: pnpm bundle reader "$RUNNER_TEMP/tutors-mono-repo"
+      # The Studio guide, built with the pinned generator, listed on the home page of the Tutors inside Studio (ADR 0078).
+      - name: Build the Studio guide for the Tutors inside Studio
+        run: pnpm bundle guide
       # Signing switches on by itself once the Apple secrets exist (docs/releasing.md). Tauri treats an
       # empty APPLE_CERTIFICATE as "sign", so the variables are only set when the secret is present.
       - name: macOS signing and notarisation credentials

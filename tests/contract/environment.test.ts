@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import { INSIDE_READER_PORT, READER_CSP, READER_FALLBACK } from "../../src/domain/live-tutors.ts";
-import { LIBRARY_PORT, LIBRARY_PORTS, mergeLibraryVisits, type LibraryVisit, type ReaderVisit } from "../../src/domain/library-tutors.ts";
+import { LIBRARY_KEY, LIBRARY_PORT, LIBRARY_PORTS, mergeLibraryVisits, type LibraryVisit, type ReaderVisit } from "../../src/domain/library-tutors.ts";
+import { GUIDE_KEY, GUIDE_PORT, GUIDE_PORTS, guideVisit } from "../../src/domain/guide.ts";
 
-/** The script library_tutors.rs runs in the Tutors window, with `library` in place of its JSON. */
-function rustListScript(library: LibraryVisit[]): string {
+/** The script library_tutors.rs runs in the Tutors window, with `library` in place of its JSON and `key` for its storage key. */
+function rustListScript(library: LibraryVisit[], key = LIBRARY_KEY): string {
   const rust = readFileSync("src-tauri/src/library_tutors.rs", "utf8");
   const format = /pub fn list_script[\s\S]*?format!\(\s*"([\s\S]*?)"\s*\)/.exec(rust)?.[1] ?? "";
   return format
@@ -13,6 +14,7 @@ function rustListScript(library: LibraryVisit[]): string {
     .replaceAll("{{", "\u0000")
     .replaceAll("}}", "\u0001")
     .replace("{library}", JSON.stringify(library))
+    .replace("{key}", JSON.stringify(key))
     .replaceAll("\u0000", "{")
     .replaceAll("\u0001", "}");
 }
@@ -56,6 +58,25 @@ describe("what lives in two places stays in step", () => {
     // The same library again changes nothing, so the page doesn't reload.
     run();
     expect(reloads).toBe(1);
+  });
+
+  it("serves the Studio guide on the domain's ports and lists it under its own key, leaving the library (ADR 0078)", () => {
+    const rust = readFileSync("src-tauri/src/library_tutors.rs", "utf8");
+    expect(rust).toContain(`const GUIDE_PORT: u16 = ${GUIDE_PORT};`);
+    expect(rust).toContain(`const GUIDE_PORTS: u16 = ${GUIDE_PORTS};`);
+    expect(rust).toContain(`const LIBRARY_KEY: &str = "${LIBRARY_KEY}";`);
+    expect(rust).toContain(`const GUIDE_KEY: &str = "${GUIDE_KEY}";`);
+    const library: ReaderVisit = { id: "127.0.0.1:8300", title: "Web Development", credits: "In your library: Teaching/web-dev" };
+    const store: Record<string, string> = {
+      courseVisits: JSON.stringify([library, { ...guideVisit(8291), lastVisit: "x", visits: 0 }]),
+      studioLibrary: JSON.stringify([library.id]),
+      studioGuide: JSON.stringify(["127.0.0.1:8291"]),
+    };
+    new Function("localStorage", "location", rustListScript([guideVisit(8290)], GUIDE_KEY))(store, { reload: () => {} });
+    const listed = JSON.parse(store.courseVisits) as ReaderVisit[];
+    expect(listed.map((visit) => visit.id)).toEqual([library.id, "127.0.0.1:8290"]);
+    expect(JSON.parse(store.studioGuide)).toEqual(["127.0.0.1:8290"]);
+    expect(JSON.parse(store.studioLibrary)).toEqual([library.id]);
   });
 
   it("runs no containers (ADR 0044)", () => {

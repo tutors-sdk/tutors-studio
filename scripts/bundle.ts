@@ -16,6 +16,8 @@
 //   pnpm bundle reader [folder] install the reader into src-tauri/resources/reader: the release's own reader file
 //                               when the manifest names one (ADR 0069); else built in a tutors-mono-repo checkout at
 //                               "reader.commit", fetched into .cache/ first with no folder (ADR 0066)
+//   pnpm bundle guide           build the Studio guide (guide/) with the pinned generator into src-tauri/resources/guide,
+//                               the course the Tutors inside Studio lists on its home page (ADR 0078; needs Deno)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -263,6 +265,32 @@ const hostTarget = () => /host: (\S+)/.exec(execFileSync("rustc", ["-vV"], { enc
 /** Where the reader's static files go for the installer (src-tauri/tauri.reader.conf.json). */
 export const READER_FOLDER = "src-tauri/resources/reader";
 
+/** Where the Studio guide's build goes for the installer (src-tauri/tauri.reader.conf.json, ADR 0078). */
+export const GUIDE_BUILD = "src-tauri/resources/guide";
+
+/** Where `pnpm bundle guide` builds a copy of guide/, so the course folder itself gains no build output. */
+const GUIDE_COPY = ".cache/guide-build";
+
+/** Builds guide/ with the generator the manifest pins, from a copy, into GUIDE_BUILD. */
+export function buildGuide(bundle: Bundle, root = "."): void {
+  const copy = join(root, GUIDE_COPY);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(join(root, "guide"), copy, { recursive: true, filter: (from) => !/[\\/](json|html)$/.test(from) });
+  const args = ["run", "-A", "--node-modules-dir=none", "--no-lock", `jsr:${bundle.generator}`];
+  let deno = true;
+  try {
+    execFileSync("deno", ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
+  } catch {
+    deno = false;
+  }
+  if (deno) execFileSync("deno", args, { cwd: copy, stdio: "inherit", shell: process.platform === "win32" });
+  else execFileSync("npx", ["-y", `deno@${bundle.deno}`, ...args], { cwd: copy, stdio: "inherit", shell: process.platform === "win32" });
+  if (!existsSync(join(copy, "json", "tutors.json"))) throw new Error(`The guide built without its tutors.json: ${copy}/json`);
+  rmSync(join(root, GUIDE_BUILD), { recursive: true, force: true });
+  cpSync(join(copy, "json"), join(root, GUIDE_BUILD), { recursive: true });
+  rmSync(copy, { recursive: true, force: true });
+}
+
 /** The file in READER_FOLDER that names the commit the reader there was built from. */
 export const READER_STAMP = ".studio-reader-commit";
 
@@ -456,6 +484,9 @@ if (process.argv[1]?.endsWith("bundle.ts")) {
       cpSync(built, READER_FOLDER, { recursive: true });
       writeFileSync(join(READER_FOLDER, READER_STAMP), `${bundle.reader.commit}\n`);
       console.log(`Built the reader from ${bundle.reader.repository}@${bundle.reader.commit.slice(0, 7)} into ${READER_FOLDER}.`);
+    } else if (command === "guide") {
+      buildGuide(readBundle());
+      console.log(`Built the Studio guide into ${GUIDE_BUILD}.`);
     } else if (command === "bump") {
       // pnpm bundle bump --release <tutors-release.json URL or file>: from a release's own manifest (ADR 0069).
       // pnpm bundle bump <tag> <commit> <generator version> <tutors-lite version>: a release without one (ADR 0055).
@@ -473,7 +504,7 @@ if (process.argv[1]?.endsWith("bundle.ts")) {
       console.log(written.length === 0 ? "No parts to download." : `Downloaded and checked:\n${written.map((f) => `  ${f}`).join("\n")}`);
     } else {
       console.error(
-        "Usage: pnpm bundle pins [--check] | fetch | bump --release <tutors-release.json> | bump <tag> <commit> <generator> <tutors-lite> | cli | tools <tutors-mono-repo checkout> [target] | reader [<tutors-mono-repo checkout>]",
+        "Usage: pnpm bundle pins [--check] | fetch | bump --release <tutors-release.json> | bump <tag> <commit> <generator> <tutors-lite> | cli | tools <tutors-mono-repo checkout> [target] | reader [<tutors-mono-repo checkout>] | guide",
       );
       process.exit(2);
     }

@@ -28,6 +28,18 @@ const NOT_COPIED: [&str; 4] = ["json", "html", "node_modules", "_site"];
 /// How long Studio waits for the Tutors window to show the reader's home page before listing the library.
 const WINDOW_WAIT: Duration = Duration::from_secs(20);
 
+/// The first port the Studio guide is served on, as GUIDE_PORT in src/domain/guide.ts (ADR 0078).
+const GUIDE_PORT: u16 = 8290;
+/// How many ports the guide may take, as GUIDE_PORTS there.
+const GUIDE_PORTS: u16 = 10;
+/// Where the reader's storage keeps the ids Studio listed, as LIBRARY_KEY and GUIDE_KEY in the domain.
+const LIBRARY_KEY: &str = "studioLibrary";
+const GUIDE_KEY: &str = "studioGuide";
+
+/// The Studio guide's build, while it is served.
+#[derive(Default)]
+pub struct GuideServed(pub Mutex<Option<Server>>);
+
 /// The library courses served now, by the folder each was copied from.
 #[derive(Default)]
 pub struct LibraryServed(pub Mutex<HashMap<PathBuf, Server>>);
@@ -150,33 +162,34 @@ pub async fn library_tutors_serve(
     Ok(port)
 }
 
-/// The script that lists the library on the reader's home page, as mergeLibraryVisits in
-/// src/domain/library-tutors.ts does: courses Studio listed before and serves no longer come off, each
-/// library course is added or retitled, every other course stays. It reloads the page only when the list
-/// changed, so the reader shows it. The courses go in as JSON, so nothing in a title runs.
-pub fn list_script(visits: &[Visit]) -> String {
+/// The script that lists `visits` on the reader's home page, as mergeLibraryVisits in
+/// src/domain/library-tutors.ts does: courses Studio listed before under `key` (the library's, or the guide's)
+/// and serves no longer come off, each course is added or retitled, every other course stays. It reloads the
+/// page only when the list changed, so the reader shows it. The courses go in as JSON, so nothing in a title runs.
+pub fn list_script(visits: &[Visit], key: &str) -> String {
     let library = serde_json::to_string(visits).unwrap_or_else(|_| "[]".into());
+    let key = serde_json::to_string(key).unwrap_or_else(|_| "\"studioLibrary\"".into());
     format!(
-        "(()=>{{const lib={library},now=new Date().toISOString();let v=[],b=[];\
-try{{v=JSON.parse(localStorage.courseVisits||'[]')}}catch(e){{}}try{{b=JSON.parse(localStorage.studioLibrary||'[]')}}catch(e){{}}\
+        "(()=>{{const lib={library},k={key},now=new Date().toISOString();let v=[],b=[];\
+try{{v=JSON.parse(localStorage.courseVisits||'[]')}}catch(e){{}}try{{b=JSON.parse(localStorage[k]||'[]')}}catch(e){{}}\
 if(!Array.isArray(v))v=[];if(!Array.isArray(b))b=[];const ids=lib.map(c=>c.id);\
 v=v.filter(x=>!(b.includes(x.id)&&!ids.includes(x.id)));\
 for(const c of lib){{const x=v.find(y=>y.id===c.id);if(x){{x.title=c.title;x.credits=c.credits}}\
 else v.push({{id:c.id,title:c.title,credits:c.credits,lastVisit:now,visits:0}})}}\
 const was=localStorage.courseVisits||'',next=JSON.stringify(v);localStorage.courseVisits=next;\
-localStorage.studioLibrary=JSON.stringify(ids);if(next!==was)location.reload();}})()"
+localStorage[k]=JSON.stringify(ids);if(next!==was)location.reload();}})()"
     )
 }
 
-/// Lists the library on the reader's home page at `link`, once the Tutors window shows it.
-#[tauri::command]
-pub async fn library_tutors_list(
+/// Runs the list script for `visits` under `key` in the Tutors window once it shows the reader's home page at `link`.
+async fn list_on_home(
     app: AppHandle,
     link: String,
     visits: Vec<Visit>,
+    key: &'static str,
 ) -> Result<(), String> {
     if !is_reader_home(&link) {
-        return Err("Studio lists the library only on a Tutors reader on this computer.".into());
+        return Err("Studio lists courses only on a Tutors reader on this computer.".into());
     }
     if let Some(visit) = visits.iter().find(|visit| !served_here(&visit.id)) {
         return Err(format!(
@@ -184,7 +197,7 @@ pub async fn library_tutors_list(
             visit.id
         ));
     }
-    let script = list_script(&visits);
+    let script = list_script(&visits, key);
     let home = link.trim_end_matches('/').to_string();
     tauri::async_runtime::spawn_blocking(move || {
         let started = Instant::now();
@@ -198,10 +211,75 @@ pub async fn library_tutors_list(
             }
             thread::sleep(Duration::from_millis(200));
         }
-        Err("The Tutors window didn't show Tutors' home page in time, so Studio couldn't list your library there.".into())
+        Err("The Tutors window didn't show Tutors' home page in time, so Studio couldn't list courses there.".into())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Lists the library on the reader's home page at `link`, once the Tutors window shows it.
+#[tauri::command]
+pub async fn library_tutors_list(
+    app: AppHandle,
+    link: String,
+    visits: Vec<Visit>,
+) -> Result<(), String> {
+    list_on_home(app, link, visits, LIBRARY_KEY).await
+}
+
+/// The Studio guide's build that this copy of Studio carries (ADR 0078): `TUTORS_GUIDE` for development,
+/// else the installer's `guide` resource; None when neither holds a built course.
+pub fn guide_folder(resources: Option<PathBuf>) -> Option<PathBuf> {
+    let candidates = [
+        std::env::var_os("TUTORS_GUIDE").map(PathBuf::from),
+        resources.map(|dir| dir.join("guide")),
+        // `pnpm tauri dev` copies no resources: there, the guide `pnpm bundle guide` built in the source tree.
+        cfg!(debug_assertions).then(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("resources")
+                .join("guide")
+        }),
+    ];
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|dir| dir.join("tutors.json").is_file())
+        .and_then(|dir| dir.canonicalize().ok())
+}
+
+/// Serves the Studio guide's build, once, on this computer only; its port, or None when this Studio carries none.
+#[tauri::command]
+pub fn tutors_guide_serve(
+    app: AppHandle,
+    served: State<GuideServed>,
+) -> Result<Option<u16>, String> {
+    let mut served = served.0.lock().map_err(|e| e.to_string())?;
+    if let Some(server) = served.as_ref() {
+        return Ok(Some(server.port));
+    }
+    let Some(root) = guide_folder(app.path().resource_dir().ok()) else {
+        return Ok(None);
+    };
+    let server = serve_on(root, GUIDE_PORT, GUIDE_PORTS, COURSE_SITE)?;
+    let port = server.port;
+    *served = Some(server);
+    Ok(Some(port))
+}
+
+/// Lists the Studio guide on the reader's home page at `link`, once the Tutors window shows it, leaving the
+/// library and every other course there as they are.
+#[tauri::command]
+pub async fn tutors_guide_list(app: AppHandle, link: String, visit: Visit) -> Result<(), String> {
+    list_on_home(app, link, vec![visit], GUIDE_KEY).await
+}
+
+/// Stops serving the guide; heard when Studio quits.
+pub fn stop_guide(served: &GuideServed) {
+    if let Ok(mut served) = served.0.lock() {
+        if let Some(server) = served.take() {
+            server.stop.store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 /// Stops serving every library course; heard when Studio quits, too.
@@ -262,11 +340,14 @@ mod tests {
 
     #[test]
     fn a_title_cannot_run_in_the_tutors_window() {
-        let script = list_script(&[Visit {
-            id: "127.0.0.1:8300".into(),
-            title: "x'});alert(1);({'".into(),
-            credits: "</script>".into(),
-        }]);
+        let script = list_script(
+            &[Visit {
+                id: "127.0.0.1:8300".into(),
+                title: "x'});alert(1);({'".into(),
+                credits: "</script>".into(),
+            }],
+            LIBRARY_KEY,
+        );
         assert!(script.contains(r#""title":"x'});alert(1);({'""#));
         assert!(script.starts_with("(()=>{const lib=[{\"id\":\"127.0.0.1:8300\""));
     }
@@ -277,5 +358,25 @@ mod tests {
         assert!(!served_here("evil.example"));
         assert!(!served_here("127.0.0.1:8300/../x"));
         assert!(!served_here("127.0.0.1:"));
+    }
+
+    #[test]
+    fn finds_the_guide_only_where_it_was_built() {
+        let resources = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(resources.path().join("guide")).unwrap();
+        // A guide folder with no build is no guide.
+        let empty = guide_folder(Some(resources.path().to_path_buf()));
+        assert!(empty.is_none_or(|dir| !dir.starts_with(resources.path().canonicalize().unwrap())));
+        std::fs::write(resources.path().join("guide/tutors.json"), "{}").unwrap();
+        assert_eq!(
+            guide_folder(Some(resources.path().to_path_buf())),
+            Some(resources.path().join("guide").canonicalize().unwrap())
+        );
+    }
+
+    #[test]
+    fn lists_the_guide_under_its_own_key() {
+        let script = list_script(&[], GUIDE_KEY);
+        assert!(script.contains(r#"k="studioGuide""#));
     }
 }

@@ -1,6 +1,6 @@
 # Tutors Studio guides
 
-The same help is also a Tutors course, the **Studio guide**, with screenshots, a path for everyone and one for advanced users. Press **Open the Studio guide** on the start screen and Studio opens it as a course you can change, or read it on the [Studio website](https://tutors-sdk.github.io/tutors-studio/guide/index.html). Its source is [`guide/`](../../guide).
+The same help is also a Tutors course, the **Studio guide**, with screenshots, a path for everyone and one for advanced users. Press **Open the Studio guide** on the start screen and Studio opens it as a course you can change; **View Tutors locally** lists it on Tutors' home page; or read it on the [Studio website](https://tutors-sdk.github.io/tutors-studio/guide/index.html). Its source is [`guide/`](../../guide).
 
 These guides are for lecturers using Studio. Each one covers a single job and uses the words you see on screen. You don't need to know Git, markdown or how Tutors reads folders. Where a guide mentions a file or folder name, that detail is for people who have turned on **Advanced mode**, and you can skip it.
 

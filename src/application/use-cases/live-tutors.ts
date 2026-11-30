@@ -3,6 +3,8 @@ import type { CourseBuildPort } from "../ports/course-build.ts";
 import type { LocalTutorsPort } from "../ports/local-tutors.ts";
 import type { Failure } from "../ports/publishing.ts";
 import type { LiveTutorsPort, LiveUpdate } from "../ports/live-tutors.ts";
+import type { TutorsGuidePort } from "../ports/tutors-guide.ts";
+import { guideVisit } from "../../domain/guide.ts";
 
 export interface LiveTutorsDeps {
   build: CourseBuildPort;
@@ -14,6 +16,8 @@ export interface LiveTutorsDeps {
   folder: { get(): Promise<string | null>; set(folder: string | null): Promise<void> };
   /** Whether the lecturer may use their own copy of Tutors: Advanced mode in the app (STU-0309); always, by default. */
   ownAllowed?: () => Promise<boolean>;
+  /** The Studio guide, built and carried by Studio, listed on Tutors' home page (ADR 0078); absent where Studio carries none. */
+  guide?: TutorsGuidePort;
   /** Milliseconds, to say how long a rebuild took; Date.now by default. */
   now?: () => number;
 }
@@ -49,6 +53,9 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
     return allowed ? noFolder : { ok: false, reason: NO_READER, detail: "" };
   };
 
+  /** Serves the guide's build, so a guide listed on Tutors' home page opens (STU-0430); its port, or null. Never fails the Tutors window. */
+  const serveGuide = async (): Promise<number | null> => (deps.guide ? deps.guide.serve().catch(() => null) : null);
+
   const now = deps.now ?? Date.now;
   const rebuild = async (): Promise<LiveUpdate> => {
     const began = now();
@@ -82,8 +89,11 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       if (!opened.ok) return opened;
       // Stop stops this Tutors too, whether a course is live in it or not.
       active = tutors;
+      const guide = await serveGuide();
       progress(liveSteps.open);
       await tutors.show(opened.link);
+      // The guide joins the courses on Tutors' home page (STU-0426); the page opens whether or not it can.
+      if (guide !== null) await deps.guide?.list(opened.link, guideVisit(guide)).catch(() => {});
       return opened;
     },
     async start(progress = () => {}) {
@@ -95,6 +105,7 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       if (!built.ok) return built;
       const started = await tutors.start(folder ?? "", progress);
       if (!started.ok) return started;
+      await serveGuide();
       active = tutors;
       progress(liveSteps.open);
       await tutors.show(started.link);

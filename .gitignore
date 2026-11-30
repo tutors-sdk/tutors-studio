@@ -17,6 +17,8 @@ src-tauri/WixTools/
 src-tauri/binaries/
 # The Tutors reader's static files, built by `pnpm bundle reader` (ADR 0045)
 src-tauri/resources/reader/
+# The Studio guide built for Tutors, by `pnpm bundle guide` (ADR 0078)
+src-tauri/resources/guide/
 
 # Test and coverage output
 /coverage/
