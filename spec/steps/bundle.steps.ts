@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -19,11 +19,13 @@ import {
   READER_STAMP,
   readBundle,
   readerState,
+  guideState,
+  GUIDE_BUILD,
   sha256,
   stalePins,
   type Bundle,
 } from "../../scripts/bundle.ts";
-import { readerNotice } from "../../scripts/tauri.ts";
+import { GUIDE_NOT_BUILT, guideNeedsBuild, readerNotice } from "../../scripts/tauri.ts";
 import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import { createUpdates } from "../../src/application/use-cases/updates.ts";
@@ -248,6 +250,38 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       RuleScenario("The reader at the pinned commit", ({ Given, Then }) => {
         Given("a Studio checkout whose reader was built at the pinned commit", () => checkout(readBundle().reader.commit));
         Then("the dev command shall say nothing about the reader", () => expect(readerNotice(readerState(root))).toBeNull());
+      });
+    },
+  );
+
+  Rule(
+    "When a developer runs `pnpm tauri dev` or `pnpm tauri build` and the Studio guide's build is missing or older than guide/, the command shall build it first, and say so if it can't.",
+    ({ RuleScenario }) => {
+      /** A checkout with one page in guide/, and the guide built (or not) `age` ms after that page last changed. */
+      const checkout = (age: number | null) => {
+        root = mkdtempSync(join(tmpdir(), "studio-guide-"));
+        mkdirSync(join(root, "guide"), { recursive: true });
+        writeFileSync(join(root, "guide", "course.md"), "# Tutors Studio guide");
+        if (age === null) return;
+        mkdirSync(join(root, GUIDE_BUILD), { recursive: true });
+        writeFileSync(join(root, GUIDE_BUILD, "tutors.json"), "{}");
+        const page = statSync(join(root, "guide", "course.md")).mtime.getTime() / 1000;
+        utimesSync(join(root, GUIDE_BUILD, "tutors.json"), page + age / 1000, page + age / 1000);
+      };
+      RuleScenario("No guide built yet", ({ Given, Then }) => {
+        Given("a Studio checkout with no guide built", () => checkout(null));
+        Then("the dev command shall build the guide", () => expect(guideNeedsBuild(guideState(root))).toBe(true));
+      });
+      RuleScenario("A guide older than guide/", ({ Given, Then }) => {
+        Given("a Studio checkout whose guide was built before a page of guide/ changed", () => checkout(-60_000));
+        Then("the dev command shall build the guide", () => expect(guideNeedsBuild(guideState(root))).toBe(true));
+      });
+      RuleScenario("A guide built from guide/ as it is", ({ Given, Then }) => {
+        Given("a Studio checkout whose guide was built after guide/ last changed", () => checkout(60_000));
+        Then("the dev command shall leave the guide as it is", () => expect(guideNeedsBuild(guideState(root))).toBe(false));
+      });
+      RuleScenario("The guide can't be built", ({ Then }) => {
+        Then("the dev command shall say {string}", (_, words: string) => expect(GUIDE_NOT_BUILT).toContain(words));
       });
     },
   );
