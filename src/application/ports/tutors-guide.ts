@@ -13,4 +13,10 @@ export interface TutorsGuidePort {
    * listed before under another port, and leaving the library and every other course there as they are.
    */
   list(link: string, guide: LibraryVisit): Promise<void>;
+  /**
+   * Where to open Tutors' home page at `link` in the lecturer's browser so that it lists the guide (STU-0432): a page
+   * of Studio's own on the reader inside Studio that lists it and goes on to the home page, or `link` itself on a
+   * reader Studio doesn't serve, such as a developer's own copy.
+   */
+  browserHome(link: string, guide: LibraryVisit): Promise<string>;
 }

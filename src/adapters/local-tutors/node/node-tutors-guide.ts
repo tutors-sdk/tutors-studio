@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import type { Server } from "node:http";
 import { join } from "node:path";
 import type { TutorsGuidePort } from "../../../application/ports/tutors-guide.ts";
-import { GUIDE_PORT, GUIDE_PORTS } from "../../../domain/guide.ts";
+import { GUIDE_PORT, GUIDE_PORTS, STUDIO_HOME } from "../../../domain/guide.ts";
 import { mergeLibraryVisits, type ReaderVisit } from "../../../domain/library-tutors.ts";
 import { serveFolder } from "./serve-folder.ts";
 
@@ -30,6 +30,11 @@ export function nodeTutorsGuide(
       const merged = mergeLibraryVisits(home.visits, [guide], before, new Date().toISOString());
       home.visits = merged.visits;
       before = merged.ids;
+    },
+    // The page of Studio's own that lists the guide in a browser: here the list is kept as that page leaves it.
+    async browserHome(link, guide) {
+      await port.list(link, guide);
+      return `${link.replace(/\/$/, "")}${STUDIO_HOME}`;
     },
   };
   return port;

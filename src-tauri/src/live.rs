@@ -71,6 +71,26 @@ pub struct Live {
 
 pub struct LiveState(pub Mutex<Live>);
 
+/// The path on the reader inside Studio that lists courses on Tutors' home page in the lecturer's browser, then
+/// goes on to that page (ADR 0078): the reader's storage belongs to its address, so only a page there can list.
+pub(crate) const STUDIO_HOME: &str = "/studio-home";
+
+/// The page STUDIO_HOME answers, set by Studio before it opens the browser; None answers a page that only goes on.
+pub(crate) static HOME_PAGE: Mutex<Option<String>> = Mutex::new(None);
+
+/// The page that goes on to Tutors' home page, listing nothing.
+const ON_HOME: &str = "<!doctype html><meta charset=\"utf-8\"><title>Tutors</title><script>location.replace('/')</script>";
+
+/// The port the reader inside Studio answers on, while Studio serves it.
+pub(crate) fn inside_port(live: &LiveState) -> Option<u16> {
+    live.0
+        .lock()
+        .ok()?
+        .inside
+        .as_ref()
+        .map(|inside| inside.port)
+}
+
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Facts {
@@ -188,6 +208,24 @@ fn answer(mut stream: TcpStream, root: &Path, site: Site) {
     }
     if let Some(csp) = site.csp {
         common.push_str(&format!("Content-Security-Policy: {csp}\r\n"));
+    }
+    // The reader inside Studio's own page that lists courses on its home page in a browser (ADR 0078).
+    if site.fallback.is_some() && (method == "GET" || method == "HEAD") && path == STUDIO_HOME {
+        let body = HOME_PAGE
+            .lock()
+            .ok()
+            .and_then(|page| page.clone())
+            .unwrap_or_else(|| ON_HOME.to_string());
+        let mut reply = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n{common}\r\n",
+            body.len()
+        )
+        .into_bytes();
+        if method == "GET" {
+            reply.extend_from_slice(body.as_bytes());
+        }
+        let _ = stream.write_all(&reply);
+        return;
     }
     let reply = match (method, file_or_fallback(root, path, site)) {
         ("GET" | "HEAD", Some(file)) => match std::fs::read(&file) {

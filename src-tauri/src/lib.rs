@@ -127,6 +127,7 @@ pub fn run() {
             library_tutors::library_tutors_stop,
             library_tutors::tutors_guide_serve,
             library_tutors::tutors_guide_list,
+            library_tutors::tutors_guide_home,
             registry::registry_write,
             registry::registry_remove,
             oauth::oauth_loopback_start,

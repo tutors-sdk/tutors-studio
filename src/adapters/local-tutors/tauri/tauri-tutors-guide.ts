@@ -5,4 +5,5 @@ import type { TutorsGuidePort } from "../../../application/ports/tutors-guide.ts
 export const tauriTutorsGuide: TutorsGuidePort = {
   serve: () => invoke<number | null>("tutors_guide_serve"),
   list: (link, visit) => invoke("tutors_guide_list", { link, visit }),
+  browserHome: (link, visit) => invoke<string>("tutors_guide_home", { link, visit }),
 };

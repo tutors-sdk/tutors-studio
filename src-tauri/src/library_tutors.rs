@@ -16,7 +16,10 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
 
 use crate::bundle::GENERATOR;
-use crate::live::{is_reader_home, serve_on, Server, COURSE_SITE, WINDOW};
+use crate::live::{
+    inside_port, is_reader_home, serve_on, LiveState, Server, COURSE_SITE, HOME_PAGE, STUDIO_HOME,
+    WINDOW,
+};
 use crate::tool::{bundled_tools, run, TOOLS};
 
 /// The first port a library course is served on, as LIBRARY_PORT in src/domain/library-tutors.ts.
@@ -273,6 +276,40 @@ pub async fn tutors_guide_list(app: AppHandle, link: String, visit: Visit) -> Re
     list_on_home(app, link, vec![visit], GUIDE_KEY).await
 }
 
+/// The page that lists `visits` under `key` on Tutors' home page in the lecturer's browser, then goes on to that
+/// page (ADR 0078). It runs the window's own list script, with the page's reload taken out, since it goes on anyway.
+pub fn home_page(visits: &[Visit], key: &str) -> String {
+    format!(
+        "<!doctype html><meta charset=\"utf-8\"><title>Tutors</title><script>{{const location={{reload(){{}}}};{}}}window.location.replace('/')</script>",
+        // Nothing in a title or credit may close the script early.
+        list_script(visits, key).replace("</", "<\\/")
+    )
+}
+
+/// Where to open Tutors' home page at `link` in the lecturer's browser so it lists the guide: the reader inside
+/// Studio's own page that lists it and goes on, or `link` itself on a reader Studio doesn't serve (a developer's own).
+#[tauri::command]
+pub fn tutors_guide_home(
+    live: State<LiveState>,
+    link: String,
+    visit: Visit,
+) -> Result<String, String> {
+    if !served_here(&visit.id) {
+        return Err(format!(
+            "{}: not a course Studio serves on this computer.",
+            visit.id
+        ));
+    }
+    let origin = link.trim_end_matches('/');
+    match inside_port(&live) {
+        Some(port) if origin == format!("http://127.0.0.1:{port}") => {
+            *HOME_PAGE.lock().map_err(|e| e.to_string())? = Some(home_page(&[visit], GUIDE_KEY));
+            Ok(format!("{origin}{STUDIO_HOME}"))
+        }
+        _ => Ok(link),
+    }
+}
+
 /// Stops serving the guide; heard when Studio quits.
 pub fn stop_guide(served: &GuideServed) {
     if let Ok(mut served) = served.0.lock() {
@@ -378,5 +415,21 @@ mod tests {
     fn lists_the_guide_under_its_own_key() {
         let script = list_script(&[], GUIDE_KEY);
         assert!(script.contains(r#"k="studioGuide""#));
+    }
+
+    #[test]
+    fn a_page_in_the_browser_lists_the_guide_and_goes_on_home() {
+        let page = home_page(
+            &[Visit {
+                id: "127.0.0.1:8290".into(),
+                title: "Tutors Studio guide".into(),
+                credits: "</script><script>alert(1)</script>".into(),
+            }],
+            GUIDE_KEY,
+        );
+        assert!(page.contains(r#"k="studioGuide""#));
+        assert!(page.contains("const location={reload(){}};(()=>{const lib="));
+        assert!(page.ends_with("}window.location.replace('/')</script>"));
+        assert_eq!(page.matches("</script>").count(), 1);
     }
 }

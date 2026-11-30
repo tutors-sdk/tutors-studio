@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import { INSIDE_READER_PORT, READER_CSP, READER_FALLBACK } from "../../src/domain/live-tutors.ts";
 import { LIBRARY_KEY, LIBRARY_PORT, LIBRARY_PORTS, mergeLibraryVisits, type LibraryVisit, type ReaderVisit } from "../../src/domain/library-tutors.ts";
-import { GUIDE_KEY, GUIDE_PORT, GUIDE_PORTS, guideVisit } from "../../src/domain/guide.ts";
+import { GUIDE_KEY, GUIDE_PORT, GUIDE_PORTS, guideVisit, STUDIO_HOME } from "../../src/domain/guide.ts";
 
 /** The script library_tutors.rs runs in the Tutors window, with `library` in place of its JSON and `key` for its storage key. */
 function rustListScript(library: LibraryVisit[], key = LIBRARY_KEY): string {
@@ -66,6 +66,7 @@ describe("what lives in two places stays in step", () => {
     expect(rust).toContain(`const GUIDE_PORTS: u16 = ${GUIDE_PORTS};`);
     expect(rust).toContain(`const LIBRARY_KEY: &str = "${LIBRARY_KEY}";`);
     expect(rust).toContain(`const GUIDE_KEY: &str = "${GUIDE_KEY}";`);
+    expect(readFileSync("src-tauri/src/live.rs", "utf8")).toContain(`const STUDIO_HOME: &str = "${STUDIO_HOME}";`);
     const library: ReaderVisit = { id: "127.0.0.1:8300", title: "Web Development", credits: "In your library: Teaching/web-dev" };
     const store: Record<string, string> = {
       courseVisits: JSON.stringify([library, { ...guideVisit(8291), lastVisit: "x", visits: 0 }]),
