@@ -26,3 +26,11 @@ ADR 0062 made picks into a new course only, and left "adding library items to an
 
 - The remembered library can be out of date when a course in a library folder changes outside Studio. Borrowing always reads the files as they are now, so a stale list never copies old content. Look again refreshes the list.
 - Updating a copy from its original, which the sources record makes possible, is still a later step.
+
+## Amendment, 2026-11-30: the library inside a week, and any course as the target
+
+Leigh, 2026-11-30: "the ability to add a section from a course is not naturally in the flow, in my weeks I should have an option to browse my library and search (using index search by name) for content that is relevant and hence use it", and "add to only shows the last course used it should allow me pick any course from that menu".
+
+- **Add from your library on every week** (STU-0445 to STU-0448). A week's page has a folded **Add from your library** panel. It reads what Studio remembered of the library (STU-0328) and builds an index of every week and item of the ready courses (`libraryIndex`, `src/domain/library-search.ts`); a whole unit isn't offered, since it can't go into a week. Typing searches it by name: each word typed must start a word of the item's title or folder name, or of its kind, week or course, and items whose own title starts with the words come first (`findInLibrary`, at most 25). **Add to this week** asks `planBorrow` for a plan with the week as the place, shown in the week's plan box; accepting it applies it through the course, so it is in Changes as any borrow is. When Studio has never looked through the library, the panel says so and offers to look now; when the library has no folders, it points to Your library.
+- **Add picks to any course** (STU-0449). The library screen has **Add picks to**: a new course, or any course in the start screen's list, with the open one selected. Choosing a course opens it behind the library; choosing a new course closes the open one. What was picked so far is kept (`repicked`): into a course, each pick keeps its place when the course has it, else the first place there is; into a new course, a week becomes the next week and an item goes in week 1.
+- `pnpm headless library <folder> --find "<words>"` prints the same matches, each with the `--pick` that borrows it.

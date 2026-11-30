@@ -61,3 +61,32 @@ export function borrowPlaces(map: MapNode, kind: string): BorrowPlace[] {
 
 /** Where a pick goes until the lecturer moves it: a week or unit at the end, an item in the first week. Pure. */
 export const firstPlace = (places: readonly BorrowPlace[]): string => places[0]?.folder ?? AT_THE_END;
+
+/** What the lecturer has picked in the library: for a new course, or for a course of theirs, each with where it goes. */
+export interface Picked {
+  picks: ComposePick[];
+  borrowed: BorrowPick[];
+}
+
+/**
+ * The picks made so far, kept when the lecturer chooses another course to add them to (STU-0449): `map` is the
+ * course chosen, or null for a new course. Into a course, each pick keeps its place when the course has it, else
+ * goes in the first place there is; into a new course, a week goes in as the next week and an item in week 1. A
+ * whole unit can't go into a new course, so it stays only while a course is chosen. Pure.
+ */
+export function repicked(picked: Picked, map: MapNode | null): Picked {
+  if (map === null) {
+    const picks = [...picked.picks];
+    for (const pick of picked.borrowed) {
+      if (!PICKABLE.has(pick.item.kind)) continue;
+      const weeks = picks.filter((other) => other.item.kind === "topic").map((other) => other.week);
+      picks.push({ course: pick.course, item: pick.item, week: pick.item.kind === "topic" ? Math.max(0, ...weeks) + 1 : 1 });
+    }
+    return { picks, borrowed: [] };
+  }
+  const placed = (pick: BorrowPick): BorrowPick => {
+    const places = borrowPlaces(map, pick.item.kind);
+    return places.some((place) => place.folder === pick.into) ? pick : { ...pick, into: firstPlace(places) };
+  };
+  return { picks: [], borrowed: [...picked.borrowed, ...picked.picks.map((pick) => ({ course: pick.course, item: pick.item, into: AT_THE_END }))].map(placed) };
+}

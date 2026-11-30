@@ -1,3 +1,4 @@
+import { findInLibrary, foundCount, foundLine, foundWhere, libraryIndex } from "../../../domain/library-search.ts";
 import { createGuideCourse, type GuideCourseDeps } from "../../../application/use-cases/guide-course.ts";
 import { GUIDE_NOTICE } from "../../../domain/guide.ts";
 import { publishedOn } from "../../../domain/changes.ts";
@@ -354,9 +355,11 @@ export function parseNewArgs(args: readonly string[]): { parent: string; answers
  */
 export async function runLibrary(deps: LibraryDeps, args: readonly string[], print: (line: string) => void): Promise<number> {
   const showItems = args.includes("--items");
-  const folders = args.filter((arg) => arg !== "--items");
-  if (folders.length === 0) {
-    print("Usage: headless library <folder> [<folder> ...] [--items]");
+  const at = args.indexOf("--find");
+  const typed = at < 0 ? null : args[at + 1];
+  const folders = args.filter((arg, i) => arg !== "--items" && (at < 0 || (i !== at && i !== at + 1)));
+  if (folders.length === 0 || typed === undefined) {
+    print('Usage: headless library <folder> [<folder> ...] [--items] [--find "<words>"]');
     return 1;
   }
   // How far each folder's look got, said once it is done looking, and each course as it is checked (STU-0301).
@@ -377,6 +380,13 @@ export async function runLibrary(deps: LibraryDeps, args: readonly string[], pri
   });
   for (const folder of folders) sayLooked(folder);
   for (const unread of library.unread) print(`Couldn't search ${unread.library}: ${unread.message}`);
+  if (typed !== null) {
+    // Searching by name, as a week does (STU-0446): each match with the pick that borrows it.
+    const found = findInLibrary(libraryIndex(library), typed);
+    for (const entry of found) print(`${foundLine(entry)}, from ${foundWhere(entry)} (${entry.course.path}:${entry.item.path})`);
+    print(foundCount(found.length, typed));
+    return found.length === 0 ? 1 : 0;
+  }
   for (const course of library.courses) {
     print(libraryLine(course));
     if (showItems) for (const item of course.items) print(`  ${labelFor(item.kind)}: ${item.title} (${item.path})`);
