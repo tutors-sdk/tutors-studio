@@ -41,7 +41,7 @@ Open the course, then press **Your library** at the top of the screen.
    - a lecture, lab or other item goes in one of your weeks, or the module's own unit.
 3. Press **See the plan**. Studio says what it will copy, and **Make this change** copies it into your course's folder and takes you back to the course.
 
-Each copy takes the next free number of its kind (a lab beside `lab-01` becomes `lab-02`), so nothing already in your course is replaced. Everything is a copy, and the **Borrowed material** page lists it with what you borrowed before. The change is in **Changes**, so you can undo it.
+Each copy takes the next free number of its kind (a lab beside `book-01` becomes `book-02`; a lab copied from a `lab-…` folder takes Tutors' `book-…`), so nothing already in your course is replaced. Everything is a copy, and the **Borrowed material** page lists it with what you borrowed before. The change is in **Changes**, so you can undo it.
 
 ## Make a new course from your library
 

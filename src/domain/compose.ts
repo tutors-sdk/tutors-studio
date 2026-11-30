@@ -1,3 +1,4 @@
+import { folderWord } from "./material.ts";
 import type { LibraryCourse, LibraryItem } from "./library.ts";
 
 /**
@@ -61,17 +62,19 @@ export interface Source {
 
 /**
  * The folder name a copied item takes beside the names already there: its kind and the next free number,
- * keeping the rest of its old name ("lab-01-arrays" becomes "lab-03-arrays" beside lab-01 and lab-02). Pure.
+ * keeping the rest of its old name ("book-01-arrays" becomes "book-03-arrays" beside book-01 and book-02).
+ * A lab takes Tutors' `book-` whatever its old folder was called ("lab-01-arrays" becomes "book-01-arrays"). Pure.
  */
 export function copiedName(kind: string, original: string, taken: readonly string[]): string {
-  const numbered = new RegExp(`^${kind}-(\\d+)`);
+  const word = folderWord(kind === "book" ? "lab" : kind);
+  const numbered = new RegExp(`^${word}-(\\d+)`);
   const used = taken.flatMap((name) => {
     const match = numbered.exec(name);
     return match ? [Number(match[1])] : [];
   });
   const next = String(Math.max(0, ...used) + 1).padStart(2, "0");
   const rest = original.replace(/^[a-z]+(-?\d+)?/i, "").toLowerCase();
-  return `${kind}-${next}${rest}`;
+  return `${word}-${next}${rest}`;
 }
 
 /** The credits page: every borrowed item, where it came from and when. Rebuilt whole from the sources file. Pure. */

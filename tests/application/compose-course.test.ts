@@ -29,8 +29,8 @@ describe("composing a course from the library", () => {
     const paths = written(planned.compose.plan.ops);
     expect(paths).toEqual(
       expect.arrayContaining([
-        "unit-1/topic-01/lab-01-arrays/01.Start.md",
-        "unit-1/topic-01/lab-02/01.Start.md",
+        "unit-1/topic-01/book-01-arrays/01.Start.md",
+        "unit-1/topic-01/book-02/01.Start.md",
         "unit-1/topic-01/talk-01/talk.md",
         "unit-1/topic-01/img/topic.png",
       ]),

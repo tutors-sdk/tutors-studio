@@ -15,7 +15,7 @@ Feature: Composing a course from the library
     Scenario: A whole week and a lab from another week, into the same week
       When the lecturer composes "Mixed" over 2 weeks from "web-dev:unit-1/topic-01@1" and "web-dev:unit-1/topic-02/lab-01@1"
       Then the command shall print "Plan: Create Mixed: 2 weeks, with 2 items copied from 1 course."
-      And the new course shall hold "unit-1/topic-01/lab-01/00.Setup.md" and "unit-1/topic-01/lab-02/00.Setup.md"
+      And the new course shall hold "unit-1/topic-01/book-01/00.Setup.md" and "unit-1/topic-01/book-02/00.Setup.md"
       And week 1 shall be called "Week 1"
       And the new course shall check with no errors
       And the library folder shall be as it was

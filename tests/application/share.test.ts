@@ -53,7 +53,7 @@ describe("sharing into a folder registry", () => {
     const planned = await planComposedCourse(deps, { name: "Mixed", lecturer: "", weeks: 1 }, [{ course: entry, item: entry.items[0], week: 1 }]);
     if (!planned.ok) throw new Error(planned.problems[0].message);
     const written = new Map(planned.compose.plan.ops.flatMap((op) => (op.op === "write" ? [[op.path, new TextDecoder().decode(op.content)]] : [])));
-    expect([...written.keys()].some((path) => path.endsWith("/lab-01/00.Setup.md"))).toBe(true);
+    expect([...written.keys()].some((path) => path.endsWith("/book-01/00.Setup.md"))).toBe(true);
     expect([...written.values()].some((text) => text.includes("Web Development (leigh/setup version 1, CC-BY-4.0)"))).toBe(true);
   });
 

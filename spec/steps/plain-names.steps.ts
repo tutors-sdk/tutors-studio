@@ -8,6 +8,8 @@ import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
 import type { AuthoringPort, ItemPlan } from "../../src/application/ports/authoring.ts";
 import { flatten } from "../../src/domain/course-map.ts";
 import { plainKind } from "../../src/domain/plain-names.ts";
+import { copiedName } from "../../src/domain/compose.ts";
+import { templateById, templateFiles } from "../../src/domain/templates.ts";
 import type { Finding } from "../../src/domain/finding.ts";
 
 const feature = await loadFeature("spec/features/plain-names.feature");
@@ -279,6 +281,26 @@ describeFeature(feature, ({ Rule }) => {
         And("it shall have {int} slides", (_, count: number) => expect(slides()).toHaveLength(count));
         When("the lecturer accepts the plan", accept);
         Then("the course shall have no errors", noErrors);
+      });
+    },
+  );
+
+  Rule(
+    "Where the Studio names a lab's folder, whether a new lab, a lab in a template or example, or a lab it copies into a course, the Studio shall start the name with book-, Tutors' own name for a lab's folder, so the reader opens the lab from its card.",
+    ({ RuleScenario }) => {
+      RuleScenario("Labs Studio names", ({ Given, When, Then, And }) => {
+        Given('a course whose topic-01 is titled "Week 1" and already holds lab-01', weekOne);
+        When("the lecturer adds a {string} called {string} to {string}", (_, word: string, title: string, folder: string) => add(word, title, folder));
+        Then("the plan shall make {string} with {string}", makes);
+        And("a template's week 2 lab shall be named {string}", (_, name: string) => {
+          const template = templateById("lecture-lab")!;
+          const paths = templateFiles(template, 2, "").map((file) => file.path);
+          expect(paths.some((path) => path.split("/").includes(name))).toBe(true);
+          expect(paths.some((path) => /(^|\/)lab-/.test(path))).toBe(false);
+        });
+        And("a copy of {string} into a week holding {string} shall be named {string}", (_, original: string, there: string, name: string) =>
+          expect(copiedName("lab", original, [there])).toBe(name),
+        );
       });
     },
   );

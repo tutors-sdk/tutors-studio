@@ -31,10 +31,10 @@ Feature: Adding to a course in the lecturer's own words
     Scenario: A lab and a lecture added to Week 1
       Given a course whose topic-01 is titled "Week 1" and already holds lab-01
       When the lecturer adds a "Lab" called "CSS grid" to "topic-01"
-      Then the plan shall make "topic-01/lab-02-css-grid" with "00.CSS-grid.md"
+      Then the plan shall make "topic-01/book-01-css-grid" with "00.CSS-grid.md"
       And nothing shall have been written to the course
       When the lecturer accepts the plan
-      Then "topic-01/lab-02-css-grid" shall show as a "Lab" titled "CSS grid"
+      Then "topic-01/book-01-css-grid" shall show as a "Lab" titled "CSS grid"
 
     Scenario: A lecture added to Week 1
       Given a course whose topic-01 is titled "Week 1" and already holds lab-01
@@ -105,8 +105,8 @@ Feature: Adding to a course in the lecturer's own words
       Then the plan shall move "topic-01/Grid practical/setup.md" to "topic-01/Grid practical/01.setup.md"
       And the plan shall also move "topic-01/Grid practical/the grid.md" to "topic-01/Grid practical/02.the-grid.md"
       When the lecturer accepts the plan
-      Then "topic-01/lab-02-grid-practical" shall show as a "Lab" titled "Setup"
-      And "topic-01/lab-02-grid-practical" shall have no errors
+      Then "topic-01/book-01-grid-practical" shall show as a "Lab" titled "Setup"
+      And "topic-01/book-01-grid-practical" shall have no errors
 
   @stu-0070 @ears-unwanted
   Rule: If the lecturer's word can't make the folder something students see where it sits, then the Studio shall say which words can and propose no plan.
@@ -167,3 +167,13 @@ Feature: Adding to a course in the lecturer's own words
       And it shall have 5 slides
       When the lecturer accepts the plan
       Then the course shall have no errors
+
+  @stu-0456 @ears-optional
+  Rule: Where the Studio names a lab's folder, whether a new lab, a lab in a template or example, or a lab it copies into a course, the Studio shall start the name with book-, Tutors' own name for a lab's folder, so the reader opens the lab from its card.
+
+    Scenario: Labs Studio names
+      Given a course whose topic-01 is titled "Week 1" and already holds lab-01
+      When the lecturer adds a "Lab" called "CSS grid" to "topic-01"
+      Then the plan shall make "topic-01/book-01-css-grid" with "00.CSS-grid.md"
+      And a template's week 2 lab shall be named "book-01-week-2-lab"
+      And a copy of "lab-01-arrays" into a week holding "book-01" shall be named "book-02-arrays"

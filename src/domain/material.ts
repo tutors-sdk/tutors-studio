@@ -50,10 +50,17 @@ export function trayReason(file: TrayFile): string {
   }
 }
 
-/** The next free folder for an item of a kind among names already in the folder: talk-01, talk-02, ... */
+/**
+ * The word a folder of a kind starts with when Studio names it (STU-0445). Tutors' convention names a lab's folder
+ * `book-…`, as the reference course and tutors-create do: the reader opens a lab from its card only then. Pure.
+ */
+export const folderWord = (kind: string): string => (kind === "lab" ? "book" : kind);
+
+/** The next free folder for an item of a kind among names already in the folder: talk-01, talk-02, book-01, ... */
 export function nextItemFolder(kind: string, taken: readonly string[]): string {
+  const word = folderWord(kind);
   let n = 1;
   const pad = (k: number) => String(k).padStart(2, "0");
-  while (taken.some((name) => name === `${kind}-${pad(n)}` || name.startsWith(`${kind}-${pad(n)}-`))) n++;
-  return `${kind}-${pad(n)}`;
+  while (taken.some((name) => name === `${word}-${pad(n)}` || name.startsWith(`${word}-${pad(n)}-`))) n++;
+  return `${word}-${pad(n)}`;
 }

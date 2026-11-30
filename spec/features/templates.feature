@@ -27,7 +27,7 @@ Feature: Starting a course from a template
       When the lecturer creates "Ethics" from the "lecture-lab" template for 4 weeks
       Then the command shall print "Created ethics."
       And the course shall have 4 weeks
-      And the week 2 shall hold "lab-01-week-2-lab, note-01-week-2-supporting-resources, talk-01-week-2-lecture"
+      And the week 2 shall hold "book-01-week-2-lab, note-01-week-2-supporting-resources, talk-01-week-2-lecture"
       And beside the weeks shall be "Module handbook, Introduction"
 
   @stu-0152 @ears-event
@@ -38,13 +38,13 @@ Feature: Starting a course from a template
       When the lecturer creates "Web Development" from the "lecture-lab" template for 12 weeks
       Then the course shall have sections "Weeks 1–4, Weeks 5–8, Weeks 9–12"
       And the week 12 shall hold "note-01-what-we-covered, quiz-01-check-your-understanding"
-      And week 11 shall still hold "lab-01-week-11-lab, note-01-week-11-supporting-resources, talk-01-week-11-lecture"
+      And week 11 shall still hold "book-01-week-11-lab, note-01-week-11-supporting-resources, talk-01-week-11-lecture"
 
     Scenario: Two weeks stay in one section, with no review
       Given an empty place for the course
       When the lecturer creates "Web Development" from the "lecture-lab" template for 2 weeks
       Then the course shall have sections "Weeks 1–2"
-      And the week 2 shall hold "lab-01-week-2-lab, note-01-week-2-supporting-resources, talk-01-week-2-lecture"
+      And the week 2 shall hold "book-01-week-2-lab, note-01-week-2-supporting-resources, talk-01-week-2-lecture"
 
   @stu-0153 @ears-unwanted
   Rule: If the template or the length a lecturer asks for is not one Studio offers, then the Studio shall name each answer to change and create nothing.
