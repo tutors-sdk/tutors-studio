@@ -112,22 +112,20 @@
           ],
         }),
       });
-      // The words the helper read, so the assistant's answer goes back where they were (ADR 0075).
-      let read: import("../source-writing.ts").ReadRange | undefined;
       undoWriting = () => {
         if (view) commands.undo(view);
         wrote = "";
         view?.focus();
       };
       onScreen?.({
+        // The words the helper read go with the question, so the answer goes back where they were (ADR 0075, ADR 0076).
         read: () => {
           const found = writing.readSource(view!.state);
-          read = found.range;
-          return { text: found.text, selected: found.selected };
+          return { text: found.text, selected: found.selected, at: found.range };
         },
-        put: (words, into, said) => {
+        put: (words, into, said, at) => {
           if (!view) return;
-          view.dispatch(writing.sourceChange(view.state, words, into, read));
+          view.dispatch(writing.sourceChange(view.state, words, into, at as import("../source-writing.ts").ReadRange | undefined));
           wrote = said;
           view.focus();
         },

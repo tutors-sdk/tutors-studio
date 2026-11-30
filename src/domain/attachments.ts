@@ -58,6 +58,9 @@ export function attachesFiles(folder: string): boolean {
   return /^(panelnote|note(?!book)|lab|book)/.test(baseOf(folder));
 }
 
+/** Whether the page at `path` (a path in the course) can link files: whether its folder can (`attachesFiles`). */
+export const pageAttachesFiles = (path: string): boolean => attachesFiles(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+
 /** A file's name as an attachment: ASCII, no spaces, extension in lower case ("Brief Café.DOCX" becomes "Brief-Cafe.docx"). */
 export function attachmentName(name: string): string {
   const dot = name.lastIndexOf(".");
