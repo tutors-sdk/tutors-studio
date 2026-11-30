@@ -378,10 +378,20 @@ pub fn is_reader_home(link: &str) -> bool {
 fn stop_child(child: &mut Child) {
     #[cfg(unix)]
     {
-        // `pnpm dev` runs Vite as a child of its own: stop the whole group Studio started it in.
-        let _ = Command::new("kill")
-            .args(["-TERM", &format!("-{}", child.id())])
-            .status();
+        // `pnpm dev` runs Vite as a child of its own: stop the whole group Studio started it in. Signal
+        // it directly: some `kill` programs (procps 3.3 on Ubuntu 22.04) read `-TERM -<group>` as
+        // `-1`, every process the user may signal.
+        extern "C" {
+            fn kill(pid: i32, signal: i32) -> i32;
+        }
+        const SIGTERM: i32 = 15;
+        if let Ok(group) = i32::try_from(child.id()) {
+            if group > 1 {
+                unsafe {
+                    kill(-group, SIGTERM);
+                }
+            }
+        }
     }
     #[cfg(windows)]
     {
