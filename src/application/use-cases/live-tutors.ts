@@ -18,6 +18,11 @@ export interface LiveTutorsDeps {
   ownAllowed?: () => Promise<boolean>;
   /** The Studio guide, built and carried by Studio, listed on Tutors' home page (ADR 0078); absent where Studio carries none. */
   guide?: TutorsGuidePort;
+  /**
+   * Where Tutors opens (STU-0419): Studio's own Tutors window when the lecturer turned it on in Settings, else their
+   * web browser. Without it, the window, as the headless CLI prints the link.
+   */
+  where?: { inWindow(): Promise<boolean>; browser(link: string): Promise<void> };
   /** Milliseconds, to say how long a rebuild took; Date.now by default. */
   now?: () => number;
 }
@@ -56,6 +61,12 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
   /** Serves the guide's build, so a guide listed on Tutors' home page opens (STU-0430); its port, or null. Never fails the Tutors window. */
   const serveGuide = async (): Promise<number | null> => (deps.guide ? deps.guide.serve().catch(() => null) : null);
 
+  /** Shows a link in the Tutors window, or opens it in the browser while the window is off (STU-0419). */
+  const show = async (tutors: LocalTutorsPort, link: string) => {
+    if (deps.where === undefined || (await deps.where.inWindow())) await tutors.show(link);
+    else await deps.where.browser(link);
+  };
+
   const now = deps.now ?? Date.now;
   const rebuild = async (): Promise<LiveUpdate> => {
     const began = now();
@@ -91,9 +102,16 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       active = tutors;
       const guide = await serveGuide();
       progress(liveSteps.open);
-      await tutors.show(opened.link);
-      // The guide joins the courses on Tutors' home page (STU-0426); the page opens whether or not it can.
-      if (guide !== null) await deps.guide?.list(opened.link, guideVisit(guide)).catch(() => {});
+      // The guide joins the courses on Tutors' home page (STU-0426); the page opens whether or not it can. In a
+      // browser, only a page of the reader's own can list it, so the browser opens Studio's page there (STU-0432).
+      const visit = guide === null ? null : guideVisit(guide);
+      if (deps.where === undefined || (await deps.where.inWindow())) {
+        await tutors.show(opened.link);
+        if (visit !== null) await deps.guide?.list(opened.link, visit).catch(() => {});
+      } else {
+        const home = visit === null ? opened.link : ((await deps.guide?.browserHome(opened.link, visit).catch(() => null)) ?? opened.link);
+        await deps.where.browser(home);
+      }
       return opened;
     },
     async start(progress = () => {}) {
@@ -108,7 +126,7 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       await serveGuide();
       active = tutors;
       progress(liveSteps.open);
-      await tutors.show(started.link);
+      await show(tutors, started.link);
       link = started.link;
       return { ok: true, link: started.link };
     },

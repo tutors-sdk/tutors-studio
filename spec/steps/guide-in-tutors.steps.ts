@@ -9,7 +9,7 @@ import { nodeTutorsGuide } from "../../src/adapters/local-tutors/node/node-tutor
 import { closeServer } from "../../src/adapters/local-tutors/node/serve-folder.ts";
 import type { LiveTutorsPort } from "../../src/application/ports/live-tutors.ts";
 import { createLiveTutors } from "../../src/application/use-cases/live-tutors.ts";
-import { GUIDE_NAME, guideVisit } from "../../src/domain/guide.ts";
+import { GUIDE_NAME, guideVisit, STUDIO_HOME } from "../../src/domain/guide.ts";
 import type { ReaderVisit } from "../../src/domain/library-tutors.ts";
 import { removeFolder } from "../../tests/support/fake-tutors.ts";
 
@@ -24,6 +24,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let guide: ReturnType<typeof nodeTutorsGuide> | null = null;
   let live: LiveTutorsPort | null = null;
   let opened: { ok: true; link: string } | { ok: false; reason: string } | null = null;
+  /** Where Tutors opens: null for the Tutors window, else the links opened in the browser. */
+  let browser: string[] | null = null;
 
   AfterEachScenario(async () => {
     await live?.stop();
@@ -32,6 +34,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     reader = built = null;
     home.visits = [];
     guide = live = opened = null;
+    browser = null;
   });
 
   const made = (prefix: string) => {
@@ -64,6 +67,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       inside: { ...nodeInsideTutors(course, reader), show: async () => {} },
       folder: { get: async () => null, set: async () => {} },
       guide,
+      where: browser === null ? undefined : { inWindow: async () => false, browser: async (link) => void browser!.push(link) },
     });
     return live;
   };
@@ -163,6 +167,27 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         When("the Studio lists the guide served on port {int}", async (_, port: number) => guide!.list("http://127.0.0.1:8200/", guideVisit(port)));
         Then("Tutors' home page shall list {string} once, served on port {int}", (_, title: string, port: number) => {
           expect(listed(title).map((visit) => visit.id)).toEqual([`127.0.0.1:${port}`]);
+        });
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer opens Tutors' home page in their web browser, the Studio shall open it through a page of its own on the reader inside Studio that lists the Studio guide there and goes on to the home page.",
+    ({ RuleScenario }) => {
+      RuleScenario("Tutors in the browser", ({ Given, When, Then, And }) => {
+        Given("the Tutors reader inside Studio", theInsideReader);
+        And("the Studio guide built for Tutors", theGuideBuilt);
+        And("Tutors opens in the browser", () => void (browser = []));
+        When("the lecturer opens Tutors' home page", opensHome);
+        Then("the browser shall open Studio's own page on the reader inside Studio", () => {
+          expect(opened?.ok).toBe(true);
+          expect(browser).toEqual([`${(opened as { link: string }).link.replace(/\/$/, "")}${STUDIO_HOME}`]);
+          expect(browser![0]).toMatch(/^http:\/\/127\.0\.0\.1:82\d\d\/studio-home$/);
+        });
+        And("Tutors' home page shall list {string}, served on 127.0.0.1", (_, title: string) => {
+          expect(listed(title)).toHaveLength(1);
+          expect(listed(title)[0].id).toMatch(/^127\.0\.0\.1:829\d$/);
         });
       });
     },

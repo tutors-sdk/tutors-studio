@@ -21,6 +21,7 @@ The Studio guide (ADR 0072) opens in Studio, but the Tutors inside Studio starts
   - each listing leaves the other's courses alone (STU-0429);
   - a guide served on another port replaces its old entry (STU-0431).
   - Listing never stops the home page opening.
+- **Listed in the browser too** (STU-0432). With the Tutors window off (the default since ADR 0077), Tutors opens in the lecturer's browser, where Studio can run no script. The reader's storage belongs to its address, so the reader inside Studio answers one page of Studio's own, `/studio-home`. It runs the same list script, then goes on to the home page. `TutorsGuidePort.browserHome` sets that page's list (Rust `tutors_guide_home`) and gives the address to open. Nothing in a title can close the page's script. A developer's own reader (Advanced) opens at its home page as before, without the guide, since Studio doesn't serve it.
 - **Served when a course is shown** (STU-0430). `start()` serves the guide too, so a guide listed before still opens from Tutors' Home when the window was opened on a course.
 - It works with a developer's own copy of Tutors too, since the script runs in whichever reader the window shows.
 

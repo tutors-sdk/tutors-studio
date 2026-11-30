@@ -82,7 +82,7 @@
     <button class={standing.publishNext && !quiet ? "next" : "secondary"} aria-pressed={checkOpen} onclick={onCheck}>Check and publish</button>
     {#if tutors}
       <button class="secondary" disabled={tutors.opening !== null} onclick={tutors.onView}
-        >{tutors.opening !== null ? `${tutors.opening}…` : live === null ? "View my course in Tutors" : "Show it in the Tutors window"}</button
+        >{tutors.opening !== null ? `${tutors.opening}…` : live === null ? "View my course in Tutors" : "Show it in Tutors"}</button
       >
       {#if tutors.failed}<p class="live" role="alert">{tutors.failed}</p>{/if}
     {/if}

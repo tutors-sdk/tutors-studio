@@ -63,3 +63,14 @@ Feature: The Studio guide in Tutors
       And Tutors' home page lists the guide served on port 8291
       When the Studio lists the guide served on port 8290
       Then Tutors' home page shall list "Tutors Studio guide" once, served on port 8290
+
+  @stu-0432 @ears-event
+  Rule: When the lecturer opens Tutors' home page in their web browser, the Studio shall open it through a page of its own on the reader inside Studio that lists the Studio guide there and goes on to the home page.
+
+    Scenario: Tutors in the browser
+      Given the Tutors reader inside Studio
+      And the Studio guide built for Tutors
+      And Tutors opens in the browser
+      When the lecturer opens Tutors' home page
+      Then the browser shall open Studio's own page on the reader inside Studio
+      And Tutors' home page shall list "Tutors Studio guide", served on 127.0.0.1

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RecentCourse } from "../../application/use-cases/recent-courses.ts";
   import { offersSample } from "../../domain/new-course.ts";
+  import { HOME_WORDS, homeLine } from "../../domain/welcome.ts";
 
   interface Props {
     onOpen: () => void;
@@ -23,14 +24,22 @@
     onLibrary?: () => void;
     /** View Tutors locally: Tutors' own home page in its window (STU-0311), the step under way, and why it didn't open. Absent in the browser preview. */
     tutors?: { onView: () => void; opening: string | null; failed: string | null };
+    /** Studio's home folder and Set home or Change home (STU-0421, STU-0422); absent in the browser preview. */
+    home?: { folder: string | null; onChoose: () => void };
   }
-  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onGuide, onLibrary, tutors }: Props = $props();
+  let { onOpen, onNew, onSettings, recent = [], onRecent, onForget, notice = "", onPutBack, onSample, onGuide, onLibrary, tutors, home }: Props = $props();
 </script>
 
 <main class="start">
   <div class="panel">
     <h1>Tutors Studio</h1>
     <p>See your course the way Tutors will publish it, and fix what's missing before your students notice.</p>
+    {#if home}
+      <div class="home">
+        <p class="home-line" title={HOME_WORDS.about}>{homeLine(home.folder)}</p>
+        <button class="secondary small" onclick={home.onChoose}>{home.folder === null ? HOME_WORDS.set : HOME_WORDS.change}</button>
+      </div>
+    {/if}
     {#if notice}
       <p class="notice" role="status">
         {notice}
@@ -79,6 +88,24 @@
 </main>
 
 <style>
+  .home {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-6);
+  }
+  p.home-line {
+    margin: 0;
+    flex: 1 1 12rem;
+    font-size: var(--font-label);
+    overflow-wrap: anywhere;
+  }
+  .secondary.small {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-label);
+  }
   .side {
     width: min(240px, 100%);
     display: grid;
