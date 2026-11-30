@@ -5,7 +5,6 @@
   import { untrack } from "svelte";
   import type { PageEntry, OpenedQuiz } from "../application/ports/authoring.ts";
   import type { Plan } from "../domain/plan.ts";
-  import type { MapNode } from "../domain/course-map.ts";
   import { offersSample, SAMPLE_COURSE, SAMPLE_NOTICE, type CourseAnswers } from "../domain/new-course.ts";
   import { GUIDE_NOTICE } from "../domain/guide.ts";
   import StartScreen from "./components/StartScreen.svelte";
@@ -17,7 +16,7 @@
   import PlainEditor from "./components/PlainEditor.svelte";
   import type { CompanionDestination, CompanionEvent } from "../application/companion/moments.ts";
   import { workspaceFeatures } from "../domain/workspace.ts";
-  import { flatten, placeName } from "../domain/course-map.ts";
+  import { flatten, placeName, type MapNode } from "../domain/course-map.ts";
   import { HelperOnScreen } from "./helper-on-screen.svelte.ts";
   import NodeDetail from "./components/NodeDetail.svelte";
   import QuizDesigner from "./components/QuizDesigner.svelte";
@@ -46,8 +45,7 @@
   import UpdateReady from "./components/UpdateReady.svelte";
   import type { OwnEntry } from "../application/use-cases/my-files.ts";
   import type { DroppedFile } from "../domain/material.ts";
-  import { attachesFiles } from "../domain/attachments.ts";
-  const folderOfPage = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+  import { pageAttachesFiles } from "../domain/attachments.ts";
 
   let {
     openCourse,
@@ -145,21 +143,23 @@
       hidden: prefs.helperHidden,
     });
   /** What the helper knows of the screen (ADR 0075): where the lecturer is, and the page open in an editor. */
-  const helper = new HelperOnScreen(() => ({
-    ...{ pane: pane?.kind ?? (settingsOpen ? "settings" : null), node: selectedNode, view, course, page: writing ?? editing },
-    ...{ fileNames: features.fileNames, guide, chosen: prefs.chosen },
-  }));
+  const helper = new HelperOnScreen(
+    () => ({
+      ...{ pane: pane?.kind ?? (settingsOpen ? "settings" : null), node: selectedNode, view, course, page: writing ?? editing },
+      ...{ fileNames: features.fileNames, guide, chosen: prefs.chosen },
+    }),
+    {
+      openCourse: async (key) => ((opened) => !!opened && "authoring" in opened && show(opened).then(() => true))(await recent?.open(key)),
+      select: (path) => ((settingsOpen = libraryOpen = false), selectNode(path)),
+      openPage: (path, editor) => (editor === "editing" ? editPage : writePage)(path),
+    },
+  );
   function companionGo(place: CompanionDestination) {
     voice.hush();
-    if (place === "problem") {
-      const holder = view === null ? undefined : flatten(view.map).find((node) => node.status === "error");
-      settingsOpen = false;
-      if (holder) selectNode(holder.path);
-    } else if (place === "settings") settingsOpen = true;
-    else if (course !== null) {
-      settingsOpen = false;
-      pane = place === "check" ? { kind: "check" } : place === "publish" ? { kind: "publishing" } : null;
-    }
+    settingsOpen = place === "settings" || (course === null && settingsOpen);
+    const holder = place === "problem" && view !== null ? flatten(view.map).find((node) => node.status === "error") : undefined;
+    if (holder) selectNode(holder.path);
+    else if (place !== "settings" && place !== "problem" && course !== null) pane = place === "check" ? { kind: "check" } : place === "publish" ? { kind: "publishing" } : null;
   }
 
   // The markdown pages directly in the selected folder; the one written plainly, or (Advanced mode) edited as markdown.
@@ -407,7 +407,7 @@
             opened={writing}
             title={selectedNode?.title ?? writing.path}
             onPlan={(markdown, attachments) => course!.authoring.planPage(writing!, markdown, attachments)}
-            onAttach={attachesFiles(folderOfPage(writing.path)) ? (file, pending) => course!.authoring.attach(writing!.path, file, pending) : undefined}
+            onAttach={pageAttachesFiles(writing.path) ? (file, pending) => course!.authoring.attach(writing!.path, file, pending) : undefined}
             onAccept={acceptPage}
             onClose={() => (pane = null)}
             onSource={features.markdownEditor ? () => editPage(writing!.path) : undefined}
@@ -420,7 +420,7 @@
             opened={editing}
             render={(markdown) => course!.authoring.renderPage(markdown)}
             onPlan={(markdown, attachments) => course!.authoring.planPage(editing!, markdown, attachments)}
-            onAttach={attachesFiles(folderOfPage(editing.path)) ? (file, pending) => course!.authoring.attach(editing!.path, file, pending) : undefined}
+            onAttach={pageAttachesFiles(editing.path) ? (file, pending) => course!.authoring.attach(editing!.path, file, pending) : undefined}
             onAccept={acceptPage}
             onClose={() => (pane = null)}
             onScreen={helper.hold}
@@ -506,7 +506,7 @@
       moment={voice.moment}
       hidden={prefs.companionHidden}
       assistantName={prefs.chosen === null || !course ? null : "Claude"}
-      ask={helper.ask}
+      queue={helper.queue}
       canGo={(place) => place === "settings" || course !== null}
       onGo={companionGo}
       onDismiss={() => voice.hush()}

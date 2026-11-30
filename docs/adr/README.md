@@ -73,6 +73,7 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0073](0073-added-files-are-copies.md)                                          | Added files are copies, and nothing changes through a link                              | Accepted                       |
 | [0074](0074-the-bin-out-of-git-and-emptying-it.md)                              | The bin out of git, and emptying it                                                     | Accepted                       |
 | [0075](0075-the-assistant-sees-the-screen-and-writes-into-the-open-page.md)     | The assistant sees the screen, and writes into the page that is open                    | Accepted                       |
+| [0076](0076-a-queue-of-work-for-the-helper.md)                                  | A queue of work for the helper, each task remembering where it was asked                | Accepted                       |
 | [0077](0077-a-welcome-on-first-install.md)                                      | A welcome on first install, AI assistance as one switch, and Netlify coming soon        | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.
