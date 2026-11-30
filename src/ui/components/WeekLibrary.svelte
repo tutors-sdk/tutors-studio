@@ -1,7 +1,6 @@
 <script lang="ts">
   import { findInLibrary, foundCount, foundLine, foundWhere, libraryIndex, type LibraryEntry } from "../../domain/library-search.ts";
   import type { Library } from "../../domain/library.ts";
-  import type { ArrangePlan } from "../../application/ports/authoring.ts";
   import type { WeekLibrary } from "./node-detail-props.ts";
 
   interface Props {
@@ -10,10 +9,11 @@
     week: string;
     /** The week's title, as the lecturer reads it. */
     name: string;
-    /** Shows the plan that copies a found item into the week, in the week's plan box. */
-    onPropose: (planned: Promise<ArrangePlan>) => void | Promise<void>;
   }
-  let { library, week, name, onPropose }: Props = $props();
+  let { library, week, name }: Props = $props();
+  /** What the last Add did, or why it couldn't (STU-0460). */
+  let said = $state<{ ok: boolean; line: string } | null>(null);
+  let adding = $state<string | null>(null);
 
   let open = $state(false);
   /** What Studio found when it last looked; null until read, or when it never has looked. */
@@ -39,13 +39,19 @@
       looking = null;
     }
   }
-  /** A found week or item, copied into this week through a plan the lecturer accepts (STU-0447). */
-  function add(entry: LibraryEntry) {
+  /** A found week or item, copied into this week and saved at once; Changes can put it back (STU-0460). */
+  async function add(entry: LibraryEntry) {
     const { library: from, path, title, entry: shared } = entry.course;
-    const planned = library
-      .plan([{ course: { library: from, path, title, entry: shared }, item: entry.item, into: week }])
-      .then((plan): ArrangePlan => (plan.ok ? { ok: true, plan: plan.plan, notes: plan.notes, select: week } : { ok: false, message: plan.problems.join(" ") }));
-    void onPropose(planned);
+    adding = `${from}/${path}:${entry.item.path}`;
+    try {
+      const planned = await library.plan([{ course: { library: from, path, title, entry: shared }, item: entry.item, into: week }]);
+      if (!planned.ok) return void (said = { ok: false, line: planned.problems.join(" ") });
+      said = (await library.apply(planned.plan))
+        ? { ok: true, line: `Copied ${entry.item.title} from ${title} into ${name}. To take it out again, open Changes.` }
+        : { ok: false, line: `Nothing was copied: ${name} changed while you were choosing. Try again.` };
+    } finally {
+      adding = null;
+    }
   }
 </script>
 
@@ -70,12 +76,15 @@
       <p class="status" role="status" aria-live="polite">
         {typed.trim() === "" ? `${index.length} weeks and items in ${courses} course${courses === 1 ? "" : "s"}.` : foundCount(matches.length, typed)}
       </p>
+      {#if said}<p class={said.ok ? "status" : "problem"} role={said.ok ? "status" : "alert"}>{said.line}</p>{/if}
       {#if matches.length > 0}
         <ul class="found" aria-label="Found in your library">
           {#each matches as entry (`${entry.course.library}/${entry.course.path}:${entry.item.path}`)}
             <li>
               <span class="name">{foundLine(entry)}<span class="where">{foundWhere(entry)}</span></span>
-              <button class="quiet" aria-label={`Add ${entry.item.title} from ${entry.course.title} to this week`} onclick={() => add(entry)}>Add to this week</button>
+              <button class="quiet" aria-label={`Add ${entry.item.title} from ${entry.course.title} to this week`} disabled={adding !== null} onclick={() => add(entry)}
+                >Add to this week</button
+              >
             </li>
           {/each}
         </ul>
@@ -121,6 +130,11 @@
   .status {
     font-size: var(--font-label);
     color: var(--ui-muted);
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-label);
+    color: var(--ui-danger);
   }
   label {
     display: grid;

@@ -24,6 +24,8 @@ export type WeekLibrary = {
   look: (progress: (line: string) => void) => Promise<Library>;
   /** The plan that copies picks into this course (ADR 0070). */
   plan: (picks: BorrowPick[]) => Promise<BorrowPlan>;
+  /** Copies and saves it at once, as Changes records it (STU-0460); false when nothing changed. */
+  apply: (plan: Plan) => Promise<boolean>;
 };
 
 /** Reordering, moving, renaming, hiding and removing (STU-0095 to STU-0103): each asks for a plan, shown before anything changes. */

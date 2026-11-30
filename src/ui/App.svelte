@@ -496,7 +496,7 @@
           onSelect={selectNode}
           arrange={nodeArrange(view.map, session, course.authoring)}
           onRollOver={course.rollOver ? rollOver : undefined}
-          library={weekLibraryOf(library, course)}
+          library={weekLibraryOf(library, course, session)}
         />
       {/if}
     </main>

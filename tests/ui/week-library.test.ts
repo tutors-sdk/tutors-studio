@@ -54,6 +54,7 @@ const weekLibrary = (remembered: Library | null): WeekLibrary => ({
   remembered: vi.fn(async () => remembered),
   look: vi.fn(async (progress: (line: string) => void) => (progress("Looking in Teaching: 3 folders so far, 1 course found"), found)),
   plan: vi.fn(async () => ({ ok: true as const, plan: { id: "p", summary: "Copy 1 item", ops: [] }, notes: ["Studio copies each item"] })),
+  apply: vi.fn(async () => true),
 });
 
 async function violations(): Promise<string[]> {
@@ -77,8 +78,10 @@ describe("Add from your library on a week (STU-0445 to STU-0448)", () => {
     expect(library.plan).toHaveBeenCalledWith([
       { course: { library: "Teaching", path: "web-dev", title: "Web Development", entry: undefined }, item: webDev.items[1], into: "topic-02" },
     ]);
-    const proposed = await (planned.onPropose.mock.calls[0][0] as Promise<unknown>);
-    expect(proposed).toMatchObject({ ok: true, select: "topic-02", notes: ["Studio copies each item"] });
+    // One press copies and saves; Changes can put it back (STU-0460).
+    await waitFor(() => expect(library.apply).toHaveBeenCalledWith({ id: "p", summary: "Copy 1 item", ops: [] }));
+    expect(await screen.findByText("Copied Git setup from Web Development into Week 2. To take it out again, open Changes.")).toBeTruthy();
+    expect(planned.onPropose).not.toHaveBeenCalled();
     expect(await violations()).toEqual([]);
   });
 

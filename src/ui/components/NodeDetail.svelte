@@ -286,7 +286,7 @@
 
   {#if library && arrange && node.kind === "topic" && !node.excluded}
     {#key node.path}
-      <WeekLibraryPanel {library} week={node.path} name={heading} onPropose={arrange.onPropose} />
+      <WeekLibraryPanel {library} week={node.path} name={heading} />
     {/key}
   {/if}
 

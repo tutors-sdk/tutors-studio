@@ -1,7 +1,6 @@
 <script lang="ts">
   import { borrowPlaces, type BorrowPick } from "../../domain/borrow.ts";
   import { labelFor } from "../../domain/course-map.ts";
-  import type { Plan } from "../../domain/plan.ts";
   import type { LibraryInto } from "../app-props.ts";
 
   interface Props {
@@ -15,28 +14,20 @@
   let { picks = $bindable(), into, onRemove, onDone }: Props = $props();
 
   let problems = $state<string[]>([]);
-  let plan = $state<{ plan: Plan; notes: string[] } | null>(null);
   let failure = $state("");
   let busy = $state(false);
 
-  async function seePlan(event: SubmitEvent) {
+  /** Copies the picks into the course and saves at once, as Changes records it (STU-0459); Changes can put them back. */
+  async function insert(event: SubmitEvent) {
     event.preventDefault();
     failure = "";
-    const planned = await into.plan(picks);
-    if (planned.ok) {
-      problems = [];
-      plan = { plan: planned.plan, notes: planned.notes };
-    } else {
-      problems = planned.problems;
-      plan = null;
-    }
-  }
-  async function accept() {
-    if (plan === null) return;
     busy = true;
     try {
-      if (await into.accept(plan.plan)) onDone();
-      else failure = "Nothing was copied: the course changed while you were choosing. See the plan again.";
+      const planned = await into.plan(picks);
+      if (!planned.ok) return void (problems = planned.problems);
+      problems = [];
+      if (await into.accept(planned.plan)) onDone();
+      else failure = "Nothing was copied: the course changed while you were choosing. Try again.";
     } finally {
       busy = false;
     }
@@ -45,39 +36,30 @@
 
 <section class="borrow" aria-labelledby="borrow-title">
   <h2 id="borrow-title">Add to {into.name}</h2>
-  {#if plan}
-    <div class="plan" role="dialog" aria-modal="false" aria-labelledby="borrow-plan-title">
-      <h3 id="borrow-plan-title">Before anything changes</h3>
-      <p class="summary">{plan.plan.summary}.</p>
-      {#each plan.notes as note (note)}<p>{note}</p>{/each}
-      {#if failure}<p class="problem" role="alert">{failure}</p>{/if}
-      <div class="actions">
-        <button class="primary" disabled={busy} onclick={accept}>Make this change</button>
-        <button class="quiet" onclick={() => (plan = null)}>Change something</button>
-      </div>
-    </div>
-  {:else}
-    <form onsubmit={seePlan}>
-      <ul class="picks" aria-label="What you picked">
-        {#each picks as pick, index (index)}
-          <li>
-            <span class="name">{labelFor(pick.item.kind)}: {pick.item.title}</span>
-            <span class="from">from {pick.course.title}</span>
-            <label class="week">
-              Goes in
-              <select bind:value={pick.into}>
-                {#each borrowPlaces(into.map, pick.item.kind) as place (place.folder)}<option value={place.folder}>{place.label}</option>{/each}
-              </select>
-            </label>
-            <button type="button" class="quiet" aria-label={`Take ${pick.item.title} out`} onclick={() => onRemove(index)}>Take out</button>
-          </li>
-        {/each}
-      </ul>
-      {#each problems as problem (problem)}<p class="problem">{problem}</p>{/each}
-      <p class="hint">Studio copies what you pick into this course's folder, numbered as Tutors reads it. The original stays as it is, and the two change separately.</p>
-      <button class="primary" type="submit">See the plan</button>
-    </form>
-  {/if}
+  <form onsubmit={insert}>
+    <ul class="picks" aria-label="What you picked">
+      {#each picks as pick, index (index)}
+        <li>
+          <span class="name">{labelFor(pick.item.kind)}: {pick.item.title}</span>
+          <span class="from">from {pick.course.title}</span>
+          <label class="week">
+            Goes in
+            <select bind:value={pick.into}>
+              {#each borrowPlaces(into.map, pick.item.kind) as place (place.folder)}<option value={place.folder}>{place.label}</option>{/each}
+            </select>
+          </label>
+          <button type="button" class="quiet" aria-label={`Take ${pick.item.title} out`} onclick={() => onRemove(index)}>Take out</button>
+        </li>
+      {/each}
+    </ul>
+    {#each problems as problem (problem)}<p class="problem">{problem}</p>{/each}
+    {#if failure}<p class="problem" role="alert">{failure}</p>{/if}
+    <p class="hint">
+      Studio copies what you pick into this course's folder, numbered as Tutors reads it, and saves it. The original stays as it is, and the two change separately. To take
+      something out again, open Changes.
+    </p>
+    <button class="primary" type="submit" disabled={busy}>Insert into course</button>
+  </form>
 </section>
 
 <style>
@@ -89,11 +71,6 @@
   h2 {
     margin: 0 0 var(--space-3);
     font-size: var(--font-section);
-    font-weight: var(--weight-semibold);
-  }
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--font-body);
     font-weight: var(--weight-semibold);
   }
   form {
@@ -152,20 +129,6 @@
   .problem {
     color: var(--ui-danger);
     font-size: var(--font-label);
-  }
-  .plan {
-    padding: var(--space-4);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--radius-control);
-    background: var(--ui-raised);
-  }
-  .summary {
-    font-weight: var(--weight-medium);
-  }
-  .actions {
-    display: flex;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
   }
   button {
     min-height: 44px;
