@@ -74,3 +74,33 @@ Feature: The Studio guide in Tutors
       When the lecturer opens Tutors' home page
       Then the browser shall open Studio's own page on the reader inside Studio
       And Tutors' home page shall list "Tutors Studio guide", served on 127.0.0.1
+
+  @stu-0441 @ears-event
+  Rule: When the lecturer opens the Studio guide from the start screen, the Studio shall show the guide it carries in Tutors on this computer, asking for no folder and building nothing.
+
+    Scenario: Open the Studio guide
+      Given the Tutors reader inside Studio
+      And the Studio guide built for Tutors
+      And Tutors opens in the browser
+      When the lecturer opens the Studio guide
+      Then the browser shall open the guide in the reader inside Studio
+      And the guide's build shall answer there, with the header a reader elsewhere needs
+
+  @stu-0442 @ears-unwanted
+  Rule: If this copy of Studio carries no guide built for Tutors, then the Studio shall say so when the lecturer opens the Studio guide, and open nothing.
+
+    Scenario: No guide in this copy
+      Given the Tutors reader inside Studio
+      And a copy of Studio without the guide built
+      And Tutors opens in the browser
+      When the lecturer opens the Studio guide
+      Then Studio shall say "This copy of Studio carries no guide for Tutors. Install Studio again to get it back."
+      And the browser shall open nothing
+
+  @stu-0443 @ears-ubiquitous
+  Rule: The Studio shall carry the Studio guide built with every lab step's address inside its lab, so each lab opens in Tutors.
+
+    Scenario: Lab steps where Tutors looks for them
+      Then a lab whose steps carry the folder the course was built in shall be refused
+      And a lab whose steps sit inside it shall pass
+      And the guide shall be built outside any folder with a dot in its name

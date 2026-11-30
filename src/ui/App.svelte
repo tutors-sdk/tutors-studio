@@ -347,7 +347,8 @@
       notice={recentList.notice}
       onPutBack={recentList.forgotten ? () => recentList.putBack() : undefined}
       onSample={() => void trySample()}
-      onGuide={studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
+      onGuide={tutors ? () => void home.guide() : studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
+      onGuideCopy={tutors && studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
       onLibrary={library ? openLibrary : undefined}
       tutors={tutors ? { onView: () => void home.view(), opening: home.opening, failed: home.failed } : undefined}
       home={folders ? { folder: prefs.home, onChoose: () => void prefs.chooseHome(folders.choose) } : undefined}

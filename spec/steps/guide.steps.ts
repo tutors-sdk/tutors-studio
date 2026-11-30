@@ -77,7 +77,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         // The start screen's own source: the button shows whenever the app is given the guide.
         const start = readFileSync("src/ui/components/StartScreen.svelte", "utf8");
         expect(start).toContain(`{#if onGuide}<button class="secondary" onclick={onGuide}>${words}</button>{/if}`);
-        expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("onGuide={studioGuide ?");
+        expect(readFileSync("src/ui/App.svelte", "utf8")).toContain("onGuide={tutors ? () => void home.guide() : studioGuide ?");
         expect(readFileSync("src/main.ts", "utf8")).toMatch(/ {4}studioGuide,\r?\n/);
       });
     });

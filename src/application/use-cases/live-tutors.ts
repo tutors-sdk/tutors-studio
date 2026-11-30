@@ -1,10 +1,10 @@
-import { liveSteps, NO_READER, tutorsFolderProblem } from "../../domain/live-tutors.ts";
+import { liveLinkFor, liveSteps, NO_READER, tutorsFolderProblem } from "../../domain/live-tutors.ts";
 import type { CourseBuildPort } from "../ports/course-build.ts";
 import type { LocalTutorsPort } from "../ports/local-tutors.ts";
 import type { Failure } from "../ports/publishing.ts";
 import type { LiveTutorsPort, LiveUpdate } from "../ports/live-tutors.ts";
 import type { TutorsGuidePort } from "../ports/tutors-guide.ts";
-import { guideVisit } from "../../domain/guide.ts";
+import { guideVisit, NO_GUIDE_IN_TUTORS } from "../../domain/guide.ts";
 
 export interface LiveTutorsDeps {
   build: CourseBuildPort;
@@ -113,6 +113,22 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
         await deps.where.browser(home);
       }
       return opened;
+    },
+    async guide(progress = () => {}) {
+      const chosen = await which();
+      if ("ok" in chosen) return chosen;
+      const { tutors, folder } = chosen;
+      if (tutors.home === undefined) return { ok: false, reason: "This Tutors can only show a course.", detail: "" };
+      const guide = await serveGuide();
+      if (guide === null) return { ok: false, reason: NO_GUIDE_IN_TUTORS, detail: "" };
+      const opened = await tutors.home(folder ?? "", progress);
+      if (!opened.ok) return opened;
+      active = tutors;
+      progress(liveSteps.open);
+      // The reader lists a course on its home page once it is read there, so the guide stays listed after (STU-0441).
+      const link = liveLinkFor(opened.link, guide);
+      await show(tutors, link);
+      return { ok: true, link };
     },
     async start(progress = () => {}) {
       const chosen = await which();

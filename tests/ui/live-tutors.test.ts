@@ -10,6 +10,7 @@ function live(folder: string | null, overrides: Partial<LiveTutorsPort> = {}): L
     folder: vi.fn(async () => folder),
     ownAllowed: vi.fn(async () => true),
     home: vi.fn(async () => ({ ok: true as const, link: "http://127.0.0.1:8200/" })),
+    guide: vi.fn(async () => ({ ok: true as const, link: "http://127.0.0.1:8200/course/127.0.0.1:8290" })),
     choose: vi.fn(async () => ({ ok: true as const })),
     forget: vi.fn(async () => {}),
     inside: false,

@@ -9,7 +9,7 @@ Three promises, and the helper.
 
 ![This guide open in Studio, which shows it as a course like any other](img/guide-in-studio.png)
 
-Press **Open the Studio guide** on the start screen and this course opens in Studio, the first time in a folder you choose and after that in the same folder. It is an ordinary Tutors course: change anything in it to see what Studio does, and your own courses are untouched. The Tutors inside Studio lists it on its home page too, the way students will see a course.
+Press **Open the Studio guide** on the start screen and this course opens in Tutors on this computer, the way students will see a course, and Tutors' home page lists it from then on. Press **Change a copy of the guide** and Studio makes a copy in a folder you choose, the first time, and opens it in Studio. It is an ordinary Tutors course: change anything in it to see what Studio does, and your own courses are untouched.
 
 [[toc]]
 

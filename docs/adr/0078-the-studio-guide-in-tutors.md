@@ -25,6 +25,13 @@ The Studio guide (ADR 0072) opens in Studio, but the Tutors inside Studio starts
 - **Served when a course is shown** (STU-0430). `start()` serves the guide too, so a guide listed before still opens from Tutors' Home when the window was opened on a course.
 - It works with a developer's own copy of Tutors too, since the script runs in whichever reader the window shows.
 
+## Amendment, 2026-11-30: Open the Studio guide opens it in Tutors
+
+Leigh: "open the studio guide navigates to my file browser not to the tutors installed", then "we get a server error when we open a lab in tutors".
+
+- **Open the Studio guide** shows the guide Studio carries in Tutors, in the window or the browser as Tutors opens, with no folder asked for (`LiveTutorsPort.guide`, STU-0441). The reader lists a course on its home page once it has been read there. A copy with no built guide says so and opens nothing (STU-0442). The editable copy of ADR 0072 moves to **Change a copy of the guide**.
+- **Lab steps inside their lab** (STU-0443). The generator 5.3.0 takes a lab step's name from the first dot of its whole path, so building in `.cache/` gave every step an address outside its lab, and the reader failed with a server error on every lab. `pnpm bundle guide` now builds in a dot-free folder of the system's temporary folder, and it refuses a build whose lab steps are not inside their labs (`stepsInPlace`). tutors-mono-repo main already takes the name from the file name. The Tutors tools Studio bundles are built from that source, so courses built by an installed Studio are not affected.
+
 ## Consequences
 
 - The installer grows by the guide's build, about 3.5 MB.

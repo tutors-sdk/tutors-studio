@@ -8,4 +8,4 @@
 
 Tutors Studio is a desktop app for Windows, macOS and Linux. It helps you build a [Tutors](https://tutors.dev) course without learning how Tutors reads folders. You see your course the way Tutors will publish it, Studio says in plain words what students won't see and why, and it fixes things once you say yes.
 
-**You're reading a Tutors course right now.** Studio carries this guide inside it and opens it with **Open the Studio guide** on the start screen. Every week of it is a folder, every card is a lecture, lab, reading, link or quiz, and Studio can show you how each one is made. Change anything: it's your copy.
+**You're reading a Tutors course right now.** Studio carries this guide inside it and opens it in Tutors with **Open the Studio guide** on the start screen. Every week of it is a folder, every card is a lecture, lab, reading, link or quiz, and Studio can show you how each one is made. **Change a copy of the guide** gives you a copy to change in Studio.

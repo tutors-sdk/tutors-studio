@@ -12,6 +12,7 @@ import { createLiveTutors } from "../../src/application/use-cases/live-tutors.ts
 import { GUIDE_NAME, guideVisit, STUDIO_HOME } from "../../src/domain/guide.ts";
 import type { ReaderVisit } from "../../src/domain/library-tutors.ts";
 import { removeFolder } from "../../tests/support/fake-tutors.ts";
+import { stepsInPlace } from "../../scripts/bundle.ts";
 
 const feature = await loadFeature("spec/features/guide-in-tutors.feature");
 
@@ -192,4 +193,47 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       });
     },
   );
+
+  Rule(
+    "When the lecturer opens the Studio guide from the start screen, the Studio shall show the guide it carries in Tutors on this computer, asking for no folder and building nothing.",
+    ({ RuleScenario }) => {
+      RuleScenario("Open the Studio guide", ({ Given, When, Then, And }) => {
+        Given("the Tutors reader inside Studio", theInsideReader);
+        And("the Studio guide built for Tutors", theGuideBuilt);
+        And("Tutors opens in the browser", () => void (browser = []));
+        When("the lecturer opens the Studio guide", async () => void (opened = await theTutors().guide()));
+        Then("the browser shall open the guide in the reader inside Studio", () => {
+          expect(opened?.ok).toBe(true);
+          expect(browser).toHaveLength(1);
+          expect(browser![0]).toMatch(/^http:\/\/127\.0\.0\.1:82\d\d\/course\/127\.0\.0\.1:829\d$/);
+        });
+        And("the guide's build shall answer there, with the header a reader elsewhere needs", guideAnswers);
+      });
+    },
+  );
+
+  Rule("If this copy of Studio carries no guide built for Tutors, then the Studio shall say so when the lecturer opens the Studio guide, and open nothing.", ({ RuleScenario }) => {
+    RuleScenario("No guide in this copy", ({ Given, When, Then, And }) => {
+      Given("the Tutors reader inside Studio", theInsideReader);
+      And("a copy of Studio without the guide built", () => void (built = null));
+      And("Tutors opens in the browser", () => void (browser = []));
+      When("the lecturer opens the Studio guide", async () => void (opened = await theTutors().guide()));
+      Then("Studio shall say {string}", (_, words: string) => expect(opened).toEqual({ ok: false, reason: words, detail: "" }));
+      And("the browser shall open nothing", () => expect(browser).toEqual([]));
+    });
+  });
+
+  Rule("The Studio shall carry the Studio guide built with every lab step's address inside its lab, so each lab opens in Tutors.", ({ RuleScenario }) => {
+    const lab = (id: string) =>
+      JSON.stringify({ type: "course", los: [{ type: "topic", los: [{ type: "lab", route: "/lab/c/t/l", los: [{ type: "step", id, route: `/lab/c/t/l/${id}` }] }] }] });
+    RuleScenario("Lab steps where Tutors looks for them", ({ Then, And }) => {
+      Then("a lab whose steps carry the folder the course was built in shall be refused", () => expect(stepsInPlace(lab("cache/guide-build/t/l/00.Setup"))).toBe(false));
+      And("a lab whose steps sit inside it shall pass", () => expect(stepsInPlace(lab("Setup"))).toBe(true));
+      And("the guide shall be built outside any folder with a dot in its name", () => {
+        const bundle = readFileSync("scripts/bundle.ts", "utf8");
+        expect(bundle).toContain('const guideCopy = () => join(tmpdir(), "tutors-studio-guide-build");');
+        expect(bundle).toContain("if (!stepsInPlace(");
+      });
+    });
+  });
 });
