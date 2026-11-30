@@ -10,6 +10,8 @@ import { lastPart, type LibraryCourse } from "./library.ts";
 export const LIBRARY_PORT = 8300;
 /** How many ports from LIBRARY_PORT library courses may take: a hundred courses at once. */
 export const LIBRARY_PORTS = 100;
+/** Where the reader's storage keeps the ids of the library courses Studio listed last (STU-0320). */
+export const LIBRARY_KEY = "studioLibrary";
 
 /**
  * A course's entry on the reader's home page, in the shape the reader keeps them (its `courseVisits` in the

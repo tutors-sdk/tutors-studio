@@ -75,5 +75,6 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0075](0075-the-assistant-sees-the-screen-and-writes-into-the-open-page.md)     | The assistant sees the screen, and writes into the page that is open                    | Accepted                       |
 | [0076](0076-a-queue-of-work-for-the-helper.md)                                  | A queue of work for the helper, each task remembering where it was asked                | Accepted                       |
 | [0077](0077-a-welcome-on-first-install.md)                                      | A welcome on first install, AI assistance as one switch, and Netlify coming soon        | Accepted                       |
+| [0078](0078-the-studio-guide-in-tutors.md)                                      | The Studio guide on Tutors' home page                                                   | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.

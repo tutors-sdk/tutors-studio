@@ -3,6 +3,8 @@
  * default course. Pure.
  */
 
+import type { LibraryVisit } from "./library-tutors.ts";
+
 /** The folder the guide is made in, inside the folder the lecturer picks. */
 export const GUIDE_FOLDER = "tutors-studio-guide";
 
@@ -23,3 +25,19 @@ export function inGuide(path: string): boolean {
   const parts = path.split("/");
   return path !== "" && !BUILT.has(parts[0]) && parts.every((part) => part !== "" && !part.startsWith("."));
 }
+
+/** The first port the guide's build is served on, on this computer only; the next free one up to 8299 after (ADR 0078). */
+export const GUIDE_PORT = 8290;
+/** How many ports from GUIDE_PORT the guide may take. */
+export const GUIDE_PORTS = 10;
+/** Where the reader's storage keeps the id the guide was listed under last, so a guide on another port replaces it. */
+export const GUIDE_KEY = "studioGuide";
+
+/** The page on the reader inside Studio that lists the guide on Tutors' home page in a browser, then goes on there (STU-0432). */
+export const STUDIO_HOME = "/studio-home";
+
+/** The line under the guide's title on Tutors' home page. */
+export const GUIDE_CREDITS = "Built into Studio: how to make, check and publish a Tutors course";
+
+/** The guide's entry on Tutors' home page, served on `port` (STU-0426). Pure. */
+export const guideVisit = (port: number): LibraryVisit => ({ id: `127.0.0.1:${port}`, title: GUIDE_NAME, credits: GUIDE_CREDITS });

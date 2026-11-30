@@ -91,6 +91,7 @@ pub fn run() {
         .manage(own::OwnState(Mutex::new(None)))
         .manage(library::LibrarySearch::default())
         .manage(library_tutors::LibraryServed::default())
+        .manage(library_tutors::GuideServed::default())
         .manage(live::LiveState(Mutex::new(live::Live::default())))
         .manage(updates::UpdateState(
             Mutex::new(updates::Pending::default()),
@@ -124,6 +125,9 @@ pub fn run() {
             library_tutors::library_tutors_serve,
             library_tutors::library_tutors_list,
             library_tutors::library_tutors_stop,
+            library_tutors::tutors_guide_serve,
+            library_tutors::tutors_guide_list,
+            library_tutors::tutors_guide_home,
             registry::registry_write,
             registry::registry_remove,
             oauth::oauth_loopback_start,
@@ -161,6 +165,7 @@ pub fn run() {
                     live::stop_all(&mut live);
                 }
                 library_tutors::stop_all(&app.state::<library_tutors::LibraryServed>());
+                library_tutors::stop_guide(&app.state::<library_tutors::GuideServed>());
             }
         });
 }

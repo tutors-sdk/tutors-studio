@@ -155,17 +155,20 @@ async function agentFor(courseRoot: string): Promise<AgentDesk> {
 }
 
 async function liveFor(courseRoot: string): Promise<LiveTutorsPort> {
-  const [{ tauriProcess }, { tutorsGenBuild }, { tauriLocalTutors }, { tauriInsideTutors, carriesReader }] = await Promise.all([
+  const [{ tauriProcess }, { tutorsGenBuild }, { tauriLocalTutors }, { tauriInsideTutors, carriesReader }, { tauriTutorsGuide }] = await Promise.all([
     import("./adapters/process/tauri/tauri-process.ts"),
     import("./adapters/build/tutors-gen/tutors-gen-build.ts"),
     import("./adapters/local-tutors/tauri/tauri-local-tutors.ts"),
     import("./adapters/local-tutors/tauri/tauri-inside-tutors.ts"),
+    import("./adapters/local-tutors/tauri/tauri-tutors-guide.ts"),
   ]);
   return createLiveTutors({
     build: tutorsGenBuild(tauriProcess, courseRoot),
     tutors: tauriLocalTutors,
     // The Tutors inside Studio is the default wherever the installer carries it (ADR 0045); elsewhere, the lecturer's own copy.
     inside: (await carriesReader()) ? tauriInsideTutors : undefined,
+    // The Studio guide, listed on Tutors' home page beside the lecturer's courses (ADR 0078).
+    guide: tauriTutorsGuide,
     folder: { get: () => settings.get("tutorsFolder"), set: (folder) => settings.set("tutorsFolder", folder) },
     // Only Advanced mode runs Tutors from the lecturer's own copy (STU-0309, STU-0310).
     ownAllowed: () => settings.get("advanced"),

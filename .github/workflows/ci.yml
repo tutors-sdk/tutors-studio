@@ -168,6 +168,8 @@ jobs:
         if: steps.reader.outputs.cache-hit != 'true'
         shell: bash
         run: pnpm bundle reader "$RUNNER_TEMP/tutors-mono-repo"
+      - name: Build the Studio guide for the Tutors inside Studio (ADR 0078)
+        run: pnpm bundle guide
       - name: Build the app with the tools and reader beside it (no installer)
         run: pnpm tauri build --debug --no-bundle --config src-tauri/tauri.tools.conf.json --config src-tauri/tauri.reader.conf.json
       - name: tauri-driver and an Edge WebDriver for this computer's WebView2
