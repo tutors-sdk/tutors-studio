@@ -96,7 +96,7 @@ Feature: The Studio guide in Tutors
       And a copy of Studio without the guide built
       And Tutors opens in the browser
       When the lecturer opens the Studio guide
-      Then Studio shall say "This copy of Studio carries no guide for Tutors. Install Studio again to get it back."
+      Then Studio shall say "This copy of Studio carries no guide for Tutors. Install Studio again to get it back, or, in Studio run from source, build it with pnpm bundle guide."
       And the browser shall open nothing
 
   @stu-0443 @ears-ubiquitous

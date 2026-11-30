@@ -110,6 +110,24 @@ Feature: The Tutors inside Studio
       Given a Studio checkout whose reader was built at the pinned commit
       Then the dev command shall say nothing about the reader
 
+  @stu-0459 @ears-event
+  Rule: When a developer runs `pnpm tauri dev` or `pnpm tauri build` and the Studio guide's build is missing or older than guide/, the command shall build it first, and say so if it can't.
+
+    Scenario: No guide built yet
+      Given a Studio checkout with no guide built
+      Then the dev command shall build the guide
+
+    Scenario: A guide older than guide/
+      Given a Studio checkout whose guide was built before a page of guide/ changed
+      Then the dev command shall build the guide
+
+    Scenario: A guide built from guide/ as it is
+      Given a Studio checkout whose guide was built after guide/ last changed
+      Then the dev command shall leave the guide as it is
+
+    Scenario: The guide can't be built
+      Then the dev command shall say "Open the Studio guide will say it is missing"
+
 
   @stu-0321 @ears-event
   Rule: When a Tutors release names itself in a tutors-release.json, the manifest bot shall move tutors-bundle.json to that release's versions, its commit, and its reader file with that file's SHA-256.

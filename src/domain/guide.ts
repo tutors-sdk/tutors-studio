@@ -37,7 +37,8 @@ export const GUIDE_KEY = "studioGuide";
 export const STUDIO_HOME = "/studio-home";
 
 /** Said when this copy of Studio carries no guide built for Tutors (STU-0442). */
-export const NO_GUIDE_IN_TUTORS = "This copy of Studio carries no guide for Tutors. Install Studio again to get it back.";
+export const NO_GUIDE_IN_TUTORS =
+  "This copy of Studio carries no guide for Tutors. Install Studio again to get it back, or, in Studio run from source, build it with pnpm bundle guide.";
 
 /** The line under the guide's title on Tutors' home page. */
 export const GUIDE_CREDITS = "Built into Studio: how to make, check and publish a Tutors course";

@@ -20,7 +20,7 @@
 //                               the course the Tutors inside Studio lists on its home page (ADR 0078; needs Deno)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { build } from "esbuild";
@@ -323,6 +323,17 @@ export function readerState(root = "."): "missing" | "stale" | "ready" {
   } catch {
     return "stale";
   }
+}
+
+/** Whether the guide's build is there and no older than every file of guide/, so `pnpm tauri` knows to build it (STU-0459). */
+export function guideState(root = "."): "missing" | "stale" | "ready" {
+  const built = join(root, GUIDE_BUILD, "tutors.json");
+  if (!existsSync(built)) return "missing";
+  const newest = (dir: string): number =>
+    readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.name !== "json" && entry.name !== "html")
+      .reduce((latest, entry) => Math.max(latest, entry.isDirectory() ? newest(join(dir, entry.name)) : statSync(join(dir, entry.name)).mtimeMs), 0);
+  return newest(join(root, "guide")) > statSync(built).mtimeMs ? "stale" : "ready";
 }
 
 /** Where `pnpm bundle reader` with no checkout keeps tutors-mono-repo at the pinned commit (ignored by git). */
