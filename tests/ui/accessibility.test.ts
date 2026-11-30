@@ -68,7 +68,7 @@ describe("Studio's screens pass axe", () => {
       advanced: true,
       placeOf: (path: string) => path,
       handOff: null,
-      onPlanFixAll: vi.fn(async () => null),
+      plans: { planFixAll: vi.fn(async () => null), planLabNames: vi.fn(async () => ({ ok: false as const, message: "" })) },
       onApply: vi.fn(),
       onSelect: vi.fn(),
       onPublish: vi.fn(),

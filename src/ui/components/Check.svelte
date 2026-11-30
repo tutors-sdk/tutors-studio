@@ -5,7 +5,7 @@
   import { lecturerFindings, type Finding } from "../../domain/finding.ts";
   import type { FileOp, Plan } from "../../domain/plan.ts";
   import type { WaitingPlan } from "../../application/ports/agent-plans.ts";
-  import type { ArrangePlan } from "../../application/ports/authoring.ts";
+  import type { AuthoringPort } from "../../application/ports/authoring.ts";
   import { publishingWords } from "../../domain/publishing-words.ts";
   import { checkNext } from "../../domain/publish.ts";
   import { labNameWords } from "../../domain/compose.ts";
@@ -19,9 +19,8 @@
     placeOf: (path: string) => string;
     /** Null in the browser preview, where Studio can't run git. */
     handOff: HandOffPort | null;
-    onPlanFixAll: () => Promise<Plan | null>;
-    /** The plan that renames labs in lab-… folders to Tutors' book-… (STU-0457); not ok when there are none. */
-    onPlanLabNames?: () => Promise<ArrangePlan>;
+    /** Every safe fix as one plan; and the plan that renames labs in lab-… folders to Tutors' book-… (STU-0457). */
+    plans: Pick<AuthoringPort, "planFixAll" | "planLabNames">;
     /** Applies a plan the lecturer accepted, then checks the course again. */
     onApply: (plan: Plan) => Promise<boolean>;
     onSelect: (path: string) => void;
@@ -40,22 +39,7 @@
     /** Advanced mode: offer the switches above. Without it, plans an assistant left waiting still show (STU-0306). */
     assistants?: boolean;
   }
-  let {
-    findings,
-    advanced,
-    placeOf,
-    handOff,
-    onPlanFixAll,
-    onPlanLabNames,
-    onApply,
-    onSelect,
-    onPublish,
-    onClose,
-    readPermission,
-    agent,
-    canPublish = false,
-    assistants = true,
-  }: Props = $props();
+  let { findings, advanced, placeOf, handOff, plans, onApply, onSelect, onPublish, onClose, readPermission, agent, canPublish = false, assistants = true }: Props = $props();
 
   // With Advanced off, a missing standard file isn't the lecturer's problem: it is added when they send (ADR 0027).
   const shown = $derived(advanced ? findings : lecturerFindings(findings));
@@ -73,7 +57,7 @@
   // Read git's view again whenever the course map is checked again (after a plan is applied, say).
   $effect(() => {
     void findings;
-    onPlanLabNames?.().then((found) => (labNames = found.ok ? found.plan : null));
+    plans.planLabNames().then((found) => (labNames = found.ok ? found.plan : null));
     if (handOff) {
       handOff.status().then((found) => (status = found));
       handOff.planSetup().then((found) => (setupNeeded = found !== null));
@@ -86,7 +70,7 @@
   const next = $derived(checkNext({ planOpen: pending !== null || (agent?.waiting.length ?? 0) > 0, safe, readyToPush: ready, errors, canPublish }));
 
   async function fixAll() {
-    pending = await onPlanFixAll();
+    pending = await plans.planFixAll();
   }
   async function ignoreBuild() {
     if (handOff) pending = await handOff.planIgnoreBuild();

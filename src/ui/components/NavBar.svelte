@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { TaskState } from "../../domain/work-queue.ts";
+  import { queueCount } from "../../domain/work-queue.ts";
   /** Back and Home on every screen (STU-0325); Alt+Left goes back, Alt+Home goes home, as in a browser. */
   interface Props {
     canBack: boolean;
@@ -6,8 +8,18 @@
     onHome: () => void;
     /** Opens the library over whatever is open, so its courses can be added to the open course (ADR 0070); absent where there is none. */
     onLibrary?: () => void;
+    /** The helper's work queue (STU-0433, STU-0434): its tasks, how many finished unseen, and its side panel; absent while AI assistance is off. */
+    queue?: { tasks: readonly { state: TaskState }[]; fresh: number; shown: boolean; show: (open: boolean) => void };
   }
-  let { canBack, onBack, onHome, onLibrary }: Props = $props();
+  let { canBack, onBack, onHome, onLibrary, queue }: Props = $props();
+  const count = $derived(
+    queue
+      ? queueCount(
+          queue.tasks.map((task) => task.state),
+          queue.shown ? 0 : queue.fresh,
+        )
+      : "",
+  );
 
   function keys(event: KeyboardEvent) {
     if (!event.altKey || !canBack) return;
@@ -28,6 +40,11 @@
     >
     Home
   </button>
+  {#if queue}
+    <button class="queue" aria-expanded={queue.shown} aria-controls={queue.shown ? "work-queue" : undefined} onclick={() => queue.show(!queue.shown)}>
+      Work queue{#if count}<span class="count">{count}</span>{/if}
+    </button>
+  {/if}
   {#if onLibrary}<button class="library" onclick={onLibrary}>Your library</button>{/if}
 </nav>
 
@@ -57,8 +74,21 @@
   button:hover:not(:disabled) {
     background: var(--ui-raised);
   }
-  .library {
+  .library,
+  .queue {
     margin-left: auto;
+  }
+  .queue + .library {
+    margin-left: 0;
+  }
+  .queue[aria-expanded="true"] {
+    background: var(--ui-selected);
+  }
+  .count {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--ui-raised);
+    color: var(--ui-muted);
   }
   button:disabled {
     cursor: default;

@@ -203,4 +203,60 @@ describe("the library screen with a course open (ADR 0070)", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(new TextDecoder().decode(await course.read("topic-01/note-01/note.md"))).toBe("# Reading\n");
   });
+
+  it("adds picks to any course the lecturer chooses, keeping what was picked (STU-0449)", async () => {
+    const course = new MemoryFileSystem({ "course.md": "# Mobile\n", "topic-01/topic.md": "# Week 1\n" });
+    const map = buildCourseMap(await courseRules.buildTree(course), []);
+    const into = { name: "Mobile", map, plan: (picks: BorrowPick[]) => planBorrow({ library: port, newId: () => "b", today: () => "2026-11-28" }, course, picks), accept: vi.fn() };
+    const choose = vi.fn();
+    const list = [
+      { path: "/courses/mobile", name: "Mobile" },
+      { path: "/courses/games", name: "Games" },
+    ];
+    const shown = render(Library, { library: screenOf(["/teaching"]), onOpen: vi.fn(), onClose: vi.fn(), courses: { list, open: null, choose } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Web Development" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Pick Reading from Web Development" }));
+    const target = screen.getByLabelText("Add picks to") as HTMLSelectElement;
+    expect([...target.options].map((option) => option.text)).toEqual(["A new course", "Mobile", "Games"]);
+    await fireEvent.change(target, { target: { value: "/courses/mobile" } });
+    expect(choose).toHaveBeenCalledWith("/courses/mobile");
+    // The app opens the course chosen, and the library adds to it.
+    await shown.rerender({ into, courses: { list, open: list[0], choose } });
+    expect(await screen.findByRole("heading", { name: "Add to Mobile" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Note: Reading");
+    expect((screen.getByLabelText("Add picks to") as HTMLSelectElement).value).toBe("/courses/mobile");
+  });
+
+  it("lets the lecturer pick the sound parts of a course that needs fixing (STU-0450, STU-0451)", async () => {
+    const files = new MemoryFileSystem({ "old/course.md": "# Old Module\n", "old/topic-01/note-01/note.md": "# Loose reading\n" });
+    const shelf = createLibrary({ library: memoryLibrary({ "/old": files }), rules: courseRules, settings: new MemorySettings({ libraryFolders: ["/old"] }) });
+    render(Library, { library: { ...screenOf(["/old"]), shelf }, onOpen: vi.fn(), onClose: vi.fn() });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Old Module" }));
+    const items = screen.getByRole("list", { name: "Weeks and items in Old Module" });
+    expect(items.textContent).toContain("1 problem to fix");
+    expect(screen.queryByRole("button", { name: "Pick topic-01 from Old Module" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Pick Loose reading from Old Module" }));
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Loose reading");
+  });
+
+  it("leads from a link to another course to that course's items (STU-0453, STU-0454)", async () => {
+    const portfolio = {
+      "portfolio/course.md": "# Teaching Portfolio\n",
+      "portfolio/topic-01/topic.md": "# Modules\n",
+      "portfolio/topic-01/web-01/web.md": "# Classic Design Patterns\n",
+      "portfolio/topic-01/web-01/weburl": "https://tutors.dev/course/edeleastar-patterns\n",
+      "patterns/course.md": "# Design Patterns\n",
+      "patterns/topic-01/topic.md": "# Strategy\n",
+      "patterns/topic-01/note-01/note.md": "# Strategy notes\n",
+    };
+    const linked = memoryLibrary({ "/portfolio": new MemoryFileSystem(portfolio) });
+    const shelf = createLibrary({ library: linked, rules: courseRules, settings: new MemorySettings({ libraryFolders: ["/portfolio"] }) });
+    render(Library, { library: { ...screenOf(["/portfolio"]), shelf }, onOpen: vi.fn(), onClose: vi.fn() });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick from Teaching Portfolio" }));
+    expect(screen.queryByRole("button", { name: "Pick Classic Design Patterns from Teaching Portfolio" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pick Modules from Teaching Portfolio" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Pick from Design Patterns, which Classic Design Patterns links to" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Pick Strategy notes from Design Patterns" }));
+    expect(screen.getByRole("list", { name: "What you picked" }).textContent).toContain("Strategy notes");
+  });
 });

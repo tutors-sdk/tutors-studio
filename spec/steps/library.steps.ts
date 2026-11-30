@@ -67,6 +67,7 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
     await course(a, atA);
     await course(b, atB);
   };
+  const listsBoth = (_: unknown, a: string, b: string) => expect(lines).toEqual(expect.arrayContaining([a, b]));
   const broken = async (_: unknown, name: string, at: string, missing: string) => {
     await course(name, at);
     rmSync(join(library, at, missing));
@@ -94,14 +95,34 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
     });
   });
 
-  Rule("While a course in a library folder has an error finding, the Studio shall show it as needing fixes and lend none of its items to another course.", ({ RuleScenario }) => {
-    RuleScenario("A course with no descriptor for its topic", ({ Given, When, Then, And }) => {
-      Given("a library folder holding a new course {string} at {string} whose {string} is missing", broken);
-      When("the lecturer searches the library for items", () => search("--items"));
-      Then("the command shall print a line starting {string}", startsWith);
-      And("the command shall list no items", () => expect(lines.filter((line) => line.startsWith("  "))).toEqual([]));
-    });
-  });
+  Rule(
+    "While a course in a library folder has an error finding, the Studio shall show it as needing fixes and still lend, in the library and a week's library search, each of its weeks, units and items that has no error finding in it.",
+    ({ RuleScenario }) => {
+      RuleScenario("A course with no descriptor for its first week", ({ Given, When, Then, And }) => {
+        Given("a library folder holding a new course {string} at {string} whose {string} is missing", broken);
+        When("the lecturer searches the library for items", () => search("--items"));
+        Then("the command shall print {string}", printed);
+        And("the command shall list {string} and {string}", listsBoth);
+      });
+      RuleScenario("A week's library search finds the sound parts", ({ Given, When, Then, And }) => {
+        Given("a library folder holding a new course {string} at {string} whose {string} is missing", broken);
+        When("the lecturer searches the library for {string}", (_, words: string) => search("--find", words));
+        Then("the command shall print {string}", printed);
+        And("the command shall print {string}", printed);
+      });
+    },
+  );
+
+  Rule(
+    "While a week, unit or item of a library course has an error finding in it, the Studio shall show how many problems are in it and not offer it to pick.",
+    ({ RuleScenario }) => {
+      RuleScenario("The week with the problem, and the unit that holds it", ({ Given, When, Then, And }) => {
+        Given("a library folder holding a new course {string} at {string} whose {string} is missing", broken);
+        When("the lecturer searches the library for items", () => search("--items"));
+        Then("the command shall list {string} and {string}", listsBoth);
+      });
+    },
+  );
 
   Rule("The Studio shall change nothing in a library folder.", ({ RuleScenario }) => {
     RuleScenario("Searching leaves every file as it was", ({ Given, When, Then }) => {

@@ -10,6 +10,21 @@ import type { WeekEngagement } from "../../application/ports/engagement.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
 import type { LabChange, LabStep } from "../../domain/lab-steps.ts";
+import type { Library } from "../../domain/library.ts";
+import type { BorrowPick } from "../../domain/borrow.ts";
+import type { BorrowPlan } from "../../application/use-cases/borrow.ts";
+
+/** The library, searched by name from inside a week (STU-0445 to STU-0448); what is found is copied in through a plan. */
+export type WeekLibrary = {
+  /** The library folders; none means there is nothing to search yet. */
+  folders: () => Promise<string[]>;
+  /** What Studio found when it last looked through them; null when it never has. */
+  remembered: () => Promise<Library | null>;
+  /** Looks through every library folder now, saying how far it has got. */
+  look: (progress: (line: string) => void) => Promise<Library>;
+  /** The plan that copies picks into this course (ADR 0070). */
+  plan: (picks: BorrowPick[]) => Promise<BorrowPlan>;
+};
 
 /** Reordering, moving, renaming, hiding and removing (STU-0095 to STU-0103): each asks for a plan, shown before anything changes. */
 export type NodeArrange = {
@@ -58,6 +73,8 @@ export type NodeArrange = {
 
 export interface NodeDetailProps {
   node: MapNode;
+  /** On a week: the library, searched by name, whose finds are added to the week (STU-0445); absent where there is no library. */
+  library?: WeekLibrary;
   pending: Plan | null;
   onFix: (finding: Finding) => void;
   onAccept: () => void;

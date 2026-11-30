@@ -2,6 +2,9 @@
   import Updates from "./Updates.svelte";
   import type { StudioUpdates } from "../../application/use-cases/updates.ts";
   import AccountsSection from "./Accounts.svelte";
+  import LabNamesSection from "./LabNamesSection.svelte";
+  import type { ArrangePlan } from "../../application/ports/authoring.ts";
+  import type { Plan } from "../../domain/plan.ts";
   import UsageCounts from "./UsageCounts.svelte";
   import type { UsagePort } from "../../application/ports/usage.ts";
   import type { CommandLinePort } from "../../application/ports/command-line.ts";
@@ -37,6 +40,8 @@
     commandLine?: CommandLinePort;
     /** Tutors on this computer, chosen, started and stopped in Advanced mode (STU-0314, STU-0315); absent in the browser preview. */
     tutors?: { port: LiveTutorsPort; choose: (title: string) => Promise<string | null> };
+    /** The open course's labs in lab-… folders, renamed to Tutors' book-… once accepted (STU-0458); absent with no course open. */
+    labNames?: { name: string; plan: () => Promise<ArrangePlan>; accept: (plan: Plan) => Promise<boolean> };
   }
   let {
     preferences,
@@ -54,6 +59,7 @@
     usage,
     commandLine,
     tutors,
+    labNames,
   }: Props = $props();
 
   /** Turned on just now, on this screen: Studio says who it is for (STU-0307). */
@@ -300,6 +306,8 @@
       <p class="help">{HOME_WORDS.about}</p>
     </fieldset>
   {/if}
+
+  {#if labNames}<LabNamesSection {...labNames} />{/if}
 
   {#if accounts}<AccountsSection {accounts} {advanced} />{/if}
 

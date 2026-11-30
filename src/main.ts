@@ -18,6 +18,7 @@ import { checkAnswers, SAMPLE_COURSE, type CourseAnswers } from "./domain/new-co
 import { courseNameOf } from "./domain/recent-courses.ts";
 import { anthropicAssistant } from "./adapters/assistant/anthropic/anthropic-assistant.ts";
 import { chosenAssistant } from "./application/use-cases/assistant.ts";
+import { oneAtATime, windowLane } from "./application/assistant-lane.ts";
 import { noAssistant } from "./adapters/assistant/none/none-assistant.ts";
 import { ollamaAssistant, ollamaModels } from "./adapters/assistant/ollama/ollama-assistant.ts";
 import { createCompanion, type CompanionPort } from "./application/companion/companion.ts";
@@ -87,8 +88,13 @@ const preferences = createPreferences({ settings, secrets, localModels: ollamaMo
 const initialAppearance = await preferences.appearance();
 for (const [name, value] of Object.entries(appearanceAttributes(initialAppearance))) document.documentElement.setAttribute(name, value);
 /** Authoring over a course; `course` names it for the assistant's read permission (ADR 0006). */
+// One request to the assistant at a time across the whole window, whichever button or queue asks (STU-0437).
+const assistantLane = windowLane;
 const assistantFor = (course: string) =>
-  chosenAssistant({ preferences, course, providers: { anthropic: anthropicAssistant, ollama: (options) => ollamaAssistant({ ...options, fetch: localFetch }) } });
+  oneAtATime(
+    chosenAssistant({ preferences, course, providers: { anthropic: anthropicAssistant, ollama: (options) => ollamaAssistant({ ...options, fetch: localFetch }) } }),
+    assistantLane,
+  );
 const companionFor = (course: string): CompanionPort => createCompanion({ assistant: assistantFor(course) });
 const authoringOver = (fs: FileSystemPort, course: string): AuthoringPort =>
   createAuthoring({

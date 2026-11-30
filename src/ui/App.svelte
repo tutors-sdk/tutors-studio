@@ -9,6 +9,7 @@
   import { GUIDE_NOTICE } from "../domain/guide.ts";
   import StartScreen from "./components/StartScreen.svelte";
   import Library from "./components/Library.svelte";
+  import { libraryTargets, weekLibraryOf } from "./week-library.ts";
   import NewCourse from "./components/NewCourse.svelte";
   import CourseSidebar from "./components/CourseSidebar.svelte";
   import Companion from "./components/Companion.svelte";
@@ -82,9 +83,7 @@
   let loading = $state<MaterialFolder | null>(null);
 
   let course = $state<OpenedCourse | null>(null);
-  $effect(() => {
-    if (course) prefs.readOptIn(course.key);
-  });
+  $effect(() => void (course && prefs.readOptIn(course.key)));
   /**
    * What the open course's page shows instead of the selected week or item, one at a time: the changes made
    * since it opened (STU-0092), Check and publish, publishing, a page being written or edited, or a quiz.
@@ -116,9 +115,7 @@
     selectNode(week);
     incoming = { folder: week, files };
   }
-  const bringOwn = async (week: string, entry: OwnEntry) => {
-    if (myFiles) bring(week, await myFiles.dropped(entry));
-  };
+  const bringOwn = async (week: string, entry: OwnEntry) => void (myFiles && bring(week, await myFiles.dropped(entry)));
   const figures = new CourseFigures();
   $effect(() => figures.read(view, course, () => view));
   /** The course's link in Tutors on this computer while it is live, and how its last rebuild went (ADR 0042). */
@@ -287,11 +284,12 @@
 
   const openHistory = () => (pane = { kind: "history" });
   const openLibrary = () => (voice.leftStart(), (settingsOpen = false), (libraryOpen = true));
-  /** The open course, which library picks go into (ADR 0070). */
-  const into = $derived(
-    course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session!.apply(plan) } : undefined,
-  );
+  const closeLibrary = () => (libraryOpen = false);
+  /** The open course, which library picks go into (ADR 0070), and every course they can go to (STU-0449). */
+  const pickTo = $derived(libraryTargets({ course, session, view, courses: recentList.courses, choose: (path) => (path ? open(path) : closeCourse()) }));
   /** What is open over the start screen, topmost first, for Back and Home (STU-0325). */
+  /** The work queue's button and side panel, there only while the helper is (STU-0433). */
+  const queue = $derived(prefs.helperShown ? helper.queue : undefined);
   const layers = (): Layer[] => [
     { open: settingsOpen, close: () => (settingsOpen = false) },
     { open: loading !== null, close: () => (loading = null) },
@@ -307,7 +305,7 @@
 
 {#if updates}<UpdateReady {updates} />{/if}
 <div class="shell" class:with-status={features.rulesVersion}>
-  <NavBar canBack={canGoBack(layers())} onBack={() => goBack(layers())} onHome={() => goHome(layers())} onLibrary={library && !libraryOpen ? openLibrary : undefined} />
+  <NavBar canBack={canGoBack(layers())} onBack={() => goBack(layers())} onHome={() => goHome(layers())} {queue} onLibrary={library && !libraryOpen ? openLibrary : undefined} />
   {#if settingsOpen}
     <main class="detail wide">
       <Settings
@@ -325,13 +323,14 @@
         {usage}
         {commandLine}
         tutors={tutors && folders ? { port: tutors, choose: folders.choose } : undefined}
+        labNames={course && session ? { name: view?.map.title ?? course.name, plan: () => course!.authoring.planLabNames(), accept: session.apply.bind(session) } : undefined}
         onClose={() => (settingsOpen = false)}
       />
     </main>
   {:else if loading}
     <LoadCourse folderName={loading.folderName} preview={loading.preview} onCreate={createLoaded} onCancel={() => (loading = null)} />
   {:else if libraryOpen && library}
-    <Library {library} {into} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={() => (libraryOpen = false)} />
+    <Library {library} {...pickTo} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={closeLibrary} />
   {:else if starting}
     <NewCourse check={newCourse.check} onCreate={create} onCancel={() => (starting = false)} guidedFirst={offersSample(recentList.courses.length)} />
   {:else if prefs.welcoming && course === null}
@@ -437,8 +436,7 @@
           assistants={features.assistants}
           readPermission={prefs.chosen === null ? undefined : { name: "Claude", allowed: prefs.allowed, set: (next) => course && prefs.setOptIn(course.key, next) }}
           agent={course.agent && prefs.ai ? agent.forCheck(session.apply.bind(session)) : undefined}
-          onPlanFixAll={() => course!.authoring.planFixAll()}
-          onPlanLabNames={() => course!.authoring.planLabNames()}
+          plans={course.authoring}
           onApply={(plan) => session!.apply(plan)}
           onSelect={selectNode}
           onPublish={() => (pane = { kind: "publishing" })}
@@ -498,6 +496,7 @@
           onSelect={selectNode}
           arrange={nodeArrange(view.map, session, course.authoring)}
           onRollOver={course.rollOver ? rollOver : undefined}
+          library={weekLibraryOf(library, course)}
         />
       {/if}
     </main>

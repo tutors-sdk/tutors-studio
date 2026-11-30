@@ -112,12 +112,21 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     });
   });
 
-  Rule("If a lecturer picks something from a course that needs fixing, then the Studio shall copy nothing and say the course needs fixing first.", ({ RuleScenario }) => {
-    RuleScenario("A course with a problem", ({ Given, When, Then, And }) => {
-      Given("the course at {string} has lost {string}", (_, at: string, path: string) => rmSync(join(library, at, path)));
-      When(composes, compose);
-      Then("the command shall print {string}", printed);
-      And("no course shall have been made", () => expect(readdirSync(parent)).toEqual([]));
-    });
-  });
+  Rule(
+    "If a lecturer picks a week, unit or item that has an error finding in it, then the Studio shall copy nothing and say how many problems it has to fix first.",
+    ({ RuleScenario }) => {
+      const loses = (_: unknown, at: string, path: string) => rmSync(join(library, at, path));
+      RuleScenario("The week with the problem", ({ Given, When, Then, And }) => {
+        Given("the course at {string} has lost {string}", loses);
+        When(composes, compose);
+        Then("the command shall print a line starting {string}", (_, start: string) => expect(lines.some((line) => line.startsWith(start))).toBe(true));
+        And("no course shall have been made", () => expect(readdirSync(parent)).toEqual([]));
+      });
+      RuleScenario("Sound parts of the same course", ({ Given, When, Then }) => {
+        Given("the course at {string} has lost {string}", loses);
+        When(composes, compose);
+        Then("the course {string} shall have been made", () => expect(readdirSync(parent)).toEqual(["mixed"]));
+      });
+    },
+  );
 });

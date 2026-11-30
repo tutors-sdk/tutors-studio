@@ -73,6 +73,39 @@ export interface LibraryItem {
   kind: string;
   /** The title its card shows, or its folder's name when it has none. */
   title: string;
+  /** How many error findings are in it, in a course that needs fixing; absent when there are none (STU-0451). */
+  problems?: number;
+  /** A link to another Tutors course, by the course's id (STU-0453): a card that opens that course, not material to copy. */
+  linksTo?: string;
+  /** How many links to other courses are in it; absent when there are none (STU-0453). */
+  links?: number;
+}
+
+/**
+ * The id of the Tutors course a web link opens, or null when it opens something else: "…/course/<id>", on any
+ * host or none, as Tutors reads a portfolio's links. Pure.
+ */
+export function courseLinkOf(weburl: string): string | null {
+  const address = weburl.trim().split(/\s/)[0] ?? "";
+  return /(?:^|\/)course\/([^/?#]+)\/?(?:[?#].*)?$/.exec(address)?.[1] ?? null;
+}
+
+/** The library course a course link opens, when the library has it: by its folder's name, or a name the id ends with. Pure. */
+export function linkedCourse(courses: readonly LibraryCourse[], id: string): LibraryCourse | null {
+  const name = (course: LibraryCourse) => course.entry?.name ?? lastPart(course.path === "" ? course.library : course.path);
+  return courses.find((course) => name(course) === id) ?? courses.find((course) => id.endsWith(`-${name(course)}`)) ?? null;
+}
+
+/** Whether an item can go into another course: it has no error finding in it (STU-0450, STU-0451). Pure. */
+export const lendable = (item: LibraryItem): boolean => !item.problems && item.linksTo === undefined && !item.links;
+
+/** Why an item can't be copied: a problem in it (STU-0452), or it is, or holds, a link to another course (STU-0455). Pure. */
+export function heldBack(item: LibraryItem, course: string): string {
+  if (item.problems)
+    return `${item.title} in ${course} has ${item.problems} problem${item.problems === 1 ? "" : "s"} to fix before it can be copied. Open ${course}, and Check shows what to fix.`;
+  // A link to another course would copy only the link (STU-0455).
+  if (item.linksTo !== undefined) return `${item.title} in ${course} is a link to the course ${item.linksTo}, not material to copy. Pick its lectures and labs from that course.`;
+  return `${item.title} in ${course} holds links to other courses, which would copy only the links. Pick the lectures and labs inside it instead.`;
 }
 
 /** A stored folder of a registry entry (ADR 0063): a top-level learning object of the course, or the course's own root files (path ""). */
@@ -107,7 +140,7 @@ export interface LibraryCourse {
   group: LibraryGroup;
   errors: number;
   warnings: number;
-  /** Every week, unit and item in it, outermost first. Empty for a course that needs fixing (STU-0263). */
+  /** Every week, unit and item in it, outermost first; in a course that needs fixing, each says how many problems are in it (STU-0450). */
   items: LibraryItem[];
   /** Set when it is an entry of a folder registry: its files are stored by digest, not as a course folder. */
   entry?: RegistryEntryOf;
@@ -131,7 +164,18 @@ export interface RememberedLibrary {
   /** When it last looked (ISO time). */
   looked: string;
   library: Library;
+  /** How Studio read the courses then; a library read before LIBRARY_READING is looked through again. */
+  reading?: number;
 }
+
+/**
+ * How Studio reads a library course now: 2 counts the problems in each item and marks links to other courses
+ * (STU-0450, STU-0453). A library remembered from an older reading would offer what can't be copied, so it is read again.
+ */
+export const LIBRARY_READING = 2;
+
+/** What was remembered, when it was read the way Studio reads a library now; null otherwise. Pure. */
+export const currentReading = (remembered: RememberedLibrary | null): RememberedLibrary | null => (remembered?.reading === LIBRARY_READING ? remembered : null);
 
 /** Whether something found belongs to a library folder: the folder itself, or a folder inside it. */
 const within = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
@@ -160,13 +204,28 @@ export const groupOf = (findings: readonly Finding[]): LibraryGroup => (findings
 /** The kinds that can be taken out of one course and put in another: everything but the course itself. */
 const movable = (kind: string | null): kind is string => kind !== null && kind !== "course";
 
-/** Every learning object in a course's tree, outermost first, as the library lists them. Pure. */
-export function itemsOf(tree: CourseFolder): LibraryItem[] {
+/**
+ * Every learning object in a course's tree, outermost first, as the library lists them; each with how many error
+ * findings are in its folder or below it, when there are any (STU-0450). Pure.
+ */
+export function itemsOf(tree: CourseFolder, findings: readonly Finding[] = [], courseLinks: Readonly<Record<string, string>> = {}): LibraryItem[] {
   const items: LibraryItem[] = [];
+  const errors = findings.filter((finding) => finding.severity === "error");
   const walk = (folder: CourseFolder) => {
     for (const child of folder.children) {
       if (!movable(child.kind)) continue;
-      items.push({ path: child.path, kind: child.kind, title: child.title?.trim() || child.name });
+      const problems = errors.filter((finding) => within(finding.path, child.path)).length;
+      const linksTo = courseLinks[child.path];
+      // A link to another course is that course's card, not material; what holds one isn't copied whole (STU-0453).
+      const links = Object.keys(courseLinks).filter((path) => path !== child.path && within(path, child.path)).length;
+      items.push({
+        path: child.path,
+        kind: child.kind,
+        title: child.title?.trim() || child.name,
+        ...(problems > 0 ? { problems } : {}),
+        ...(linksTo !== undefined ? { linksTo } : {}),
+        ...(links > 0 ? { links } : {}),
+      });
       walk(child);
     }
   };
@@ -183,7 +242,10 @@ export function libraryLine(course: LibraryCourse): string {
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
   if (course.entry)
     return `Shared: ${course.title} as ${course.entry.publisher}/${course.entry.name} version ${course.entry.version}, ${course.entry.licence} (${count(course.items.length, "item")})`;
-  if (course.group === "needs-fixing") return `Needs fixing: ${course.title} in ${where} (${count(course.errors, "problem")} to fix before its items can be used)`;
+  if (course.group === "needs-fixing") {
+    const usable = course.items.filter(lendable).length;
+    return `Needs fixing: ${course.title} in ${where} (${count(course.errors, "problem")} to fix; ${usable} of ${count(course.items.length, "item")} can be used now)`;
+  }
   const warnings = course.warnings === 0 ? "" : `, ${count(course.warnings, "warning")}`;
   return `Ready: ${course.title} in ${where} (${count(course.items.length, "item")}${warnings})`;
 }

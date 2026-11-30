@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import { MemoryFileSystem } from "../../src/adapters/fs/memory/memory-fs.ts";
@@ -347,6 +348,35 @@ describeFeature(feature, ({ Rule }) => {
         Given("a course with labs {string} and {string} beside {string}", labs);
         When("the lecturer asks Studio to rename its labs", ask);
         Then("Studio shall offer no plan, saying {string}", (_, words: string) => expect(renames).toEqual({ ok: false, message: words }));
+      });
+    },
+  );
+
+  Rule(
+    "While a course with labs in lab-… folders is open, the Studio shall offer the same rename in Settings, listing each folder it renames before the lecturer accepts it.",
+    ({ RuleScenario }) => {
+      let app = "";
+      let section = "";
+      const read = () => {
+        app = readFileSync("src/ui/App.svelte", "utf8");
+        section = readFileSync("src/ui/components/LabNamesSection.svelte", "utf8");
+      };
+      RuleScenario("Settings with such a course open", ({ Given, Then, And }) => {
+        Given("how Settings is shown with a course open", read);
+        Then("Settings shall be given the open course's lab rename plan and the way to accept it", () =>
+          expect(app).toMatch(
+            /labNames=\{course && session \? \{ name: [^}]*plan: \(\) => course!\.authoring\.planLabNames\(\), accept: session\.apply\.bind\(session\) \} : undefined\}/,
+          ),
+        );
+        And("the rename section shall list each folder it renames and its new name, then offer the rename", () => {
+          expect(section).toContain("{#each found.ops as op");
+          expect(section).toContain("`${op.from} becomes ${op.to}`");
+          expect(section).toContain("labNameWords.action(found.ops.length)");
+        });
+      });
+      RuleScenario("Settings with no course open", ({ Given, Then }) => {
+        Given("how Settings is shown with a course open", read);
+        Then("with no course open Settings shall be given no lab rename", () => expect(app).toMatch(/labNames=\{course && session \?[^\n]*: undefined\}/));
       });
     },
   );

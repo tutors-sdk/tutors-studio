@@ -1,3 +1,4 @@
+import { findInLibrary, foundCount, foundLine, foundWhere, libraryIndex } from "../../../domain/library-search.ts";
 import { createGuideCourse, type GuideCourseDeps } from "../../../application/use-cases/guide-course.ts";
 import { GUIDE_NOTICE } from "../../../domain/guide.ts";
 import { publishedOn } from "../../../domain/changes.ts";
@@ -20,7 +21,7 @@ import { createLoadedCourse, readLoadedFolder, type LoadCourseDeps } from "../..
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 import type { LiveTutorsPort } from "../../../application/ports/live-tutors.ts";
 import { searchLibrary, type LibraryDeps } from "../../../application/use-cases/library.ts";
-import { libraryLine, libraryProgressLine, lookedLine } from "../../../domain/library.ts";
+import { heldBack, lendable, libraryLine, type LibraryItem, libraryProgressLine, lookedLine } from "../../../domain/library.ts";
 import { createComposedCourse, type ComposeDeps } from "../../../application/use-cases/compose-course.ts";
 import { share, type ShareDeps } from "../../../application/use-cases/share.ts";
 import { weeksNeeded, type ComposePick } from "../../../domain/compose.ts";
@@ -356,9 +357,11 @@ export function parseNewArgs(args: readonly string[]): { parent: string; answers
  */
 export async function runLibrary(deps: LibraryDeps, args: readonly string[], print: (line: string) => void): Promise<number> {
   const showItems = args.includes("--items");
-  const folders = args.filter((arg) => arg !== "--items");
-  if (folders.length === 0) {
-    print("Usage: headless library <folder> [<folder> ...] [--items]");
+  const at = args.indexOf("--find");
+  const typed = at < 0 ? null : args[at + 1];
+  const folders = args.filter((arg, i) => arg !== "--items" && (at < 0 || (i !== at && i !== at + 1)));
+  if (folders.length === 0 || typed === undefined) {
+    print('Usage: headless library <folder> [<folder> ...] [--items] [--find "<words>"]');
     return 1;
   }
   // How far each folder's look got, said once it is done looking, and each course as it is checked (STU-0301).
@@ -379,9 +382,21 @@ export async function runLibrary(deps: LibraryDeps, args: readonly string[], pri
   });
   for (const folder of folders) sayLooked(folder);
   for (const unread of library.unread) print(`Couldn't search ${unread.library}: ${unread.message}`);
+  if (typed !== null) {
+    // Searching by name, as a week does (STU-0446): each match with the pick that borrows it.
+    const found = findInLibrary(libraryIndex(library), typed);
+    for (const entry of found) print(`${foundLine(entry)}, from ${foundWhere(entry)} (${entry.course.path}:${entry.item.path})`);
+    print(foundCount(found.length, typed));
+    return found.length === 0 ? 1 : 0;
+  }
   for (const course of library.courses) {
     print(libraryLine(course));
-    if (showItems) for (const item of course.items) print(`  ${labelFor(item.kind)}: ${item.title} (${item.path})`);
+    // Each with how many problems are in it, when it has any (STU-0451).
+    const problems = (n = 0) => (n === 0 ? "" : `, ${n} problem${n === 1 ? "" : "s"} to fix`);
+    // A link to another course is that course's card (STU-0453).
+    const linked = (item: LibraryItem) =>
+      item.linksTo !== undefined ? `, links to the course ${item.linksTo}` : item.links ? `, holds ${item.links} link${item.links === 1 ? "" : "s"} to other courses` : "";
+    if (showItems) for (const item of course.items) print(`  ${labelFor(item.kind)}: ${item.title} (${item.path})${problems(item.problems)}${linked(item)}`);
   }
   const ready = library.courses.filter((course) => course.group === "ready").length;
   const count = library.courses.length;
@@ -435,8 +450,12 @@ export async function runCompose(
     }
     const item = course.items.find((found) => found.path === match[2]);
     if (item === undefined) {
-      // A course that needs fixing lends nothing (STU-0263).
-      print(course.group === "needs-fixing" ? `${course.title} needs fixing before anything can be borrowed from it.` : `${course.title} has no item at "${match[2]}".`);
+      print(`${course.title} has no item at "${match[2]}".`);
+      return 1;
+    }
+    // What has a problem in it is held back until it is fixed (STU-0452).
+    if (!lendable(item)) {
+      print(heldBack(item, course.title));
       return 1;
     }
     chosen.push({ course, item, week: Number(match[3]) });
@@ -499,7 +518,7 @@ export async function runBorrow(
     }
     const item = course.items.find((found) => found.path === match[2]);
     if (item === undefined) {
-      print(course.group === "needs-fixing" ? `${course.title} needs fixing before anything can be borrowed from it.` : `${course.title} has no item at "${match[2]}".`);
+      print(`${course.title} has no item at "${match[2]}".`);
       return 1;
     }
     chosen.push({ course, item, into: match[3] === "end" ? AT_THE_END : match[3] });

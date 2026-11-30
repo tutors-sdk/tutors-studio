@@ -1,5 +1,15 @@
 <script lang="ts">
-  import { lastPart, libraryOrder, libraryProgressLine, type Library, type LibraryCourse, type LibraryItem, type LibraryProgress } from "../../domain/library.ts";
+  import {
+    lastPart,
+    lendable,
+    linkedCourse,
+    libraryOrder,
+    libraryProgressLine,
+    type Library,
+    type LibraryCourse,
+    type LibraryItem,
+    type LibraryProgress,
+  } from "../../domain/library.ts";
   import { pickable, type ComposePick } from "../../domain/compose.ts";
   import { labelFor } from "../../domain/course-map.ts";
   import type { LibraryInto, LibraryScreen, OpenedCourse } from "../app-props.ts";
@@ -10,7 +20,8 @@
   import Share from "./Share.svelte";
   import LibraryInTutors from "./LibraryInTutors.svelte";
   import Borrow from "./Borrow.svelte";
-  import { borrowable, borrowPlaces, firstPlace, type BorrowPick } from "../../domain/borrow.ts";
+  import { borrowable, borrowPlaces, firstPlace, repicked, type BorrowPick } from "../../domain/borrow.ts";
+  import { untrack } from "svelte";
 
   interface Props {
     library: LibraryScreen;
@@ -21,8 +32,24 @@
     onClose: () => void;
     /** The course open now, which picks are copied into (ADR 0070); absent from the start screen, where picks make a new course. */
     into?: LibraryInto;
+    /** The lecturer's courses, any of which picks can be added to (STU-0449): choosing one opens it, null closes the open one for a new course. */
+    courses?: { list: { path: string; name: string }[]; open: { path: string; name: string } | null; choose: (path: string | null) => void | Promise<void> };
   }
-  let { library: screen, choose, onOpen, onClose, into }: Props = $props();
+  let { library: screen, choose, onOpen, onClose, into, courses }: Props = $props();
+  /** Every course picks can go to: the lecturer's courses, with the open one even when it isn't among them. */
+  const targets = $derived(
+    courses === undefined ? [] : courses.open === null || courses.list.some((listed) => listed.path === courses.open!.path) ? courses.list : [courses.open, ...courses.list],
+  );
+  let switching = $state(false);
+  async function target(event: Event) {
+    const path = (event.currentTarget as HTMLSelectElement).value;
+    switching = true;
+    try {
+      await courses?.choose(path === "" ? null : path);
+    } finally {
+      switching = false;
+    }
+  }
   const shelf = $derived(screen.shelf);
 
   let folders = $state<string[]>([]);
@@ -32,6 +59,14 @@
   let picks = $state<ComposePick[]>([]);
   /** Picks for the open course, each with where it goes in it. */
   let borrowed = $state<BorrowPick[]>([]);
+  // Choosing another course keeps what was picked, each placed in the course now chosen (STU-0449).
+  $effect(() => {
+    const map = into?.map ?? null;
+    untrack(() => {
+      if (picks.length === 0 && borrowed.length === 0) return;
+      ({ picks, borrowed } = repicked({ picks, borrowed }, map));
+    });
+  });
   /** When Studio last looked through the library folders (ISO time), shown while it shows what it found then (STU-0328). */
   let looked = $state<string | null>(null);
   /** The ready course being shared from, by its folder. */
@@ -108,6 +143,8 @@
 
   const ready = $derived(library?.courses.filter((course) => course.group === "ready") ?? []);
   const fixing = $derived(library?.courses.filter((course) => course.group === "needs-fixing") ?? []);
+  /** Whether any course has something to pick: a ready course, or one that needs fixing with parts that don't (STU-0450). */
+  const lends = $derived(library?.courses.some((course) => course.items.some(lendable)) ?? false);
   const where = (course: LibraryCourse) =>
     course.entry
       ? `${course.entry.publisher}/${course.entry.name} in ${lastPart(course.entry.registry === "" ? course.library : course.entry.registry)}`
@@ -127,6 +164,11 @@
     const week = item.kind === "topic" ? Math.max(0, ...weeks) + 1 : 1;
     picks = [...picks, { course: { library: course.library, path: course.path, title: course.title }, item, week }];
   }
+  /** The library course a link opens, shown with its weeks, lectures and labs to pick from (STU-0454). */
+  function showLinked(course: LibraryCourse) {
+    shown = folderOf(course);
+    requestAnimationFrame(() => document.getElementById(`course-${folderOf(course)}`)?.scrollIntoView({ block: "start" }));
+  }
   /** After a share: the registry joins the library, so what was shared can be picked from. */
   async function shared(registry: string) {
     folders = await shelf.add(registry);
@@ -139,12 +181,41 @@
   }
 </script>
 
+{#snippet itemList(course: LibraryCourse)}
+  <ul class="items" aria-label={`Weeks and items in ${course.title}`}>
+    {#each course.items.filter(into ? borrowable : pickable) as item (item.path)}
+      <li class:week={item.kind === "topic"}>
+        <span>{labelFor(item.kind)}: {item.title}</span>
+        {#if item.problems}
+          <!-- What has a problem in it waits until it is fixed; the rest of its course can still be picked (STU-0451). -->
+          <span class="facts">{count(item.problems, "problem")} to fix</span>
+        {:else if item.linksTo !== undefined}
+          <!-- A card that opens another course: its labs and talks are picked from that course (STU-0454). -->
+          {@const linked = linkedCourse(library?.courses ?? [], item.linksTo)}
+          {#if linked}
+            <button class="quiet" aria-label={`Pick from ${linked.title}, which ${item.title} links to`} onclick={() => showLinked(linked)}>Pick from {linked.title}</button>
+          {:else}
+            <span class="facts">Links to the course {item.linksTo}, which isn't in your library</span>
+          {/if}
+        {:else if item.links}
+          <span class="facts">Links to other courses: pick inside it</span>
+        {:else if picked(course, item)}
+          <span class="facts">Picked</span>
+        {:else}
+          <button class="quiet" aria-label={`Pick ${item.title} from ${course.title}`} onclick={() => pick(course, item)}>Pick</button>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
 <main class="start library">
   <div class="panel">
     <h1>Your library</h1>
     <p>
       Add the folders where you keep Tutors courses. Studio looks through each folder and every folder inside it, lists each course it finds and checks it. A course that is ready
-      lends its weeks, lectures and labs to a new course; one that needs fixing says how many problems to fix first. Studio never changes a course here.
+      lends its weeks, lectures and labs to a new course; one that needs fixing says how many problems to fix, and still lends the parts that have none. Studio never changes a
+      course here.
     </p>
 
     {#if folders.length > 0}
@@ -196,7 +267,7 @@
         <h2 id="ready-title">Ready to use ({ready.length})</h2>
         <ul class="courses" aria-labelledby="ready-title">
           {#each ready as course (folderOf(course))}
-            <li>
+            <li id={`course-${folderOf(course)}`}>
               <span class="name">{course.title}</span>
               <span class="path">{where(course)}</span>
               <span class="facts"
@@ -226,49 +297,55 @@
               {#if sharing === folderOf(course)}
                 <Share {course} share={screen.share} drive={screen.drive} onShared={shared} onClose={() => (sharing = null)} />
               {/if}
-              {#if shown === folderOf(course)}
-                <ul class="items" aria-label={`Weeks and items in ${course.title}`}>
-                  {#each course.items.filter(into ? borrowable : pickable) as item (item.path)}
-                    <li class:week={item.kind === "topic"}>
-                      <span>{labelFor(item.kind)}: {item.title}</span>
-                      {#if picked(course, item)}
-                        <span class="facts">Picked</span>
-                      {:else}
-                        <button class="quiet" aria-label={`Pick ${item.title} from ${course.title}`} onclick={() => pick(course, item)}>Pick</button>
-                      {/if}
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
+              {#if shown === folderOf(course)}{@render itemList(course)}{/if}
             </li>
           {/each}
         </ul>
       {/if}
       {#if fixing.length > 0}
         <h2 id="fixing-title">Needs fixing ({fixing.length})</h2>
-        <p class="hint">Studio lends nothing from these until they check out. Open one, and Check shows what to fix.</p>
+        <p class="hint">Each has problems to fix, but you can still pick its weeks, lectures and labs that have none. Open one, and Check shows what to fix.</p>
         <ul class="courses" aria-labelledby="fixing-title">
           {#each fixing as course (folderOf(course))}
-            <li>
+            <li id={`course-${folderOf(course)}`}>
               <span class="name">{course.title}</span>
               <span class="path">{where(course)}</span>
-              <span class="facts">{count(course.errors, "problem")} to fix</span>
-              <span class="buttons"><button class="quiet" aria-label={`Open ${course.title} to fix it`} onclick={() => onOpen(folderOf(course))}>Open</button></span>
+              <span class="facts">{count(course.errors, "problem")} to fix; {course.items.filter(lendable).length} of {count(course.items.length, "item")} can be used now</span>
+              <span class="buttons">
+                {#if course.items.some(lendable)}<button
+                    class="quiet"
+                    aria-expanded={shown === folderOf(course)}
+                    aria-label={`Pick from ${course.title}`}
+                    onclick={() => (shown = shown === folderOf(course) ? null : folderOf(course))}>Pick from it</button
+                  >{/if}
+                <button class="quiet" aria-label={`Open ${course.title} to fix it`} onclick={() => onOpen(folderOf(course))}>Open</button>
+              </span>
+              {#if shown === folderOf(course)}{@render itemList(course)}{/if}
             </li>
           {/each}
         </ul>
       {/if}
     {/if}
+    {#if targets.length > 0 && lends}
+      <label class="target">
+        Add picks to
+        <select value={into && courses?.open ? courses.open.path : ""} disabled={switching} onchange={target}>
+          <option value="">A new course</option>
+          {#each targets as listed (listed.path)}<option value={listed.path}>{listed.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
     {#if into && borrowed.length > 0}
       <Borrow bind:picks={borrowed} {into} onRemove={(index) => (borrowed = borrowed.filter((_, at) => at !== index))} onDone={onClose} />
-    {:else if into && ready.length > 0}
+    {:else if into && lends}
       <p class="hint">To add to {into.name}, press Pick from it on a course and pick its units, weeks, lectures and labs.</p>
     {:else if picks.length > 0}
       <Compose bind:picks preview={screen.preview} onCreate={create} onRemove={(index) => (picks = picks.filter((_, at) => at !== index))} />
-    {:else if ready.length > 0}
+    {:else if lends}
       <p class="hint">
-        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. To add them to a course you have, open that course, then press Your
-        library.
+        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. {targets.length > 0
+          ? "To add them to a course you have, choose it in Add picks to."
+          : "To add them to a course you have, open that course, then press Your library."}
       </p>
     {/if}
     <button class="link" onclick={onClose}>Back</button>
@@ -303,6 +380,23 @@
   p {
     margin: 0 0 var(--space-4);
     color: var(--ui-muted);
+  }
+  .target {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-6);
+    font-size: var(--font-label);
+    color: var(--ui-ink);
+  }
+  .target select {
+    font: inherit;
+    font-size: var(--font-control);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--radius-control);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
   }
   .status {
     margin-top: var(--space-4);

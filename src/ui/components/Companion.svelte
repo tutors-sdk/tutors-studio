@@ -2,8 +2,10 @@
   import { tick } from "svelte";
   import type { CompanionDestination, Moment, Pose } from "../../application/companion/moments.ts";
   import type { QueuedTask } from "../../application/companion/work-queue.ts";
-  import { placeLine, queueCount, stateLine } from "../../domain/work-queue.ts";
+  import { queueCount } from "../../domain/work-queue.ts";
   import PaperNote from "./PaperNote.svelte";
+  import QueueTask from "./QueueTask.svelte";
+  import QueuePanel from "./QueuePanel.svelte";
 
   interface Props {
     moment: Moment | null;
@@ -23,6 +25,14 @@
       clear: () => void;
       here: (task: QueuedTask) => boolean;
       goTo: (task: QueuedTask) => void;
+      /** Tasks finished since the lecturer last looked, and marking them all seen. */
+      fresh: number;
+      seeAll: () => void;
+      /** Whether the side panel is open (STU-0433), and opening or closing it. */
+      shown: boolean;
+      show: (open: boolean) => void;
+      /** Requests from Studio's other AI buttons waiting in the assistant's one lane, or being answered (STU-0437). */
+      others: number;
     };
     /** Whether a destination exists on this screen: with no course open, only Settings does. */
     canGo: (place: CompanionDestination) => boolean;
@@ -41,8 +51,6 @@
 
   let open = $state(false);
   let question = $state("");
-  /** Tasks finished since the panel was last open, so the closed helper can say so (STU-0399). */
-  let seen = $state(new Set<number>());
   let input = $state<HTMLInputElement>();
   let opener = $state<HTMLButtonElement>();
   let log = $state<HTMLElement>();
@@ -50,7 +58,7 @@
   const finished = (task: QueuedTask) => task.state === "done" || task.state === "failed";
   const tasks = $derived(queue.tasks);
   const working = $derived(tasks.some((task) => task.state === "working"));
-  const fresh = $derived(open ? 0 : tasks.filter((task) => finished(task) && !seen.has(task.id)).length);
+  const fresh = $derived(open ? 0 : queue.fresh);
   const count = $derived(
     queueCount(
       tasks.map((task) => task.state),
@@ -60,7 +68,7 @@
   const pose = $derived<Pose>(working ? "thinking" : open ? "idle" : (moment?.pose ?? "idle"));
   const speaking = $derived(!open && moment !== null);
   $effect(() => {
-    if (open) seen = new Set(tasks.filter(finished).map((task) => task.id));
+    if (open && tasks.length > 0) queue.seeAll();
   });
   /** How many waiting tasks are ahead of this one. */
   const ahead = (task: QueuedTask) => tasks.filter((other) => other.id < task.id && (other.state === "waiting" || other.state === "working")).length;
@@ -96,7 +104,6 @@
     open = false;
     queue.goTo(task);
   }
-  const copy = (words: string) => void navigator.clipboard?.writeText(words).catch(() => undefined);
   function keydown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     if (open) close();
@@ -105,6 +112,22 @@
 </script>
 
 <svelte:window onkeydown={keydown} />
+
+<!-- The queue's own side panel, beside the course (STU-0433); with the helper, it isn't there while AI assistance is off. -->
+{#if queue.shown}
+  <QueuePanel
+    tasks={queue.tasks}
+    others={queue.others}
+    here={queue.here}
+    {canGo}
+    onGo={go}
+    onGoTo={goTo}
+    onCancel={queue.cancel}
+    onClear={queue.clear}
+    onSeen={queue.seeAll}
+    onClose={() => queue.show(false)}
+  />
+{/if}
 
 {#if hidden}
   <button class="bring-back" onclick={() => onHide(false)}>
@@ -119,7 +142,12 @@
           <h2 id="helper-title">{writes && page ? `What should I write in ${page.title}?` : "What can I help with?"}</h2>
           <button class="plain" onclick={close}>Close</button>
         </div>
-        {#if count}<p class="count" role="status">Your queue: {count}</p>{/if}
+        {#if count || (tasks.length > 0 && !queue.shown)}
+          <p class="count" role="status">
+            {count ? `Your queue: ${count}` : ""}
+            {#if !queue.shown}<button class="link" onclick={() => queue.show(true)}>Show the work queue</button>{/if}
+          </p>
+        {/if}
         <div class="log" bind:this={log} aria-live="polite">
           {#if tasks.length === 0}
             {#if page && page.needs !== null}<p class="problem">{page.needs}</p>{/if}
@@ -136,35 +164,7 @@
             </div>
           {/if}
           {#each tasks as task (task.id)}
-            <article class="task" aria-label={task.request}>
-              <p class="asked">{task.request}</p>
-              <p class="place">{task.kind === "write" ? "Writing in" : "Asked from"} {placeLine(task.place)}</p>
-              <div class="answer">
-                {#if task.state === "done" && task.answer}
-                  {#if task.answer.text}<p>{task.answer.text}</p>{/if}
-                  {#if task.answer.problem}<p class="problem">{task.answer.problem}</p>{/if}
-                  {#if task.answer.action && queue.here(task) && canGo(task.answer.action.goes)}
-                    <button class="quiet" onclick={() => go(task.answer!.action!.goes)}>{task.answer.action.label}</button>
-                  {/if}
-                {:else if task.state === "done"}
-                  <p>{task.said}</p>
-                {:else if task.state === "failed"}
-                  <p class="problem">{task.said}</p>
-                  {#if task.markdown !== null}
-                    <pre class="kept">{task.markdown}</pre>
-                    <button class="quiet" onclick={() => copy(task.markdown!)}>Copy the writing</button>
-                  {/if}
-                {:else}
-                  <p class="waiting" role={task.state === "working" ? "status" : undefined}>{stateLine(task.state, ahead(task))}</p>
-                {/if}
-                {#if task.state === "waiting"}
-                  <button class="plain" onclick={() => queue.cancel(task.id)}>Take it out of the queue</button>
-                {/if}
-                {#if task.state !== "cancelled" && !queue.here(task) && task.place.courseKey !== null}
-                  <button class="quiet" onclick={() => goTo(task)}>{task.state === "ready" ? "Go there and put it in" : "Go there"}</button>
-                {/if}
-              </div>
-            </article>
+            <QueueTask {task} ahead={ahead(task)} here={queue.here(task)} {canGo} onGo={go} onGoTo={goTo} onCancel={queue.cancel} />
           {/each}
         </div>
         <form
@@ -209,8 +209,8 @@
           <button class="plain" onclick={() => onHide(true)}>Hide helper</button>
         </div>
       </div>
-    {:else if count}
-      <button class="queue-pill" onclick={toggle} aria-label={`Your queue: ${count}. Open the helper`}>{count}</button>
+    {:else if count && !queue.shown}
+      <button class="queue-pill" onclick={() => queue.show(true)} aria-label={`Your queue: ${count}. Show the work queue`}>{count}</button>
     {/if}
     {#key speaking}
       <button class="note" class:speaking bind:this={opener} aria-expanded={open} aria-label={open ? "Close helper" : "Ask the helper a question"} onclick={toggle}>
@@ -362,42 +362,12 @@
   .plain:hover {
     background: var(--ui-selected);
   }
-  .asked {
-    align-self: flex-end;
-    max-width: 85%;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-card);
-    background: var(--ui-selected);
-  }
-  .answer {
-    display: grid;
-    gap: var(--space-2);
-    justify-items: start;
-  }
-  .count,
-  .place {
+
+  .count {
     color: var(--ui-muted);
     font-size: var(--font-caption);
   }
-  .task {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .task .asked,
-  .place {
-    justify-self: end;
-    text-align: right;
-  }
-  .kept {
-    max-height: 8rem;
-    overflow: auto;
-    margin: 0;
-    padding: var(--space-2);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--radius-control);
-    font-size: var(--font-caption);
-    white-space: pre-wrap;
-  }
+
   .queue-pill {
     font: inherit;
     font-size: var(--font-label);
@@ -410,11 +380,20 @@
     box-shadow: var(--studio-overlay-shadow);
     cursor: pointer;
   }
+  .link {
+    font: inherit;
+    padding: 0;
+    margin-left: var(--space-2);
+    border: none;
+    background: none;
+    color: var(--ui-ink);
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .queue-pill:hover {
     background: var(--ui-selected);
   }
-  .problem,
-  .waiting {
+  .problem {
     color: var(--ui-muted);
     font-size: var(--font-label);
   }

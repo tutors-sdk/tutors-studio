@@ -6,6 +6,7 @@ import { lecturerFindings, type Finding } from "../domain/finding.ts";
 import type { EditorOnScreen } from "./page-on-screen.ts";
 import { WorkQueue, type QueuedTask } from "../application/companion/work-queue.ts";
 import { samePlace, type TaskPlace } from "../domain/work-queue.ts";
+import { windowLane } from "../application/assistant-lane.ts";
 
 /** What the window has on screen, as App.svelte knows it. */
 export interface WindowNow {
@@ -73,7 +74,10 @@ export class HelperOnScreen {
   editor = $state<EditorOnScreen | null>(null);
   /** The queue's tasks as they stood at its last change, for the helper to show (STU-0399). */
   tasks = $state.raw<QueuedTask[]>([]);
-  readonly #queue = new WorkQueue(() => (this.tasks = this.#queue.tasks.map((task) => ({ ...task }))));
+  readonly #queue = new WorkQueue(() => {
+    this.tasks = this.#queue.tasks.map((task) => ({ ...task }));
+    this.#countOthers();
+  });
   readonly #window: () => WindowNow;
   readonly #now: () => ScreenNow;
 
@@ -84,6 +88,10 @@ export class HelperOnScreen {
     this.#window = window;
     this.#now = () => screenNow(window());
     this.#routes = routes;
+    windowLane.watch((size) => {
+      this.#laneSize = size;
+      this.#countOthers();
+    });
   }
 
   /** Back to where a task was asked (STU-0402): its course, opened again if another is open, its week or item, then its page in the editor it was in. */
@@ -121,6 +129,7 @@ export class HelperOnScreen {
   readonly ask = (question: string) => {
     const now = this.#now();
     const page = this.editor && now.pageTitle !== null ? { title: now.pageTitle, ...withoutAt(this.editor.read()) } : undefined;
+    this.#added();
     this.#queue.ask(question, { place: this.place(), context: { ...now.context, ...(page ? { page } : {}) }, companion: now.companion ?? now.guide });
   };
 
@@ -129,6 +138,7 @@ export class HelperOnScreen {
     const now = this.#now();
     if (!this.editor || now.pageTitle === null || now.companion === null || now.writer === null) return;
     const { at, ...read } = this.editor.read();
+    this.#added();
     this.#queue.write(request, {
       place: this.place(),
       context: now.context,
@@ -148,7 +158,39 @@ export class HelperOnScreen {
 
   /** The queue as the helper shows and adds to it (ADR 0076). */
   get queue() {
-    return { tasks: this.tasks, ask: this.ask, write: this.write, cancel: this.cancel, clear: this.clear, here: this.here, goTo: (task: QueuedTask) => void this.goTo(task.place) };
+    return {
+      ...{ tasks: this.tasks, ask: this.ask, write: this.write, cancel: this.cancel, clear: this.clear, here: this.here },
+      ...{ goTo: (task: QueuedTask) => void this.goTo(task.place), fresh: this.fresh, seeAll: this.seeAll, shown: this.shown, show: this.show, others: this.others },
+    };
+  }
+
+  /** Requests in the assistant's one lane that came from Studio's other buttons, waiting or being answered (STU-0437). */
+  others = $state(0);
+  #laneSize = 0;
+  #countOthers() {
+    this.others = Math.max(0, this.#laneSize - (this.tasks.some((task) => task.state === "working") ? 1 : 0));
+  }
+
+  /** Whether the queue's side panel is open (STU-0433). It opens by itself the first time work is queued (STU-0435). */
+  shown = $state(false);
+  #shownOnce = false;
+  readonly show = (open: boolean) => {
+    this.shown = open;
+    this.#shownOnce = true;
+  };
+  /** The tasks finished that the lecturer has seen, in the helper or the side panel. */
+  #seen = $state(new Set<number>());
+  /** How many tasks finished since the lecturer last looked (STU-0399, STU-0434). */
+  get fresh() {
+    return this.tasks.filter((task) => (task.state === "done" || task.state === "failed") && !this.#seen.has(task.id)).length;
+  }
+  readonly seeAll = () => {
+    const finished = this.tasks.filter((task) => task.state === "done" || task.state === "failed").map((task) => task.id);
+    if (finished.some((id) => !this.#seen.has(id))) this.#seen = new Set(finished);
+  };
+  /** The first piece of work queued opens the side panel, so the lecturer sees where it went (STU-0435). */
+  #added() {
+    if (!this.#shownOnce) this.show(true);
   }
 
   /** What the helper offers while a page is open in an editor of an open course; null otherwise (STU-0392 when no assistant is chosen). */

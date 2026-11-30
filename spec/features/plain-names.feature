@@ -197,3 +197,17 @@ Feature: Adding to a course in the lecturer's own words
       Given a course with labs "topic-01/book-01" and "topic-02/book-01-arrays" beside "topic-02/book-02-loops"
       When the lecturer asks Studio to rename its labs
       Then Studio shall offer no plan, saying "Every lab is already in a book-… folder, as Tutors names them."
+
+  @stu-0458 @ears-state
+  Rule: While a course with labs in lab-… folders is open, the Studio shall offer the same rename in Settings, listing each folder it renames before the lecturer accepts it.
+
+    @active
+    Scenario: Settings with such a course open
+      Given how Settings is shown with a course open
+      Then Settings shall be given the open course's lab rename plan and the way to accept it
+      And the rename section shall list each folder it renames and its new name, then offer the rename
+
+    @inactive
+    Scenario: Settings with no course open
+      Given how Settings is shown with a course open
+      Then with no course open Settings shall be given no lab rename

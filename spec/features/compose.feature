@@ -41,11 +41,16 @@ Feature: Composing a course from the library
       When the lecturer composes "Mixed" over 2 weeks from "web-dev:unit-1/topic-01/talk-01@2" and "web-dev:side/note-01@0"
       Then the module's unit shall hold a page "Borrowed material" listing "Week 1 lecture" from "Web Development"
 
-  @stu-0270 @ears-unwanted
-  Rule: If a lecturer picks something from a course that needs fixing, then the Studio shall copy nothing and say the course needs fixing first.
+  @stu-0452 @ears-unwanted
+  Rule: If a lecturer picks a week, unit or item that has an error finding in it, then the Studio shall copy nothing and say how many problems it has to fix first.
 
-    Scenario: A course with a problem
+    Scenario: The week with the problem
+      Given the course at "web-dev" has lost "unit-1/topic-01/topic.md"
+      When the lecturer composes "Mixed" over 2 weeks from "web-dev:unit-1/topic-01@1" and "web-dev:side/note-01@0"
+      Then the command shall print a line starting "topic-01 in Web Development has 1 problem to fix before it can be copied."
+      And no course shall have been made
+
+    Scenario: Sound parts of the same course
       Given the course at "web-dev" has lost "unit-1/topic-01/topic.md"
       When the lecturer composes "Mixed" over 2 weeks from "web-dev:unit-1/topic-02/lab-01@1" and "web-dev:side/note-01@0"
-      Then the command shall print "Web Development needs fixing before anything can be borrowed from it."
-      And no course shall have been made
+      Then the course "Mixed" shall have been made

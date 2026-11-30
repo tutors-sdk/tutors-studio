@@ -24,14 +24,28 @@ Feature: The library
       When the lecturer searches the library
       Then the summary shall be "Found 1 course: 0 ready, 1 to fix."
 
-  @stu-0263 @ears-state
-  Rule: While a course in a library folder has an error finding, the Studio shall show it as needing fixes and lend none of its items to another course.
+  @stu-0450 @ears-state
+  Rule: While a course in a library folder has an error finding, the Studio shall show it as needing fixes and still lend, in the library and a week's library search, each of its weeks, units and items that has no error finding in it.
 
-    Scenario: A course with no descriptor for its topic
+    Scenario: A course with no descriptor for its first week
       Given a library folder holding a new course "Web Development" at "web-dev" whose "unit-1/topic-01/topic.md" is missing
       When the lecturer searches the library for items
-      Then the command shall print a line starting "Needs fixing: Web Development in web-dev"
-      And the command shall list no items
+      Then the command shall print "Needs fixing: Web Development in web-dev (1 problem to fix; 8 of 10 items can be used now)"
+      And the command shall list "  Lab: Week 1 lab (unit-1/topic-01/lab-01)" and "  Topic: Week 2 (unit-1/topic-02)"
+
+    Scenario: A week's library search finds the sound parts
+      Given a library folder holding a new course "Web Development" at "web-dev" whose "unit-1/topic-01/topic.md" is missing
+      When the lecturer searches the library for "week 1"
+      Then the command shall print "Lab: Week 1 lab, from topic-01, Web Development (web-dev:unit-1/topic-01/lab-01)"
+      And the command shall print "2 matches."
+
+  @stu-0451 @ears-state
+  Rule: While a week, unit or item of a library course has an error finding in it, the Studio shall show how many problems are in it and not offer it to pick.
+
+    Scenario: The week with the problem, and the unit that holds it
+      Given a library folder holding a new course "Web Development" at "web-dev" whose "unit-1/topic-01/topic.md" is missing
+      When the lecturer searches the library for items
+      Then the command shall list "  Unit: Weeks 1–2 (unit-1), 1 problem to fix" and "  Topic: topic-01 (unit-1/topic-01), 1 problem to fix"
 
   @stu-0264 @ears-ubiquitous
   Rule: The Studio shall change nothing in a library folder.
