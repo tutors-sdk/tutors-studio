@@ -53,9 +53,11 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
   // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
   if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);
+  // Labs in lab-… folders renamed to Tutors' book-… (STU-0457).
+  if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture or picture-off.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off or lab-names.`,
     );
     return 2;
   }

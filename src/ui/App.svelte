@@ -438,6 +438,7 @@
           readPermission={prefs.chosen === null ? undefined : { name: "Claude", allowed: prefs.allowed, set: (next) => course && prefs.setOptIn(course.key, next) }}
           agent={course.agent && prefs.ai ? agent.forCheck(session.apply.bind(session)) : undefined}
           onPlanFixAll={() => course!.authoring.planFixAll()}
+          onPlanLabNames={() => course!.authoring.planLabNames()}
           onApply={(plan) => session!.apply(plan)}
           onSelect={selectNode}
           onPublish={() => (pane = { kind: "publishing" })}

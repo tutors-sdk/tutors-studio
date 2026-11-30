@@ -177,3 +177,23 @@ Feature: Adding to a course in the lecturer's own words
       Then the plan shall make "topic-01/book-01-css-grid" with "00.CSS-grid.md"
       And a template's week 2 lab shall be named "book-01-week-2-lab"
       And a copy of "lab-01-arrays" into a week holding "book-01" shall be named "book-02-arrays"
+
+  @stu-0457 @ears-state
+  Rule: While a course has a lab in a lab-… folder, the Studio shall offer on Check one plan that renames each such folder to book-…, keeping the rest of its name, and write nothing until the lecturer accepts it.
+
+    @active
+    Scenario: A course made before Studio named labs book-…
+      Given a course with labs "topic-01/lab-01" and "topic-02/lab-01-arrays" beside "topic-02/book-01-loops"
+      When the lecturer asks Studio to rename its labs
+      Then the plan shall rename "topic-01/lab-01" to "topic-01/book-01"
+      And the plan shall rename "topic-02/lab-01-arrays" to "topic-02/book-02-arrays"
+      And nothing shall have changed yet
+      When the lecturer accepts the renames
+      Then "topic-02/book-02-arrays" shall show as a "Lab" titled "Arrays"
+      And the course shall have no errors
+
+    @inactive
+    Scenario: A course whose labs are all book-…
+      Given a course with labs "topic-01/book-01" and "topic-02/book-01-arrays" beside "topic-02/book-02-loops"
+      When the lecturer asks Studio to rename its labs
+      Then Studio shall offer no plan, saying "Every lab is already in a book-… folder, as Tutors names them."

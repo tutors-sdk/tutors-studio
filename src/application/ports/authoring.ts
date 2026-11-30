@@ -176,6 +176,11 @@ export interface AuthoringPort {
    * can't be put back, so its note says so (ADR 0074, STU-0384, STU-0385). Nothing is written.
    */
   planEmptyBin(): Promise<ArrangePlan>;
+  /**
+   * The plan that renames each lab in a lab-… folder to Tutors' book-…, so the reader opens it from its card
+   * (STU-0457); not ok when the course has none. Nothing is written.
+   */
+  planLabNames(): Promise<ArrangePlan>;
   /** The files directly inside a folder that are not pages, by path, each removable to the bin (STU-0368). Reads only. */
   files(folder: string): Promise<string[]>;
   /** Each week's state for the course home: empty, with pages still to write, or written (feature 9). Reads only. */
