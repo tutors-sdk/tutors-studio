@@ -913,9 +913,9 @@ mod tests {
         while !PathBuf::from(&marker).exists() && started.elapsed() < Duration::from_secs(30) {
             thread::sleep(Duration::from_millis(100));
         }
-        if std::env::var_os("STUDIO_STANDIN_WAITS").is_some() {
-            thread::sleep(Duration::from_secs(120));
-        }
+        // Long enough for the test to see the reader's processes running, then Studio closes.
+        let waits = std::env::var("STUDIO_STANDIN_WAITS").map_or(0, |s| s.parse().unwrap_or(0));
+        thread::sleep(Duration::from_secs(waits));
     }
 
     #[cfg(windows)]
@@ -929,7 +929,7 @@ mod tests {
 
     /// Runs the stand-in Studio, ends it the way `end` says, and lists the reader's processes still running.
     #[cfg(windows)]
-    fn left_running_after(waits: bool, end: impl FnOnce(&mut Child)) -> Vec<String> {
+    fn left_running_after(waits: u64, end: impl FnOnce(&mut Child)) -> Vec<String> {
         let dir = tempfile::tempdir().unwrap();
         let marker = dir.path().join("pids");
         let mut command = Command::new(std::env::current_exe().unwrap());
@@ -941,9 +941,7 @@ mod tests {
                 "--nocapture",
             ])
             .env("STUDIO_STANDIN", &marker);
-        if waits {
-            command.env("STUDIO_STANDIN_WAITS", "1");
-        }
+        command.env("STUDIO_STANDIN_WAITS", waits.to_string());
         let mut studio = command.spawn().unwrap();
         let started = Instant::now();
         while !marker.exists() && started.elapsed() < Duration::from_secs(60) {
@@ -971,7 +969,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn everything_the_reader_started_stops_when_studio_is_killed() {
-        let left = left_running_after(true, |studio| {
+        let left = left_running_after(120, |studio| {
             studio.kill().unwrap();
             let _ = studio.wait();
         });
@@ -984,7 +982,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn everything_the_reader_started_stops_when_studio_closes() {
-        let left = left_running_after(false, |studio| {
+        let left = left_running_after(4, |studio| {
             let _ = studio.wait();
         });
         assert!(
