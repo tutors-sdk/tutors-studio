@@ -86,17 +86,15 @@
       made.on("transaction", () => tick++);
       made.view.dom.setAttribute("aria-label", `${title}, as students will read it`);
       editor = made;
-      // The selection the helper read, so the assistant's answer goes back where it was (ADR 0075).
-      let range: { from: number; to: number } | undefined;
+      // The selection the helper read goes with the question, so the answer goes back where it was (ADR 0075, ADR 0076).
       const mounted = made;
       onScreen?.({
         read: () => {
           const found = readPlain(mounted);
-          range = found.range;
-          return { text: found.text, selected: found.selected };
+          return { text: found.text, selected: found.selected, at: found.range };
         },
-        put: (words, into, said) => {
-          putPlain(mounted, words, into, range);
+        put: (words, into, said, at) => {
+          putPlain(mounted, words, into, at as { from: number; to: number } | undefined);
           wrote = said;
         },
       });

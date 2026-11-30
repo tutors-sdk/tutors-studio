@@ -1,7 +1,8 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import type { CompanionAnswer } from "../../application/companion/companion.ts";
   import type { CompanionDestination, Moment, Pose } from "../../application/companion/moments.ts";
+  import type { QueuedTask } from "../../application/companion/work-queue.ts";
+  import { placeLine, queueCount, stateLine } from "../../domain/work-queue.ts";
   import PaperNote from "./PaperNote.svelte";
 
   interface Props {
@@ -9,19 +10,29 @@
     hidden: boolean;
     /** Who answers: the assistant's name, or null for Studio's guide. */
     assistantName: string | null;
-    ask: (question: string) => Promise<CompanionAnswer>;
+    /**
+     * The helper's queue (ADR 0076): its tasks, oldest first; asking and writing add to it and return at once,
+     * so the lecturer can go to another screen while the work goes on. `here` says whether a task was asked
+     * from the screen on now; `goTo` takes the lecturer back to where it was asked.
+     */
+    queue: {
+      tasks: readonly QueuedTask[];
+      ask: (question: string) => void;
+      write: (request: string) => void;
+      cancel: (id: number) => void;
+      clear: () => void;
+      here: (task: QueuedTask) => boolean;
+      goTo: (task: QueuedTask) => void;
+    };
     /** Whether a destination exists on this screen: with no course open, only Settings does. */
     canGo: (place: CompanionDestination) => boolean;
     onGo: (place: CompanionDestination) => void;
     onDismiss: () => void;
     onHide: (hidden: boolean) => void;
-    /**
-     * The page open in an editor, when one is (ADR 0075): the helper offers to write into it, and `write` answers
-     * what the editor now says, or why nothing went in. `needs` says why it can't write, when no assistant is chosen.
-     */
-    page?: { title: string; needs: string | null; write: (request: string) => Promise<{ ok: boolean; text: string }> } | null;
+    /** The page open in an editor, when one is (ADR 0075): the helper offers to write into it. `needs` says why it can't, when no assistant is chosen. */
+    page?: { title: string; needs: string | null } | null;
   }
-  let { moment, hidden, assistantName, ask, canGo, onGo, onDismiss, onHide, page = null }: Props = $props();
+  let { moment, hidden, assistantName, queue, canGo, onGo, onDismiss, onHide, page = null }: Props = $props();
 
   const starters = ["How do I add my slides?", "How do I publish this?", "Will this change my course?"];
   /** What a lecturer with a skeleton open most often wants written (STU-0388). */
@@ -30,20 +41,36 @@
 
   let open = $state(false);
   let question = $state("");
-  let asking = $state(false);
-  let exchanges = $state<{ question: string; answer: CompanionAnswer }[]>([]);
+  /** Tasks finished since the panel was last open, so the closed helper can say so (STU-0399). */
+  let seen = $state(new Set<number>());
   let input = $state<HTMLInputElement>();
   let opener = $state<HTMLButtonElement>();
   let log = $state<HTMLElement>();
 
-  const pose = $derived<Pose>(asking ? "thinking" : open ? "idle" : (moment?.pose ?? "idle"));
+  const finished = (task: QueuedTask) => task.state === "done" || task.state === "failed";
+  const tasks = $derived(queue.tasks);
+  const working = $derived(tasks.some((task) => task.state === "working"));
+  const fresh = $derived(open ? 0 : tasks.filter((task) => finished(task) && !seen.has(task.id)).length);
+  const count = $derived(
+    queueCount(
+      tasks.map((task) => task.state),
+      fresh,
+    ),
+  );
+  const pose = $derived<Pose>(working ? "thinking" : open ? "idle" : (moment?.pose ?? "idle"));
   const speaking = $derived(!open && moment !== null);
+  $effect(() => {
+    if (open) seen = new Set(tasks.filter(finished).map((task) => task.id));
+  });
+  /** How many waiting tasks are ahead of this one. */
+  const ahead = (task: QueuedTask) => tasks.filter((other) => other.id < task.id && (other.state === "waiting" || other.state === "working")).length;
 
   async function toggle() {
     open = !open;
     if (open) {
       onDismiss();
       await tick();
+      log?.scrollTo({ top: log.scrollHeight });
       input?.focus();
     }
   }
@@ -53,18 +80,10 @@
   }
   async function submit(text: string, writing = false) {
     const asked = text.trim();
-    if (asked === "" || asking) return;
+    if (asked === "") return;
     question = "";
-    asking = true;
-    const answer =
-      writing && page
-        ? await page.write(asked).then(
-            (wrote): CompanionAnswer => (wrote.ok ? { text: wrote.text, action: null, by: "assistant" } : { text: "", problem: wrote.text, action: null, by: "assistant" }),
-            (): CompanionAnswer => ({ text: "", problem: "Something went wrong writing that. Your page is as you left it.", action: null, by: "assistant" }),
-          )
-        : await ask(asked).catch((): CompanionAnswer => ({ text: "Something went wrong answering that. Try asking again.", action: null, by: "guide" }));
-    exchanges = [...exchanges, { question: asked, answer }];
-    asking = false;
+    if (writing && page) queue.write(asked);
+    else queue.ask(asked);
     await tick();
     log?.scrollTo({ top: log.scrollHeight });
     input?.focus();
@@ -73,6 +92,11 @@
     open = false;
     onGo(place);
   }
+  function goTo(task: QueuedTask) {
+    open = false;
+    queue.goTo(task);
+  }
+  const copy = (words: string) => void navigator.clipboard?.writeText(words).catch(() => undefined);
   function keydown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     if (open) close();
@@ -85,7 +109,7 @@
 {#if hidden}
   <button class="bring-back" onclick={() => onHide(false)}>
     <span class="mini"><PaperNote /></span>
-    Show helper
+    Show helper{count ? ` (${count})` : ""}
   </button>
 {:else}
   <aside class="companion" aria-label="Studio helper">
@@ -95,8 +119,9 @@
           <h2 id="helper-title">{writes && page ? `What should I write in ${page.title}?` : "What can I help with?"}</h2>
           <button class="plain" onclick={close}>Close</button>
         </div>
+        {#if count}<p class="count" role="status">Your queue: {count}</p>{/if}
         <div class="log" bind:this={log} aria-live="polite">
-          {#if exchanges.length === 0 && !asking}
+          {#if tasks.length === 0}
             {#if page && page.needs !== null}<p class="problem">{page.needs}</p>{/if}
             <div class="starters">
               {#if writes}
@@ -110,17 +135,37 @@
               {/if}
             </div>
           {/if}
-          {#each exchanges as exchange, index (index)}
-            <p class="asked">{exchange.question}</p>
-            <div class="answer">
-              {#if exchange.answer.text}<p>{exchange.answer.text}</p>{/if}
-              {#if exchange.answer.problem}<p class="problem">{exchange.answer.problem}</p>{/if}
-              {#if exchange.answer.action && canGo(exchange.answer.action.goes)}
-                <button class="quiet" onclick={() => go(exchange.answer.action!.goes)}>{exchange.answer.action.label}</button>
-              {/if}
-            </div>
+          {#each tasks as task (task.id)}
+            <article class="task" aria-label={task.request}>
+              <p class="asked">{task.request}</p>
+              <p class="place">{task.kind === "write" ? "Writing in" : "Asked from"} {placeLine(task.place)}</p>
+              <div class="answer">
+                {#if task.state === "done" && task.answer}
+                  {#if task.answer.text}<p>{task.answer.text}</p>{/if}
+                  {#if task.answer.problem}<p class="problem">{task.answer.problem}</p>{/if}
+                  {#if task.answer.action && queue.here(task) && canGo(task.answer.action.goes)}
+                    <button class="quiet" onclick={() => go(task.answer!.action!.goes)}>{task.answer.action.label}</button>
+                  {/if}
+                {:else if task.state === "done"}
+                  <p>{task.said}</p>
+                {:else if task.state === "failed"}
+                  <p class="problem">{task.said}</p>
+                  {#if task.markdown !== null}
+                    <pre class="kept">{task.markdown}</pre>
+                    <button class="quiet" onclick={() => copy(task.markdown!)}>Copy the writing</button>
+                  {/if}
+                {:else}
+                  <p class="waiting" role={task.state === "working" ? "status" : undefined}>{stateLine(task.state, ahead(task))}</p>
+                {/if}
+                {#if task.state === "waiting"}
+                  <button class="plain" onclick={() => queue.cancel(task.id)}>Take it out of the queue</button>
+                {/if}
+                {#if task.state !== "cancelled" && !queue.here(task) && task.place.courseKey !== null}
+                  <button class="quiet" onclick={() => goTo(task)}>{task.state === "ready" ? "Go there and put it in" : "Go there"}</button>
+                {/if}
+              </div>
+            </article>
           {/each}
-          {#if asking}<p class="waiting" role="status">{writes ? "Writing…" : "Thinking…"}</p>{/if}
         </div>
         <form
           onsubmit={(event) => {
@@ -131,20 +176,25 @@
           <label class="sr" for="helper-question">{writes ? "What to write, or a question" : "Your question"}</label>
           <input id="helper-question" bind:this={input} bind:value={question} placeholder={writes ? "Say what to write, or ask a question" : "Ask a question"} autocomplete="off" />
           {#if writes}
-            <button class="quiet" disabled={question.trim() === "" || asking}>Write it in the page</button>
-            <button type="button" class="plain" disabled={question.trim() === "" || asking} onclick={() => void submit(question)}>Ask</button>
+            <button class="quiet" disabled={question.trim() === ""}>Write it in the page</button>
+            <button type="button" class="plain" disabled={question.trim() === ""} onclick={() => void submit(question)}>Ask</button>
           {:else}
-            <button class="quiet" disabled={question.trim() === "" || asking}>Ask</button>
+            <button class="quiet" disabled={question.trim() === ""}>Ask</button>
           {/if}
         </form>
         <div class="panel-foot">
           <span
-            >{writes
-              ? "Writes into the page you have open. Nothing is saved until you Save."
-              : assistantName === null
-                ? "Answers from Studio's guide"
-                : `Answers from ${assistantName}`}</span
+            >{tasks.length > 0
+              ? "Go anywhere while it works."
+              : writes
+                ? "Writes into the page you have open. Nothing is saved until you Save."
+                : assistantName === null
+                  ? "Answers from Studio's guide"
+                  : `Answers from ${assistantName}`}</span
           >
+          {#if tasks.some((task) => finished(task) || task.state === "cancelled")}
+            <button class="plain" onclick={queue.clear}>Clear finished</button>
+          {/if}
           <button class="plain" onclick={() => onHide(true)}>Hide helper</button>
         </div>
       </div>
@@ -159,6 +209,8 @@
           <button class="plain" onclick={() => onHide(true)}>Hide helper</button>
         </div>
       </div>
+    {:else if count}
+      <button class="queue-pill" onclick={toggle} aria-label={`Your queue: ${count}. Open the helper`}>{count}</button>
     {/if}
     {#key speaking}
       <button class="note" class:speaking bind:this={opener} aria-expanded={open} aria-label={open ? "Close helper" : "Ask the helper a question"} onclick={toggle}>
@@ -270,6 +322,12 @@
     font-weight: var(--weight-semibold);
     line-height: var(--leading-heading);
   }
+  .panel-foot {
+    flex-wrap: wrap;
+  }
+  .panel-foot .plain {
+    white-space: nowrap;
+  }
   .panel-foot span {
     color: var(--ui-muted);
     font-size: var(--font-caption);
@@ -315,6 +373,45 @@
     display: grid;
     gap: var(--space-2);
     justify-items: start;
+  }
+  .count,
+  .place {
+    color: var(--ui-muted);
+    font-size: var(--font-caption);
+  }
+  .task {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .task .asked,
+  .place {
+    justify-self: end;
+    text-align: right;
+  }
+  .kept {
+    max-height: 8rem;
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-control);
+    font-size: var(--font-caption);
+    white-space: pre-wrap;
+  }
+  .queue-pill {
+    font: inherit;
+    font-size: var(--font-label);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-control);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    box-shadow: var(--studio-overlay-shadow);
+    cursor: pointer;
+  }
+  .queue-pill:hover {
+    background: var(--ui-selected);
   }
   .problem,
   .waiting {
