@@ -1,6 +1,6 @@
 import { borrowable } from "./borrow.ts";
 import { labelFor } from "./course-map.ts";
-import type { Library, LibraryCourse, LibraryItem } from "./library.ts";
+import { lendable, type Library, type LibraryCourse, type LibraryItem } from "./library.ts";
 
 /**
  * Searching the library by name from inside a week (STU-0445 to STU-0448): an index of every week and item in
@@ -36,15 +36,14 @@ export const wordsOf = (text: string): string[] =>
 const inside = (path: string, folder: string) => path.startsWith(`${folder}/`);
 
 /**
- * The library's index (STU-0446): every week and item of each ready course that a week can take, outermost
- * first. A course that needs fixing lends nothing, and a whole unit doesn't go into a week. Pure.
+ * The library's index (STU-0446): every week and item of each course that a week can take, outermost first. What
+ * has a problem in it isn't lent until it is fixed (STU-0450), and a whole unit doesn't go into a week. Pure.
  */
 export function libraryIndex(library: Library): LibraryEntry[] {
   const entries: LibraryEntry[] = [];
   for (const course of library.courses) {
-    if (course.group !== "ready") continue;
     for (const item of course.items) {
-      if (!borrowable(item) || item.kind === "unit") continue;
+      if (!borrowable(item) || item.kind === "unit" || !lendable(item)) continue;
       const week = item.kind === "topic" ? null : (course.items.filter((other) => other.kind === "topic" && inside(item.path, other.path)).pop()?.title ?? null);
       entries.push({
         course,

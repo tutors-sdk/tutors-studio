@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   groupOf,
+  courseLinkOf,
   itemsOf,
   lastPart,
   LIBRARY_MARKERS,
@@ -66,8 +67,26 @@ describe("the library", () => {
   it("says each course in one line", () => {
     expect(libraryLine(course({ items: [{ path: "t", kind: "topic", title: "T" }] }))).toBe("Ready: Web Development in web-dev (1 item)");
     expect(libraryLine(course({ path: "", warnings: 2 }))).toBe("Ready: Web Development in Teaching (0 items, 2 warnings)");
-    expect(libraryLine(course({ group: "needs-fixing", errors: 3 }))).toBe("Needs fixing: Web Development in web-dev (3 problems to fix before its items can be used)");
-    expect(libraryLine(course({ group: "needs-fixing", errors: 1 }))).toBe("Needs fixing: Web Development in web-dev (1 problem to fix before its items can be used)");
+    expect(libraryLine(course({ group: "needs-fixing", errors: 3 }))).toBe("Needs fixing: Web Development in web-dev (3 problems to fix; 0 of 0 items can be used now)");
+    const items = [
+      { path: "t", kind: "topic", title: "T", problems: 1 },
+      { path: "t/lab-01", kind: "lab", title: "L" },
+    ];
+    expect(libraryLine(course({ group: "needs-fixing", errors: 1, items }))).toBe("Needs fixing: Web Development in web-dev (1 problem to fix; 1 of 2 items can be used now)");
+  });
+
+  it("counts the problems in each item, and marks links to other courses and what holds them (STU-0450, STU-0453)", () => {
+    const tree = folder("", "course", "Web", [folder("topic-01", "topic", null, [folder("topic-01/lab-01", "lab", "Lab"), folder("topic-01/web-01", "web", "Patterns")])]);
+    const findings = [{ rule: "x", severity: "error" as const, path: "topic-01", message: "" }];
+    expect(itemsOf(tree, findings, { "topic-01/web-01": "edeleastar-patterns" })).toEqual([
+      { path: "topic-01", kind: "topic", title: "topic-01", problems: 1, links: 1 },
+      { path: "topic-01/lab-01", kind: "lab", title: "Lab" },
+      { path: "topic-01/web-01", kind: "web", title: "Patterns", linksTo: "edeleastar-patterns" },
+    ]);
+    expect(courseLinkOf("https://tutors.dev/course/edeleastar-patterns\n")).toBe("edeleastar-patterns");
+    expect(courseLinkOf("/course/reference-course/")).toBe("reference-course");
+    expect(courseLinkOf("https://github.com/tutors-sdk/course")).toBeNull();
+    expect(courseLinkOf("https://tutors.dev/course/x/topic/y")).toBeNull();
   });
 
   it("puts ready courses first, then by title and place", () => {
