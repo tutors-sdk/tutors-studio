@@ -17,7 +17,8 @@ function publishing(overrides: Partial<PublishingPort> = {}): PublishingPort {
     ...overrides,
   } as PublishingPort;
 }
-const props = { courseName: "Web Development", advanced: false, openLink: vi.fn(), onClose: vi.fn() };
+// Netlify is coming soon (STU-0418): these tests keep its screen working, behind the switch, for when it is ready.
+const props = { courseName: "Web Development", advanced: false, openLink: vi.fn(), onClose: vi.fn(), netlify: true };
 
 describe("the publish screen", () => {
   it("says publishing needs the desktop app in the browser preview", () => {
@@ -90,5 +91,18 @@ describe("the publish screen", () => {
     render(Publish, { ...props, publishing: port, errors: 0 });
     expect(await screen.findByText("Last published on 10 November 2026. Since then:")).toBeTruthy();
     expect(screen.getByText('Added: Lab "Set up".')).toBeTruthy();
+  });
+});
+
+describe("the publish screen while Netlify is coming soon (STU-0418)", () => {
+  it("says Netlify is coming soon, asks nothing of it, and makes saving the next action", async () => {
+    const port = publishing();
+    render(Publish, { ...props, netlify: undefined, publishing: port, errors: 0 });
+    expect(screen.getByText("Coming soon")).toBeTruthy();
+    expect(screen.getByText(/Put your course online with Netlify/)).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Publish|Sign in/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save the course" }).className).toContain("primary");
+    expect(port.host).not.toHaveBeenCalled();
   });
 });

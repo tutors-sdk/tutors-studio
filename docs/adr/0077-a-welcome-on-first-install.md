@@ -1,0 +1,27 @@
+# 0077. A welcome on first install, AI assistance as one switch, Tutors in the browser, a home folder, and Netlify coming soon
+
+**Status:** Accepted
+**Date:** 2026-11-30
+**Builds on:** [0015](0015-companion-moment-driven.md), [0020](0020-settings-appearance-and-the-tutors-env.md), [0022](0022-claude-through-anthropics-sdk.md), [0024](0024-course-book-and-advanced-mode.md)
+
+## Context
+
+Leigh, 2026-11-30: "I'd also like a new user welcome flow for their first install. It asks are they a power user, allows them select if they want AI assistance or not (and hides clippy if not) and allows them do up front config. With all that config then capable of being switched on or off in settings. Netifly deploy say "coming soon"". Then: "I also want the in built tutors that opens in a sub window to be optional in settings and turned off by default, we default to the browser version", and "There should be a "set home" button on the main page and show what folder we are defaulting to and a change home button as well".
+
+Until now a new lecturer met the start screen with every default: the basics, the helper in the corner, no assistant, and Netlify on the Publish screen. Advanced mode, the helper and the assistant were each in Settings, but nothing asked about them first, and there was no single way to say "no AI": hiding the helper left the "Ask your AI agent" buttons and the assistant settings in place.
+
+## Decision
+
+- **A welcome on first install** (STU-0411, `src/ui/components/Welcome.svelte`, words in `src/domain/welcome.ts`). Studio opens on it instead of the start screen when the settings say it is not done (`welcomed`) and Studio's list of courses is empty. A lecturer who already has courses, from before the welcome existed, never sees it (STU-0416).
+- **Three steps, each a setting Settings already holds** (STU-0412): how they like to work (Keep it simple, or I'm a power user, which is Advanced mode, ADR 0024); whether they want AI assistance, and if so which assistant (Decide later, a model on this computer, or Claude, whose key is added in Settings); and how Studio looks (light or dark, dyslexia mode, text size, applied as they choose, ADR 0020). "Start using Studio" keeps the answers through `PreferencesPort.finishWelcome`; "Skip for now" keeps the basics with AI assistance on (STU-0415). Either way the welcome is done and does not come back.
+- **AI assistance is one switch** (STU-0413, STU-0414): a new `aiAssistance` setting, on by default so nothing changes for existing lecturers, shown at the top of the AI part of Settings. Off, the window treats the chosen assistant as none and hides the helper (`StudioPreferences.chosen` and `helperHidden`), so every "Ask your AI agent" button, the helper's writing, Claude's read permission, the assistant on Check and publish (`workspaceFeatures(advanced, ai)`) and the agent's plans there all go, and Settings hides the Helper and Assistant sections. The chosen assistant is kept, so turning AI assistance back on brings it back (STU-0417). This gates visibility only: the assistant and companion code are unchanged.
+- **Netlify is coming soon** (STU-0418). `NETLIFY_READY` in `src/domain/publish.ts` is false: the Publish screen, Settings' Accounts and the welcome say "Coming soon" beside "Put your course online with Netlify", ask nothing of Netlify, and Save the course is the screen's one teal action. The Netlify code and its tests stay, behind the switch (`netlify` prop), for when it is ready. The headless `publish` command is unchanged.
+- **Tutors opens in the web browser by default** (STU-0419, STU-0420). A new `tutorsWindow` setting, off by default, decides where View my course in Tutors and View Tutors locally open: `createLiveTutors` gains `where`, and with the window off it hands the link to the system browser (`openLink`) instead of `LocalTutorsPort.show`. The reader and the course are served on this computer exactly as before; the capability now lets the browser open `http://127.0.0.1:*` reader links and reader home pages as well as `localhost` ones. Settings (Tutors and folders) and the welcome turn the window on. In the browser the lecturer reloads the page after a change; the window still reloads itself, shows Studio's notes, and lists the library and the Studio guide on Tutors' home page (ADR 0068), so a lecturer who wants that turns it on. The headless CLI is unchanged.
+- **A home folder** (STU-0421..STU-0423). A new `homeFolder` setting: the start screen shows it ("Home: …", or that none is set) with Set home or Change home, Settings shows it beside the Tutors window, and the welcome offers it. Studio's folder chooser starts there (`chooserStart`), for a new course and anything else, else beside the folder last chosen as before.
+- No new port or adapter: `PreferencesPort` gains `aiAssistance`, `setAiAssistance`, `tutorsWindow`, `setTutorsWindow`, `home`, `setHome`, `welcomed` and `finishWelcome`; `Settings` gains `aiAssistance`, `tutorsWindow`, `homeFolder` and `welcomed`.
+
+## Consequences
+
+- Every browser preview starts as a first install. The film and guide screenshot scripts mark the welcome done before the page loads, and the desktop journeys skip it when a fresh profile shows it.
+- A lecturer who turned AI assistance off and then picks an assistant has to turn it back on first; Settings shows the assistant choices only while it is on.
+- Turning Netlify on again is one constant and the guide's Publish page.

@@ -357,6 +357,11 @@ async function main(): Promise<void> {
     for (const [name, shot] of Object.entries(SHOTS)) {
       if (only && !only.includes(name)) continue;
       const context = await browser.newContext({ viewport: size, colorScheme: "light", reducedMotion: "reduce" });
+      // The browser preview is a first install every time: skip the welcome (STU-0411), as a lecturer who has been here before.
+      await context.addInitScript(() => {
+        const key = "tutors-studio.settings";
+        localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), welcomed: true }));
+      });
       const page = await context.newPage();
       try {
         await shot.take(page, url);

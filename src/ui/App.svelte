@@ -28,6 +28,7 @@
   import Check from "./components/Check.svelte";
   import { AgentSession } from "./agent-session.svelte.ts";
   import Settings from "./components/Settings.svelte";
+  import Welcome from "./components/Welcome.svelte";
   import { weekFor } from "../domain/arrange.ts";
   import { carriesFiles } from "./dragging.ts";
   import { droppedFiles } from "./dropped-files.ts";
@@ -71,11 +72,8 @@
 
   const prefs = untrack(() => new StudioPreferences(preferences, initialAppearance));
   $effect(() => prefs.apply(document.documentElement));
-  const features = $derived(workspaceFeatures(prefs.advanced));
-  function setCompanionHidden(hidden: boolean) {
-    prefs.setCompanionHidden(hidden);
-    voice.hush();
-  }
+  const features = $derived(workspaceFeatures(prefs.advanced, prefs.ai));
+  const setCompanionHidden = (hidden: boolean) => (prefs.setCompanionHidden(hidden), voice.hush());
   let settingsOpen = $state(false);
   /** Whether tutors.dev runs a newer Tutors than the one inside, asked at most once a day (STU-0221). */
   let ahead = $state<string | null>(null);
@@ -144,7 +142,7 @@
       errors: view?.findings.filter((f) => f.severity === "error").length ?? 0,
       emptyWeek: node?.kind === "topic" && node.children.length === 0,
       needsPermission: prefs.chosen !== null && !prefs.allowed,
-      hidden: prefs.companionHidden,
+      hidden: prefs.helperHidden,
     });
   /** What the helper knows of the screen (ADR 0075): where the lecturer is, and the page open in an editor. */
   const helper = new HelperOnScreen(() => ({
@@ -285,10 +283,7 @@
 
   const planQuiz = (form: QuizForm) => course!.authoring.planQuiz(designing?.opened.page ? { page: designing.opened.page } : { newIn: designing?.folder ?? "" }, form);
 
-  async function acceptQuiz(plan: Plan) {
-    pane = null;
-    await session?.acceptQuiz(plan);
-  }
+  const acceptQuiz = async (plan: Plan) => ((pane = null), await session?.acceptQuiz(plan));
 
   const openHistory = () => (pane = { kind: "history" });
   const openLibrary = () => (voice.leftStart(), (settingsOpen = false), (libraryOpen = true));
@@ -339,6 +334,8 @@
     <Library {library} {into} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={() => (libraryOpen = false)} />
   {:else if starting}
     <NewCourse check={newCourse.check} onCreate={create} onCancel={() => (starting = false)} guidedFirst={offersSample(recentList.courses.length)} />
+  {:else if prefs.welcoming && course === null}
+    <Welcome {preferences} appearance={prefs.appearance} onAppearance={(next) => prefs.setAppearance(next)} choose={folders?.choose} onDone={() => void prefs.welcomed()} />
   {:else if course === null || session === null || view === null}
     <StartScreen
       onOpen={() => (voice.leftStart(), open())}
@@ -353,6 +350,7 @@
       onGuide={studioGuide ? () => (voice.leftStart(), void openStudioGuide()) : undefined}
       onLibrary={library ? openLibrary : undefined}
       tutors={tutors ? { onView: () => void home.view(), opening: home.opening, failed: home.failed } : undefined}
+      home={folders ? { folder: prefs.home, onChoose: () => void prefs.chooseHome(folders.choose) } : undefined}
     />
   {:else}
     <CourseSidebar
@@ -437,7 +435,7 @@
           canPublish={course.publishing !== null}
           assistants={features.assistants}
           readPermission={prefs.chosen === null ? undefined : { name: "Claude", allowed: prefs.allowed, set: (next) => course && prefs.setOptIn(course.key, next) }}
-          agent={course.agent ? agent.forCheck(session.apply.bind(session)) : undefined}
+          agent={course.agent && prefs.ai ? agent.forCheck(session.apply.bind(session)) : undefined}
           onPlanFixAll={() => course!.authoring.planFixAll()}
           onApply={(plan) => session!.apply(plan)}
           onSelect={selectNode}
@@ -503,17 +501,18 @@
     </main>
   {/if}
   {#if features.rulesVersion}<StatusBar {rulesVersion} assistantName={prefs.assistantName} onSettings={() => (settingsOpen = true)} />{/if}
-  <Companion
-    moment={voice.moment}
-    hidden={prefs.companionHidden}
-    assistantName={prefs.chosen === null || !course ? null : "Claude"}
-    ask={helper.ask}
-    canGo={(place) => place === "settings" || course !== null}
-    onGo={companionGo}
-    onDismiss={() => voice.hush()}
-    onHide={setCompanionHidden}
-    page={helper.page}
-  />
+  <!-- With AI assistance off, and during the welcome, the helper isn't there at all (STU-0413). -->
+  {#if prefs.helperShown}<Companion
+      moment={voice.moment}
+      hidden={prefs.companionHidden}
+      assistantName={prefs.chosen === null || !course ? null : "Claude"}
+      ask={helper.ask}
+      canGo={(place) => place === "settings" || course !== null}
+      onGo={companionGo}
+      onDismiss={() => voice.hush()}
+      onHide={setCompanionHidden}
+      page={helper.page}
+    />{/if}
 </div>
 
 <style>

@@ -11,11 +11,12 @@ export interface WorkspaceFeatures {
   ownTutors: boolean;
 }
 
-export const workspaceFeatures = (advanced: boolean): WorkspaceFeatures => ({
+/** What shows for Advanced mode; with AI assistance off (STU-0413) no assistant does, Advanced or not. */
+export const workspaceFeatures = (advanced: boolean, ai = true): WorkspaceFeatures => ({
   fileNames: advanced,
   rulesVersion: advanced,
   markdownEditor: advanced,
-  assistants: advanced,
+  assistants: advanced && ai,
   advancedShown: advanced,
   ownTutors: advanced,
 });

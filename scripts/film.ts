@@ -168,6 +168,11 @@ export async function film(out: string): Promise<void> {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: size, recordVideo: { dir: raw, size }, colorScheme: "light", reducedMotion: "no-preference" });
+    // The browser preview is a first install every time: skip the welcome (STU-0411), as a lecturer who has been here before.
+    await context.addInitScript(() => {
+      const key = "tutors-studio.settings";
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), welcomed: true }));
+    });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));

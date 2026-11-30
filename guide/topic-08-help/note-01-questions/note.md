@@ -35,7 +35,7 @@ What to do when something doesn't work.
 
 **Publish says to sort out problems first.** The course has errors. Open **Check and publish**, try **Fix all safe**, then deal with what's left.
 
-**Netlify refused the sign-in.** Studio published nothing. Under **Settings → Accounts**, press **Sign out of Netlify**, then sign in again.
+**Where is Publish online?** Publishing through Netlify is coming soon. Until then, **Save the course** keeps it checked and ready for Tutors on this computer.
 
 **The Tutors window doesn't show my latest change.** Look at the foot of the contents. **updating…** means Studio is still rebuilding. **the last change didn't build** means the window kept the last good build: **Check and publish** shows what's wrong.
 

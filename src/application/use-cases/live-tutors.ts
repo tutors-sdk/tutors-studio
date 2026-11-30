@@ -14,6 +14,11 @@ export interface LiveTutorsDeps {
   folder: { get(): Promise<string | null>; set(folder: string | null): Promise<void> };
   /** Whether the lecturer may use their own copy of Tutors: Advanced mode in the app (STU-0309); always, by default. */
   ownAllowed?: () => Promise<boolean>;
+  /**
+   * Where Tutors opens (STU-0419): Studio's own Tutors window when the lecturer turned it on in Settings, else their
+   * web browser. Without it, the window, as the headless CLI prints the link.
+   */
+  where?: { inWindow(): Promise<boolean>; browser(link: string): Promise<void> };
   /** Milliseconds, to say how long a rebuild took; Date.now by default. */
   now?: () => number;
 }
@@ -47,6 +52,12 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
     }
     if (deps.inside !== undefined) return { tutors: deps.inside, folder: null };
     return allowed ? noFolder : { ok: false, reason: NO_READER, detail: "" };
+  };
+
+  /** Shows a link in the Tutors window, or opens it in the browser while the window is off (STU-0419). */
+  const show = async (tutors: LocalTutorsPort, link: string) => {
+    if (deps.where === undefined || (await deps.where.inWindow())) await tutors.show(link);
+    else await deps.where.browser(link);
   };
 
   const now = deps.now ?? Date.now;
@@ -83,7 +94,7 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       // Stop stops this Tutors too, whether a course is live in it or not.
       active = tutors;
       progress(liveSteps.open);
-      await tutors.show(opened.link);
+      await show(tutors, opened.link);
       return opened;
     },
     async start(progress = () => {}) {
@@ -97,7 +108,7 @@ export function createLiveTutors(deps: LiveTutorsDeps): LiveTutorsPort {
       if (!started.ok) return started;
       active = tutors;
       progress(liveSteps.open);
-      await tutors.show(started.link);
+      await show(tutors, started.link);
       link = started.link;
       return { ok: true, link: started.link };
     },

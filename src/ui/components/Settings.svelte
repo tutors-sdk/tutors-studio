@@ -10,6 +10,7 @@
   import type { PreferencesPort } from "../../application/ports/preferences.ts";
   import { textSizes, type Appearance } from "../../domain/appearance.ts";
   import { ADVANCED_ABOUT, ADVANCED_TURNED_ON } from "../../domain/workspace.ts";
+  import { AI_ABOUT, HOME_WORDS, homeLine, TUTORS_WINDOW } from "../../domain/welcome.ts";
   import type { LiveTutorsPort } from "../../application/ports/live-tutors.ts";
   import TutorsSetting from "./TutorsSetting.svelte";
   import { claudeModels, sizeInWords, suggestedLocalModel, type AssistantProvider, type LocalModel } from "../../domain/assistant.ts";
@@ -68,9 +69,35 @@
 
   let assistant = $state<{ provider: AssistantProvider; model: string; keySet: boolean } | null>(null);
   let key = $state("");
+  /** AI assistance (STU-0414): off hides the helper and every assistant, here and on every screen. */
+  let ai = $state(true);
   $effect(() => {
     preferences.assistant().then((found) => (assistant = found));
+    preferences.aiAssistance().then((on) => (ai = on));
   });
+  /** Tutors in Studio's own window, or the browser (STU-0420); and Studio's home folder (STU-0422). */
+  let tutorsWindow = $state(false);
+  let home = $state<string | null>(null);
+  $effect(() => {
+    preferences.tutorsWindow().then((on) => (tutorsWindow = on));
+    preferences.home().then((found) => (home = found));
+  });
+  async function setTutorsWindow(on: boolean) {
+    tutorsWindow = on;
+    await preferences.setTutorsWindow(on);
+  }
+  async function chooseHome() {
+    const folder = await tutors?.choose("Choose Studio's home folder, where your courses live");
+    if (!folder) return;
+    await preferences.setHome(folder);
+    home = folder;
+    onAssistant?.();
+  }
+  async function setAi(on: boolean) {
+    ai = on;
+    await preferences.setAiAssistance(on);
+    onAssistant?.();
+  }
   // Ollama's models, read again whenever the lecturer picks "A model on this computer"; null when Ollama isn't running.
   let localModels = $state<LocalModel[] | null | undefined>(undefined);
   let downloading = $state(false);
@@ -174,77 +201,105 @@
   </fieldset>
 
   <fieldset>
-    <legend>Helper</legend>
+    <legend>AI assistance</legend>
     <label class="check">
-      <input type="checkbox" checked={!companionHidden} onchange={(event) => onCompanionHidden(!event.currentTarget.checked)} />
-      Show the helper
+      <input type="checkbox" checked={ai} aria-describedby="ai-about" onchange={(event) => setAi(event.currentTarget.checked)} />
+      Use AI assistance
     </label>
-    <p class="help">The paper note in the corner. It speaks up now and then, never while you're working, and answers when you ask.</p>
+    <p class="help" id="ai-about">{AI_ABOUT}</p>
   </fieldset>
 
-  <fieldset>
-    <legend>Assistant</legend>
-    <p class="help">
-      An assistant explains a course's problems in plainer words. Studio works the same without one. A model on this computer keeps everything on this computer and costs nothing,
-      but answers more slowly. Claude needs an API key from the Claude Console, and each answer costs a little on that account.
-    </p>
-    {#if assistant}
-      <div class="choices" role="radiogroup" aria-label="Assistant">
-        <label class="choice"><input type="radio" name="assistant" checked={assistant.provider === "none"} onchange={() => chooseAssistant("none", assistant!.model)} /> None</label
-        >
-        <label class="choice"
-          ><input type="radio" name="assistant" checked={assistant.provider === "ollama"} onchange={() => chooseAssistant("ollama", assistant!.model)} /> A model on this computer</label
-        >
-        <label class="choice"
-          ><input type="radio" name="assistant" checked={assistant.provider === "anthropic"} onchange={() => chooseAssistant("anthropic", assistant!.model)} /> Claude</label
-        >
-      </div>
-      {#if assistant.provider === "ollama"}
-        {#if localModels === null}
-          <p class="help" role="status">Studio couldn't find Ollama on this computer. Install it free from ollama.com/download, open it, then check again.</p>
-          <div class="row"><button class="quiet" onclick={readLocalModels}>Check again</button></div>
-        {:else if localModels !== undefined && localModels.length === 0}
-          <p class="help" role="status">Ollama is running but has no models yet. A small one, {suggestedLocalModel.label}, works on most laptops.</p>
+  {#if ai}
+    <fieldset>
+      <legend>Helper</legend>
+      <label class="check">
+        <input type="checkbox" checked={!companionHidden} onchange={(event) => onCompanionHidden(!event.currentTarget.checked)} />
+        Show the helper
+      </label>
+      <p class="help">The paper note in the corner. It speaks up now and then, never while you're working, and answers when you ask.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Assistant</legend>
+      <p class="help">
+        An assistant explains a course's problems in plainer words. Studio works the same without one. A model on this computer keeps everything on this computer and costs nothing,
+        but answers more slowly. Claude needs an API key from the Claude Console, and each answer costs a little on that account.
+      </p>
+      {#if assistant}
+        <div class="choices" role="radiogroup" aria-label="Assistant">
+          <label class="choice"
+            ><input type="radio" name="assistant" checked={assistant.provider === "none"} onchange={() => chooseAssistant("none", assistant!.model)} /> None</label
+          >
+          <label class="choice"
+            ><input type="radio" name="assistant" checked={assistant.provider === "ollama"} onchange={() => chooseAssistant("ollama", assistant!.model)} /> A model on this computer</label
+          >
+          <label class="choice"
+            ><input type="radio" name="assistant" checked={assistant.provider === "anthropic"} onchange={() => chooseAssistant("anthropic", assistant!.model)} /> Claude</label
+          >
+        </div>
+        {#if assistant.provider === "ollama"}
+          {#if localModels === null}
+            <p class="help" role="status">Studio couldn't find Ollama on this computer. Install it free from ollama.com/download, open it, then check again.</p>
+            <div class="row"><button class="quiet" onclick={readLocalModels}>Check again</button></div>
+          {:else if localModels !== undefined && localModels.length === 0}
+            <p class="help" role="status">Ollama is running but has no models yet. A small one, {suggestedLocalModel.label}, works on most laptops.</p>
+            <div class="row">
+              <button class="quiet" disabled={downloading} onclick={downloadModel}>{downloading ? "Downloading, this can take several minutes…" : "Download it"}</button>
+            </div>
+          {:else if localModels !== undefined}
+            <div class="row">
+              <label for="local-model">Model</label>
+              <select id="local-model" value={assistant.model} onchange={(event) => chooseAssistant("ollama", event.currentTarget.value)}>
+                {#each localModels as model (model.name)}<option value={model.name}>{model.name} ({sizeInWords(model.size)})</option>{/each}
+              </select>
+            </div>
+            <p class="help">Smallest first. Smaller models answer sooner; larger ones explain better. Nothing you ask leaves this computer.</p>
+          {/if}
+          {#if localProblem}<p class="problem" role="alert">{localProblem}</p>{/if}
+        {/if}
+        {#if assistant.provider === "anthropic"}
           <div class="row">
-            <button class="quiet" disabled={downloading} onclick={downloadModel}>{downloading ? "Downloading, this can take several minutes…" : "Download it"}</button>
-          </div>
-        {:else if localModels !== undefined}
-          <div class="row">
-            <label for="local-model">Model</label>
-            <select id="local-model" value={assistant.model} onchange={(event) => chooseAssistant("ollama", event.currentTarget.value)}>
-              {#each localModels as model (model.name)}<option value={model.name}>{model.name} ({sizeInWords(model.size)})</option>{/each}
+            <label for="assistant-model">Model</label>
+            <select id="assistant-model" value={assistant.model} onchange={(event) => chooseAssistant("anthropic", event.currentTarget.value)}>
+              {#each claudeModels as model (model.id)}<option value={model.id}>{model.label}</option>{/each}
             </select>
           </div>
-          <p class="help">Smallest first. Smaller models answer sooner; larger ones explain better. Nothing you ask leaves this computer.</p>
+          <label for="assistant-key">Claude API key</label>
+          <p class="help" id="assistant-key-about">
+            Kept in this computer's keychain and never shown again.{assistant.keySet ? " Set." : " Not set."} Claude reads only the courses you allow on their Check and publish screen.
+          </p>
+          <div class="row">
+            <input
+              id="assistant-key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="assistant-key-about"
+              placeholder={assistant.keySet ? "Type a new key to replace it" : "sk-ant-…"}
+              bind:value={key}
+            />
+            <button class="quiet" disabled={key.trim() === "" && !assistant.keySet} onclick={saveKey}>{key.trim() === "" && assistant.keySet ? "Remove" : "Save"}</button>
+          </div>
         {/if}
-        {#if localProblem}<p class="problem" role="alert">{localProblem}</p>{/if}
       {/if}
-      {#if assistant.provider === "anthropic"}
-        <div class="row">
-          <label for="assistant-model">Model</label>
-          <select id="assistant-model" value={assistant.model} onchange={(event) => chooseAssistant("anthropic", event.currentTarget.value)}>
-            {#each claudeModels as model (model.id)}<option value={model.id}>{model.label}</option>{/each}
-          </select>
-        </div>
-        <label for="assistant-key">Claude API key</label>
-        <p class="help" id="assistant-key-about">
-          Kept in this computer's keychain and never shown again.{assistant.keySet ? " Set." : " Not set."} Claude reads only the courses you allow on their Check and publish screen.
-        </p>
-        <div class="row">
-          <input
-            id="assistant-key"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-            aria-describedby="assistant-key-about"
-            placeholder={assistant.keySet ? "Type a new key to replace it" : "sk-ant-…"}
-            bind:value={key}
-          />
-          <button class="quiet" disabled={key.trim() === "" && !assistant.keySet} onclick={saveKey}>{key.trim() === "" && assistant.keySet ? "Remove" : "Save"}</button>
-        </div>
-      {/if}
-    {/if}
-  </fieldset>
+    </fieldset>
+  {/if}
+
+  {#if tutors}
+    <fieldset>
+      <legend>Tutors and folders</legend>
+      <label class="check">
+        <input type="checkbox" checked={tutorsWindow} aria-describedby="tutors-window-about" onchange={(event) => setTutorsWindow(event.currentTarget.checked)} />
+        {TUTORS_WINDOW.label}
+      </label>
+      <p class="help" id="tutors-window-about">{TUTORS_WINDOW.about}</p>
+      <div class="row">
+        <span>{homeLine(home)}</span>
+        <button class="quiet" onclick={chooseHome}>{home === null ? HOME_WORDS.set : HOME_WORDS.change}</button>
+      </div>
+      <p class="help">{HOME_WORDS.about}</p>
+    </fieldset>
+  {/if}
 
   {#if accounts}<AccountsSection {accounts} {advanced} />{/if}
 

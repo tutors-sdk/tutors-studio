@@ -38,10 +38,14 @@ export async function openStudio(): Promise<Window> {
         { browserName: "webview2", "ms:edgeOptions": { binary: APP, args: [...WINDOW_ARGS, `--user-data-dir=${WEBVIEW_PROFILE}`] }, "wdio:enforceWebDriverClassic": true }
       : { "tauri:options": { application: APP, args: WINDOW_ARGS }, "wdio:enforceWebDriverClassic": true }) as WebdriverIO.Capabilities,
   });
-  await studio.waitUntil(async () => (await studio.$(button("Start a new course")).isExisting()) || (await studio.$(button("Your courses")).isExisting()), {
-    timeout: 60_000,
-    timeoutMsg: "Studio's start screen didn't appear",
-  });
+  const started = async () => (await studio.$(button("Start a new course")).isExisting()) || (await studio.$(button("Your courses")).isExisting());
+  const welcome = async () => studio.$(button("Skip for now")).isExisting();
+  await studio.waitUntil(async () => (await started()) || (await welcome()), { timeout: 60_000, timeoutMsg: "Studio's start screen didn't appear" });
+  // A fresh profile opens on the first-install welcome (STU-0411); the journeys skip it with the basics (STU-0415).
+  if (!(await started())) {
+    await press(studio, "Skip for now");
+    await studio.waitUntil(started, { timeout: 30_000, timeoutMsg: "Studio's start screen didn't appear after the welcome" });
+  }
   return studio;
 }
 
