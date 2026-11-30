@@ -14,6 +14,13 @@ import type { ReaderVisit } from "../../src/domain/library-tutors.ts";
 import { removeFolder } from "../../tests/support/fake-tutors.ts";
 import { stepsInPlace } from "../../scripts/bundle.ts";
 
+/** Whether the desktop app's opener scope lets the window open a link in the browser; Tauri refuses any other. */
+const openerAllows = (link: string) => {
+  const capability = JSON.parse(readFileSync("src-tauri/capabilities/default.json", "utf8")) as { permissions: (string | { identifier: string; allow?: { url: string }[] })[] };
+  const scope = capability.permissions.flatMap((p) => (typeof p === "object" && p.identifier === "opener:allow-open-url" ? (p.allow ?? []) : []));
+  return scope.some(({ url }) => new RegExp(`^${url.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(link));
+};
+
 const feature = await loadFeature("spec/features/guide-in-tutors.feature");
 
 describeFeature(feature, ({ Rule, AfterEachScenario }) => {
@@ -27,6 +34,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   let opened: { ok: true; link: string } | { ok: false; reason: string } | null = null;
   /** Where Tutors opens: null for the Tutors window, else the links opened in the browser. */
   let browser: string[] | null = null;
+  const theBrowserMayOpenIt = () => expect(openerAllows(browser![0]), browser![0]).toBe(true);
 
   AfterEachScenario(async () => {
     await live?.stop();
@@ -186,6 +194,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
           expect(browser).toEqual([`${(opened as { link: string }).link.replace(/\/$/, "")}${STUDIO_HOME}`]);
           expect(browser![0]).toMatch(/^http:\/\/127\.0\.0\.1:82\d\d\/studio-home$/);
         });
+        And("Studio's window shall be allowed to open that page in the browser", theBrowserMayOpenIt);
         And("Tutors' home page shall list {string}, served on 127.0.0.1", (_, title: string) => {
           expect(listed(title)).toHaveLength(1);
           expect(listed(title)[0].id).toMatch(/^127\.0\.0\.1:829\d$/);
@@ -207,6 +216,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
           expect(browser).toHaveLength(1);
           expect(browser![0]).toMatch(/^http:\/\/127\.0\.0\.1:82\d\d\/course\/127\.0\.0\.1:829\d$/);
         });
+        And("Studio's window shall be allowed to open that page in the browser", theBrowserMayOpenIt);
         And("the guide's build shall answer there, with the header a reader elsewhere needs", guideAnswers);
       });
     },

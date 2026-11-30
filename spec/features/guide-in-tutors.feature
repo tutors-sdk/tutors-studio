@@ -73,6 +73,7 @@ Feature: The Studio guide in Tutors
       And Tutors opens in the browser
       When the lecturer opens Tutors' home page
       Then the browser shall open Studio's own page on the reader inside Studio
+      And Studio's window shall be allowed to open that page in the browser
       And Tutors' home page shall list "Tutors Studio guide", served on 127.0.0.1
 
   @stu-0441 @ears-event
@@ -84,6 +85,7 @@ Feature: The Studio guide in Tutors
       And Tutors opens in the browser
       When the lecturer opens the Studio guide
       Then the browser shall open the guide in the reader inside Studio
+      And Studio's window shall be allowed to open that page in the browser
       And the guide's build shall answer there, with the header a reader elsewhere needs
 
   @stu-0442 @ears-unwanted
