@@ -72,6 +72,25 @@ export const offersSample = (courses: number): boolean => courses === 0;
 /** The folder the new course is created in: the name as Tutors names folders. */
 export const courseFolderName = (answers: Pick<CourseAnswers, "name">): string => slugify(answers.name);
 
+/** The new course's own folder inside `parent`, written with the separator the parent already uses (STU-0465). */
+export function coursePath(parent: string, answers: Pick<CourseAnswers, "name">): string {
+  const separator = parent.includes("\\") && !parent.includes("/") ? "\\" : "/";
+  return `${parent.replace(/[\\/]+$/, "")}${separator}${courseFolderName(answers)}`;
+}
+
+/** What New course says about where the course goes, and the way to put it somewhere else (STU-0465, STU-0464). */
+export const WHERE_WORDS = {
+  elsewhere: "Put it somewhere else…",
+  chooser: "Choose where to put this course's folder",
+  backHome: "Put it in the home folder",
+} as const;
+
+/** The line on New course's last step naming the folder Studio will make (STU-0465); `parent` is null while no home folder is set. */
+export const whereLine = (parent: string | null, answers: Pick<CourseAnswers, "name">): string =>
+  parent === null
+    ? `Studio has no home folder yet: it will ask where your courses live, keep that as home, and make ${courseFolderName(answers)} there.`
+    : `Studio will make the folder ${coursePath(parent, answers)}.`;
+
 /** Every answer that has to change before a course can be created, each naming its field. */
 export function checkAnswers(answers: CourseAnswers): AnswerProblem[] {
   const problems: AnswerProblem[] = [];

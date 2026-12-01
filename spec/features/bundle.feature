@@ -110,7 +110,7 @@ Feature: The Tutors inside Studio
       Given a Studio checkout whose reader was built at the pinned commit
       Then the dev command shall say nothing about the reader
 
-  @stu-0459 @ears-event
+  @stu-0467 @ears-event
   Rule: When a developer runs `pnpm tauri dev` or `pnpm tauri build` and the Studio guide's build is missing or older than guide/, the command shall build it first, and say so if it can't.
 
     Scenario: No guide built yet

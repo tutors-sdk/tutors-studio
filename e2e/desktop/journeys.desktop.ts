@@ -46,6 +46,10 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     await (await window.$("#name")).setValue(name);
     await press(window, "Continue");
     await (await window.$(choice(template))).click();
+    // The profile keeps the home folder an earlier journey set (STU-0463), so each journey puts its course in
+    // its own place (STU-0464) and waits until New course names that folder (STU-0465).
+    await press(window, "Put it somewhere else…");
+    await eventually(window, async () => (await window!.$("p.where").getText()).includes(parent), `New course didn't name ${parent}`);
     await press(window, "Create course");
     course = join(parent, folderFor(name));
     await eventually(window, () => existsSync(join(course, "course.md")), `Studio didn't make ${course}`);

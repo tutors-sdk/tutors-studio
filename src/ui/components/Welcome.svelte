@@ -33,7 +33,7 @@
     onDone();
   }
   async function chooseHome() {
-    const folder = await choose?.("Choose Studio's home folder, where your courses live");
+    const folder = await choose?.(HOME_WORDS.chooser);
     if (folder) choices.home = folder;
   }
   const change = <K extends keyof Appearance>(key: K, value: Appearance[K]) => onAppearance({ ...appearance, [key]: value });

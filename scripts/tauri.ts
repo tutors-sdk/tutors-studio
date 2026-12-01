@@ -2,7 +2,7 @@
 // Tutors reader inside Studio is built at the commit tutors-bundle.json pins (STU-0313, ADR 0067), and offers
 // to build it when it isn't: without it, Studio run from source can show a course only in a copy of Tutors of
 // your own. Before `pnpm tauri dev` or `pnpm tauri build`, it builds the Studio guide for the Tutors inside
-// Studio when its build is missing or older than guide/ (STU-0459), so Open the Studio guide works in Studio
+// Studio when its build is missing or older than guide/ (STU-0467), so Open the Studio guide works in Studio
 // run from source too. Everything else goes straight to Tauri.
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";

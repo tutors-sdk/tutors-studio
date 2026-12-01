@@ -22,7 +22,7 @@ On the course home, open **Start next year from this one**.
 
 1. Check the name. Studio suggests this one's with the year moved on.
 2. Optionally give the first day of teaching. The calendar starts on that week's Monday.
-3. Press **Make next year's course** and choose where to put its folder.
+3. Press **Make next year's course**. Studio makes its folder, named after it, in Studio's home folder.
 
 Studio makes a new course folder with the same weeks, content and outcomes, no release dates and nothing built, and opens it. This year's course stays exactly as it was.
 

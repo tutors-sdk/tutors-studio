@@ -3,17 +3,23 @@
   import { defaultShape, describeShape, MAX_PER_WEEK, MAX_WEEKS, type AnswerField, type AnswerProblem, type CourseAnswers } from "../../domain/new-course.ts";
   import { courseTemplates, REVIEW_FROM, sectionsFor, TEMPLATE_LENGTHS, type TemplateId } from "../../domain/templates.ts";
   import { exampleCourses, exampleItemCount } from "../../domain/example-courses.ts";
+  import CoursePlace from "./CoursePlace.svelte";
 
   interface Props {
     /** The answers' problems, from the domain's checkAnswers; the same check the create step runs. */
     check: (answers: CourseAnswers) => AnswerProblem[];
-    /** Creates the course, then opens the guide when `guided` (STU-0348); resolves to a reason when nothing was created. */
-    onCreate: (answers: CourseAnswers, guided: boolean) => Promise<string | null>;
+    /**
+     * Creates the course, in `elsewhere` when the lecturer put it somewhere else (STU-0464), then opens the guide
+     * when `guided` (STU-0348); resolves to a reason when nothing was created.
+     */
+    onCreate: (answers: CourseAnswers, guided: boolean, elsewhere?: string) => Promise<string | null>;
     onCancel: () => void;
     /** Whether the guide is offered first: a lecturer with no courses yet in Studio. */
     guidedFirst?: boolean;
+    /** Where the course goes: Studio's home folder, and a chooser for somewhere else; absent where nothing is made on disk. */
+    place?: { home: string | null; choose: () => Promise<string | null> };
   }
-  let { check, onCreate, onCancel, guidedFirst = false }: Props = $props();
+  let { check, onCreate, onCancel, guidedFirst = false, place }: Props = $props();
 
   const questions: { title: string; fields: AnswerField[] }[] = [
     { title: "What is the course called, and who teaches it?", fields: ["name"] },
@@ -40,6 +46,8 @@
   let shown = $state<AnswerProblem[]>([]);
   let creating = $state(false);
   let failure = $state("");
+  /** A folder the lecturer picked for this course instead of the home folder (STU-0464). */
+  let elsewhere = $state<string | null>(null);
   /** Guided mode (ADR 0071): after the course is made, Studio walks the lecturer through it week by week. */
   let guided = $state(untrack(() => guidedFirst));
 
@@ -68,7 +76,7 @@
       return;
     }
     creating = true;
-    failure = (await onCreate(answers(), guided)) ?? "";
+    failure = (await onCreate(answers(), guided, ...(elsewhere === null ? [] : [elsewhere]))) ?? "";
     creating = false;
   }
 </script>
@@ -189,6 +197,8 @@
         week later.
       </p>
     {/if}
+
+    {#if place && last()}<CoursePlace {place} {name} bind:elsewhere />{/if}
 
     {#if failure}<p class="problem" role="alert">{failure}</p>{/if}
 
