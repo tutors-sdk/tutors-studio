@@ -10,6 +10,11 @@ import { runBorrow, runHeadlessNew, runLibrary } from "../../src/adapters/cli/he
 import { borrowPlaces, repicked, type Picked } from "../../src/domain/borrow.ts";
 import { buildCourseMap, type MapNode } from "../../src/domain/course-map.ts";
 import type { LibraryItem } from "../../src/domain/library.ts";
+import { MemorySettings } from "../../src/adapters/settings/memory/memory-settings.ts";
+import { createRecentCourses } from "../../src/application/use-cases/recent-courses.ts";
+import { RecentList } from "../../src/ui/recent-list.svelte.ts";
+import { addPicksTo, libraryTargets } from "../../src/ui/week-library.ts";
+import type { OpenedCourse } from "../../src/ui/app-props.ts";
 
 const feature = await loadFeature("spec/features/week-library.feature");
 
@@ -179,6 +184,34 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
             ["Week 2", 1],
             ["Week 1 lab", 1],
           ]);
+        });
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer opens Your library with a course open, the Studio shall offer in Add picks to every course on the lecturer's list of courses as well as a new course, with the open course chosen.",
+    ({ RuleScenario }) => {
+      let recentList: RecentList;
+      let opened: OpenedCourse;
+      RuleScenario("A course reopened when Studio starts", ({ Given, When, Then }) => {
+        Given("Studio reopened {string} as it started, and the lecturer's courses are {string} and {string}", (_, open: string, first: string, second: string) => {
+          const recents = createRecentCourses(new MemorySettings({ recentCourses: [`/courses/${first}`, `/courses/${second}`] }));
+          // The start screen never showed, so the list was never read (the bug: Add picks to offered only the open course).
+          recentList = new RecentList({ list: () => recents.list(), forget: recents.forget, restore: recents.restore, open: async () => null });
+          opened = { key: `/courses/${open}`, name: open } as OpenedCourse;
+        });
+        When("the lecturer opens Your library", async () => {
+          // Opening the library reads the lecturer's courses again, as App.svelte's openLibrary does.
+          const app = readFileSync("src/ui/App.svelte", "utf8");
+          expect(app).toMatch(/const openLibrary = \(\) => \([^\n]*recentList\.refresh\(\)[^\n]*\(libraryOpen = true\)\);/);
+          await recentList.refresh();
+        });
+        Then("Add picks to shall offer {string}, {string} and {string}, with {string} chosen", (_, a: string, b: string, c: string, chosen: string) => {
+          const { courses } = libraryTargets({ course: opened, session: null, view: null, courses: recentList.courses, choose: () => {} });
+          const offered = addPicksTo(courses, true);
+          expect(offered.options.map((option) => option.label)).toEqual([a, b, c]);
+          expect(offered.options.find((option) => option.value === offered.chosen)?.label).toBe(chosen);
         });
       });
     },

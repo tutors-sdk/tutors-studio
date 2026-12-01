@@ -285,9 +285,9 @@
   const acceptQuiz = async (plan: Plan) => ((pane = null), await session?.acceptQuiz(plan));
 
   const openHistory = () => (pane = { kind: "history" });
-  const openLibrary = () => (voice.leftStart(), (settingsOpen = false), (libraryOpen = true));
+  const openLibrary = () => (voice.leftStart(), (settingsOpen = false), void recentList.refresh(), (libraryOpen = true));
   const closeLibrary = () => (libraryOpen = false);
-  /** The open course, which library picks go into (ADR 0070), and every course they can go to (STU-0449). */
+  /** The open course, which library picks go into (ADR 0070), and every course they can go to (STU-0449), read again as the library opens (STU-0468). */
   const pickTo = $derived(libraryTargets({ course, session, view, courses: recentList.courses, choose: (path) => (path ? open(path) : closeCourse()) }));
   /** What is open over the start screen, topmost first, for Back and Home (STU-0325). */
   /** The work queue's button and side panel, there only while the helper is (STU-0433). */
