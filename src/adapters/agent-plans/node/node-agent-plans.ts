@@ -27,6 +27,7 @@ export function nodeAgentPlans(folder: string, pid: () => number = () => process
   const key = (course: string) => courseKey(resolve(course), process.platform === "win32");
   const openFile = join(folder, "studio-open.json");
   const queue = join(folder, "agent-plans");
+  let handed = 0;
   const json = async (file: string): Promise<Record<string, unknown> | null> => {
     try {
       return JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
@@ -46,7 +47,8 @@ export function nodeAgentPlans(folder: string, pid: () => number = () => process
     },
     async hand(course, plan) {
       await mkdir(queue, { recursive: true });
-      const id = `${Date.now().toString(36).padStart(10, "0")}-${randomUUID().slice(0, 8)}`;
+      // Names sort oldest first: the time, then a count for plans handed in the same millisecond.
+      const id = `${Date.now().toString(36).padStart(10, "0")}-${(handed++).toString(36).padStart(6, "0")}-${randomUUID().slice(0, 8)}`;
       await writeFile(join(queue, `${id}.json`), `${JSON.stringify({ course: key(course), plan: JSON.parse(planToJson(plan)) })}\n`);
     },
     async waiting(course) {
