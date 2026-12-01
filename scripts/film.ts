@@ -22,7 +22,7 @@ export const captions = [
   "Studio shows the course the way Tutors will publish it, and it already passes Tutors' checks.",
   "Open a week, and drop the lecture slides onto it. Each PDF becomes a lecture card.",
   "Changed your mind? Put it back.",
-  "Write the week's page the way you would in a word processor.",
+  "Give the week's card the line students read under its title.",
   "Every change is kept in Changes, and can be undone.",
   "Check and publish says what is missing, in your words, and fixes what is safe to fix.",
   "Download Studio for your computer. Nothing else to install.",
@@ -104,16 +104,16 @@ async function walkthrough(page: Page, url: string): Promise<void> {
   }
 
   await caption(page, captions[6]);
-  await page.getByRole("button", { name: "Write", exact: true }).last().click();
-  const editor = page.locator(".ProseMirror");
-  await editor.waitFor();
+  await page.getByRole("button", { name: "Edit the card", exact: true }).click();
+  const line = page.getByLabel("The line under the title");
+  await line.waitFor();
   await pause(page, 1500);
-  await editor.locator("p").last().click({ clickCount: 3 });
-  await page.keyboard.type("Why JavaScript, where it runs, and your first program in the browser and in Node.", { delay: 45 });
+  await line.fill("");
+  await line.pressSequentially("Why JavaScript, where it runs, and your first program in the browser and in Node.", { delay: 45 });
   await pause(page, 1500);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await pause(page, 2500);
-  await page.getByRole("button", { name: "Save the page", exact: true }).click();
+  await page.getByRole("button", { name: "Save the card", exact: true }).click();
   await pause(page, 4000);
 
   await caption(page, captions[7]);

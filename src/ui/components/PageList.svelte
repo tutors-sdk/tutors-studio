@@ -40,11 +40,11 @@
     {#each pages as page (page.path)}
       <li>
         <span class="page-name">
-          {showFileNames ? page.path.slice(page.path.lastIndexOf("/") + 1) : pageName(page.path)}
+          {showFileNames ? page.path.slice(page.path.lastIndexOf("/") + 1) : page.card ? "Card" : pageName(page.path)}
           <span class="page-state" class:unwritten={!page.written && !savedNow.includes(page.path)}>{pageState(page)}</span>
         </span>
         <span class="page-actions">
-          {#if onWrite}<button class="quiet" onclick={() => onWrite(page.path)}>Write</button>{/if}
+          {#if onWrite}<button class="quiet" onclick={() => onWrite(page.path)}>{page.card ? "Edit the card" : "Write"}</button>{/if}
           {#if onEdit}<button class="quiet" onclick={() => onEdit(page.path)}>Edit the markdown</button>{/if}
           {#if onRemove}<button class="quiet" onclick={() => onRemove(page.path)} aria-label={`Remove the page ${pageName(page.path)}`}>Remove</button>{/if}
         </span>

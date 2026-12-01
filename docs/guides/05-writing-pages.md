@@ -2,7 +2,7 @@
 
 ## Write a page
 
-Every week, lecture, lab step and reading has a page. Under **…'s pages**, each page shows **Not written yet** while it still holds the starter text Studio made it with, or **Written** once you've saved your own words. Press **Write** to open it.
+Every lecture, lab step and reading has a page, and every week has a card (see [A week's card](#a-weeks-card)). Under **…'s pages**, each page shows **Not written yet** while it still holds the starter text Studio made it with, or **Written** once you've saved your own words. Press **Write** to open it.
 
 ![Writing a page, with the formatting bar](img/write.png)
 
@@ -14,6 +14,12 @@ Write the way you would in a word processor. The bar has **Heading**, **Bold**, 
 - If a page holds something plain writing can't keep, Studio says what it is and leaves that page to the markdown editor (Advanced mode).
 
 Press **Save**. Studio shows the plan: "Studio will save your changes to this page. Nothing else is touched." Press **Save the page** to write it, or **Keep writing**. What you save reads back exactly as you wrote it.
+
+## A week's card
+
+Tutors reads a week's own file (`topic.md`), and the own file of a unit, a lecture or a link, only for its card: the title, and the line under it as the card's summary. Nothing below that line is shown to students anywhere. So Studio lists that file as **Card**, with **Edit the card** in place of **Write**. It opens with just a **Title** and **The line under the title**.
+
+If the file already holds more writing, Studio shows it under **More writing on this card** and, for a week, offers to move it into a new reading in the same week, where students can read it. Press **Save** and the plan names the reading it will make. Leave the box unticked and the writing stays in the file as it is.
 
 ## The markdown editor (Advanced mode)
 
