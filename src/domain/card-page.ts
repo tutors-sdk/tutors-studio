@@ -74,7 +74,8 @@ export function noteFromRest(cardTitle: string, rest: string): string {
 }
 
 /** What the card editor calls the kind's card: "the week's card". */
-export const cardWord = (kind: string): string => (kind === "topic" ? "week" : kind === "github" ? "GitHub link" : kind === "web" ? "web link" : kind);
+export const cardWord = (kind: string): string =>
+  kind === "topic" ? "week" : kind === "paneltalk" ? "panel talk" : kind === "github" ? "GitHub link" : kind === "web" ? "web link" : kind;
 
 /** What the card editor says (Studio's own words about its editor, not a finding). */
 export const cardWords = {
