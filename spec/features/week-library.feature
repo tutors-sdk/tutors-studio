@@ -62,3 +62,11 @@ Feature: Adding from my library inside a week
       Then week 2 shall go in "A new week at the end of the course" and the lab in "Weeks 1–2: Week 1"
       And the lecturer chooses "A new course" in Add picks to
       And week 2 shall go in week 1 of the new course and the lab in week 1
+
+  @stu-0468 @ears-event
+  Rule: When the lecturer opens Your library with a course open, the Studio shall offer in Add picks to every course on the lecturer's list of courses as well as a new course, with the open course chosen.
+
+    Scenario: A course reopened when Studio starts
+      Given Studio reopened "Mobile" as it started, and the lecturer's courses are "Mobile" and "Games"
+      When the lecturer opens Your library
+      Then Add picks to shall offer "A new course", "Mobile" and "Games", with "Mobile" chosen

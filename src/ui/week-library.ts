@@ -38,3 +38,17 @@ export function libraryTargets(open: {
     course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session.apply(plan) } : undefined;
   return { into, courses: { list: courses, open: course && { path: course.key, name: view?.map.title ?? course.name }, choose } };
 }
+
+/**
+ * What Add picks to offers (STU-0449, STU-0468): a new course, then every course on the lecturer's list, with the open
+ * one first when it isn't on it, and which is chosen: the open course, or a new course ("") with none open.
+ */
+export function addPicksTo(courses: LibraryProps["courses"], into: boolean): { options: { value: string; label: string }[]; chosen: string } {
+  if (courses === undefined) return { options: [], chosen: "" };
+  const { list, open } = courses;
+  const listed = open === null || list.some((course) => course.path === open.path) ? list : [open, ...list];
+  return {
+    options: [{ value: "", label: "A new course" }, ...listed.map((course) => ({ value: course.path, label: course.name }))],
+    chosen: into && open ? open.path : "",
+  };
+}

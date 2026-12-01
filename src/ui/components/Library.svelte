@@ -22,6 +22,7 @@
   import Borrow from "./Borrow.svelte";
   import { borrowable, borrowPlaces, firstPlace, repicked, type BorrowPick } from "../../domain/borrow.ts";
   import { untrack } from "svelte";
+  import { addPicksTo } from "../week-library.ts";
 
   interface Props {
     library: LibraryScreen;
@@ -36,10 +37,8 @@
     courses?: { list: { path: string; name: string }[]; open: { path: string; name: string } | null; choose: (path: string | null) => void | Promise<void> };
   }
   let { library: screen, choose, onOpen, onClose, into, courses }: Props = $props();
-  /** Every course picks can go to: the lecturer's courses, with the open one even when it isn't among them. */
-  const targets = $derived(
-    courses === undefined ? [] : courses.open === null || courses.list.some((listed) => listed.path === courses.open!.path) ? courses.list : [courses.open, ...courses.list],
-  );
+  /** Every course picks can go to: the lecturer's courses, with the open one even when it isn't among them (STU-0468). */
+  const pickTo = $derived(addPicksTo(courses, into !== undefined));
   let switching = $state(false);
   async function target(event: Event) {
     const path = (event.currentTarget as HTMLSelectElement).value;
@@ -326,12 +325,11 @@
         </ul>
       {/if}
     {/if}
-    {#if targets.length > 0 && lends}
+    {#if pickTo.options.length > 1 && lends}
       <label class="target">
         Add picks to
-        <select value={into && courses?.open ? courses.open.path : ""} disabled={switching} onchange={target}>
-          <option value="">A new course</option>
-          {#each targets as listed (listed.path)}<option value={listed.path}>{listed.name}</option>{/each}
+        <select value={pickTo.chosen} disabled={switching} onchange={target}>
+          {#each pickTo.options as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
         </select>
       </label>
     {/if}
@@ -343,7 +341,7 @@
       <Compose bind:picks preview={screen.preview} onCreate={create} onRemove={(index) => (picks = picks.filter((_, at) => at !== index))} />
     {:else if lends}
       <p class="hint">
-        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. {targets.length > 0
+        To make a new course from these, press Pick from it on a course and pick its weeks, lectures and labs. {pickTo.options.length > 1
           ? "To add them to a course you have, choose it in Add picks to."
           : "To add them to a course you have, open that course, then press Your library."}
       </p>
