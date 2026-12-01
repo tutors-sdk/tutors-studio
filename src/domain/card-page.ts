@@ -7,7 +7,7 @@
 import { splitSettings } from "./plain-writing.ts";
 
 /** The kinds whose .md file Tutors shows only as a card (STU-0470). Not the course: the reader's course information shows course.md whole. */
-export const CARD_KINDS: readonly string[] = ["topic", "unit", "side", "talk", "web", "github", "archive"];
+export const CARD_KINDS: readonly string[] = ["topic", "unit", "side", "talk", "paneltalk", "web", "github", "archive"];
 
 /** The kinds that can hold a note, so writing on their card can move into one beside it (STU-0472). */
 export const NOTE_HOLDERS: readonly string[] = ["topic", "unit", "side"];
