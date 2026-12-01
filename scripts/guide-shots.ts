@@ -201,11 +201,10 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
-      await button(page, "Write").last().click();
-      const editor = page.locator(".ProseMirror");
-      await editor.waitFor();
-      await editor.locator("p").last().click({ clickCount: 3 });
-      await page.keyboard.type("Why JavaScript, where it runs, and your first program in the browser and in Node.");
+      await button(page, "Edit the card").click();
+      const line = page.getByLabel("The line under the title");
+      await line.waitFor();
+      await line.fill("Why JavaScript, where it runs, and your first program in the browser and in Node.");
       await page.waitForTimeout(300);
     },
   },
@@ -214,7 +213,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     take: async (page, url) => {
       await SHOTS.write.take(page, url);
       await button(page, "Save").click();
-      await button(page, "Save the page").waitFor();
+      await button(page, "Save the card").waitFor();
       await page.waitForTimeout(300);
     },
   },

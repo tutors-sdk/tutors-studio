@@ -11,6 +11,7 @@ import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
 import type { DroppedFile, TrayFile } from "../../domain/material.ts";
 import type { Attachment } from "../../domain/attachments.ts";
+import type { CardPage } from "../../domain/card-page.ts";
 import type { GuideWeek } from "../../domain/guided.ts";
 
 export interface CourseView {
@@ -43,6 +44,8 @@ export interface MaterialPlan {
 export interface PageEntry {
   path: string;
   written: boolean;
+  /** Tutors reads this page only as its folder's card: a title and the line under it (STU-0474). */
+  card?: boolean;
 }
 
 export interface OpenedPage {
@@ -50,6 +53,8 @@ export interface OpenedPage {
   markdown: string;
   /** Why the page can't be written plainly without losing part of it, or null when it can (ADR 0026). */
   plainProblem: string | null;
+  /** The page read as its folder's card, when Tutors shows it only as a card (STU-0470); absent for a page students read. */
+  card?: CardPage;
 }
 
 /** The plan that adds an item a lecturer named in their own words, and the folder it makes; or the sentence that says what to change first. */
@@ -202,6 +207,12 @@ export interface AuthoringPort {
    * that says why it can't be saved. Nothing is written.
    */
   planPage(opened: OpenedPage, markdown: string, attachments?: readonly Attachment[]): Promise<PagePlan>;
+  /**
+   * The plan that saves a card page with this title and summary, keeping the settings at its top (STU-0471). Its other
+   * writing moves into a new note beside it when `moveRest` and the folder can hold one (STU-0472), else stays in the
+   * file as it was (STU-0473). Nothing is written.
+   */
+  planCard(opened: OpenedPage, title: string, summary: string, moveRest: boolean): Promise<PagePlan>;
   /**
    * The plan that puts files a lecturer uploaded into an item, by what its kind takes: slides into a talk,
    * steps and their files into a lab, a reading into a note, a zip into an archive; or why it can't

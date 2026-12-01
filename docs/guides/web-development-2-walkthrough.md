@@ -50,7 +50,7 @@ From now on, every change you make in Studio rebuilds the course, and the Tutors
 ## 3. Write the course and week pages
 
 1. On the course home, open **Course details** and check the title and credits ([Arranging a course](06-arranging.md#course-details)).
-2. Open each week. Under the week's pages, press **Write** on the week's own page, write a line or two on what the week covers, and press **Save** then **Save the page**. The week's card in the Tutors window shows your words a moment later.
+2. Open each week. Under the week's pages, press **Edit the card** on the week's **Card**, write the line under the title on what the week covers, and press **Save** then **Save the card**. The week's card in the Tutors window shows your words a moment later.
 
 ## 4. Add each lecture's slides
 

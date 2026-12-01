@@ -42,6 +42,7 @@ import type { EngagementPort, WeekEngagement } from "../ports/engagement.ts";
 import { labBuilderUseCases } from "./lab-builder.ts";
 import { proposalUseCases } from "./proposals.ts";
 import { guidedUseCases } from "./guided.ts";
+import { cardUseCases } from "./cards.ts";
 
 export interface AuthoringDeps {
   fs: FileSystemPort;
@@ -131,6 +132,7 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
     }
     return found;
   };
+  const { cardOf, cardPages, planCard } = cardUseCases(deps);
   return {
     ...courseDetailsUseCases(deps),
     ...outcomeUseCases(deps),
@@ -363,7 +365,8 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
         .filter((entry) => entry.kind === "file" && extensionOf(entry.name) === "md")
         .map((entry) => joined(folder, entry.name))
         .sort();
-      return Promise.all(paths.map(async (path) => ({ path, written: !unwritten(text(await fs.read(path))) })));
+      const cards = await cardPages(paths);
+      return Promise.all(paths.map(async (path) => ({ path, written: !unwritten(text(await fs.read(path))), ...(cards.has(path) ? { card: true } : {}) })));
     },
 
     async binContents(): Promise<string[]> {
@@ -424,8 +427,11 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
 
     async openPage(path: string) {
       const markdown = text(await fs.read(path));
-      return { path, markdown, plainProblem: plainWritingProblem(markdown) };
+      const card = await cardOf(path, markdown);
+      return { path, markdown, plainProblem: plainWritingProblem(markdown), ...(card ? { card } : {}) };
     },
+
+    planCard,
 
     renderPage: (markdown: string) => deps.markdown?.render(markdown) ?? "",
 

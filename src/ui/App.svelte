@@ -14,7 +14,7 @@
   import CourseSidebar from "./components/CourseSidebar.svelte";
   import Companion from "./components/Companion.svelte";
   import PageEditor from "./components/PageEditor.svelte";
-  import PlainEditor from "./components/PlainEditor.svelte";
+  import Writing from "./components/Writing.svelte";
   import type { CompanionDestination, CompanionEvent } from "../application/companion/moments.ts";
   import { workspaceFeatures } from "../domain/workspace.ts";
   import { flatten, placeName, type MapNode } from "../domain/course-map.ts";
@@ -405,11 +405,10 @@
         />
       {:else if writing}
         {#key writing}
-          <PlainEditor
-            opened={writing}
+          <Writing
+            page={writing}
+            authoring={course.authoring}
             title={selectedNode?.title ?? writing.path}
-            onPlan={(markdown, attachments) => course!.authoring.planPage(writing!, markdown, attachments)}
-            onAttach={pageAttachesFiles(writing.path) ? (file, pending) => course!.authoring.attach(writing!.path, file, pending) : undefined}
             onAccept={acceptPage}
             onClose={() => (pane = null)}
             onSource={features.markdownEditor ? () => editPage(writing!.path) : undefined}
