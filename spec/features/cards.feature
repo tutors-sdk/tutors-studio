@@ -20,6 +20,11 @@ Feature: Card pages
       When the lecturer opens "unit-1/topic-03/note-01/note.md" to write
       Then Studio shall open it as a page to write
 
+    Scenario: The course's own page opens as a page
+      Given a course whose week "unit-1/topic-03" has a topic.md with a title, a summary and more writing
+      When the lecturer opens "course.md" to write
+      Then Studio shall open it as a page to write
+
   @stu-0471 @ears-event
   Rule: When the lecturer saves a card, the Studio shall plan the title as the file's first line and the line under the title as the line after it, keeping the settings at the file's top.
 

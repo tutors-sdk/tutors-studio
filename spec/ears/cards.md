@@ -1,6 +1,6 @@
 # Card pages
 
-Tutors reads the .md file of a course, week, unit, side, talk, web link, GitHub link or archive only for its card: the first line is the card's title and the line under it the card's summary, and nothing after that is shown anywhere. Studio edits such a file as a card, not as a page, and offers to move writing students would never see into a note beside it.
+Tutors reads the .md file of a week, unit, side, talk, web link, GitHub link or archive only for its card: the first line is the card's title and the line under it the card's summary, and nothing after that is shown anywhere. (A course's course.md is shown whole in the reader's course information, so it is a page.) Studio edits such a file as a card, not as a page, and offers to move writing students would never see into a note beside it.
 
 | Id       | Pattern    | Requirement                                                                                                                                                                                                                 |
 | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

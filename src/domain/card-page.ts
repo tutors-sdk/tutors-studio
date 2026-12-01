@@ -1,13 +1,13 @@
 /**
- * Card pages: the .md file of a course, week, unit, side, talk, web link, GitHub link or archive. Tutors reads
- * such a file only for its card: the first line is the card's title and the line under it the card's summary,
+ * Card pages: the .md file of a week, unit, side, talk, web link, GitHub link or archive. Tutors reads such a
+ * file only for its card: the first line is the card's title and the line under it the card's summary,
  * and nothing after that is shown anywhere (the generator's getMarkdown). Studio edits one as a card, not as a
  * page, and can move the writing after the summary into a note students can read. Pure.
  */
 import { splitSettings } from "./plain-writing.ts";
 
-/** The kinds whose .md file Tutors shows only as a card (STU-0470). */
-export const CARD_KINDS: readonly string[] = ["course", "topic", "unit", "side", "talk", "web", "github", "archive"];
+/** The kinds whose .md file Tutors shows only as a card (STU-0470). Not the course: the reader's course information shows course.md whole. */
+export const CARD_KINDS: readonly string[] = ["topic", "unit", "side", "talk", "web", "github", "archive"];
 
 /** The kinds that can hold a note, so writing on their card can move into one beside it (STU-0472). */
 export const NOTE_HOLDERS: readonly string[] = ["topic", "unit", "side"];

@@ -59,6 +59,11 @@ describeFeature(feature, ({ Rule }) => {
         When("the lecturer opens {string} to write", opens);
         Then("Studio shall open it as a page to write", () => expect(opened.card).toBeUndefined());
       });
+      RuleScenario("The course's own page opens as a page", ({ Given, When, Then }) => {
+        Given(`a course whose week "unit-1/topic-03" has a topic.md with a title, a summary and more writing`, week3);
+        When("the lecturer opens {string} to write", opens);
+        Then("Studio shall open it as a page to write", () => expect(opened.card).toBeUndefined());
+      });
     },
   );
 
