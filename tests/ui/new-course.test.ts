@@ -12,6 +12,19 @@ const start = async () => {
 };
 
 describe("the New course screen", () => {
+  it("names the folder it will make in the home folder, and puts one course somewhere else (STU-0465, STU-0464)", async () => {
+    const onCreate = vi.fn().mockResolvedValue(null);
+    const choose = vi.fn().mockResolvedValue("D:\\Archive");
+    render(NewCourse, { check: checkAnswers, onCreate, onCancel: vi.fn(), place: { home: "C:\\Users\\leigh\\Courses", choose } });
+    await fireEvent.input(screen.getByLabelText("Course name"), { target: { value: "Web Development II" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText(/Studio will make the folder C:\\Users\\leigh\\Courses\\web-development-ii\./)).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Put it somewhere else…" }));
+    expect(await screen.findByText(/Studio will make the folder D:\\Archive\\web-development-ii\./)).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Create course" }));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ name: "Web Development II" }), false, "D:\\Archive");
+  });
+
   it("offers a reference course from a list, one template and the lecturer's own week", async () => {
     await start();
     expect(screen.getAllByRole("radio").map((radio) => radio.closest("label")!.querySelector(".choice-name")!.textContent)).toEqual([

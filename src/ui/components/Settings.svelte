@@ -93,7 +93,7 @@
     await preferences.setTutorsWindow(on);
   }
   async function chooseHome() {
-    const folder = await tutors?.choose("Choose Studio's home folder, where your courses live");
+    const folder = await tutors?.choose(HOME_WORDS.chooser);
     if (!folder) return;
     await preferences.setHome(folder);
     home = folder;

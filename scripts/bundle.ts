@@ -325,7 +325,7 @@ export function readerState(root = "."): "missing" | "stale" | "ready" {
   }
 }
 
-/** Whether the guide's build is there and no older than every file of guide/, so `pnpm tauri` knows to build it (STU-0459). */
+/** Whether the guide's build is there and no older than every file of guide/, so `pnpm tauri` knows to build it (STU-0467). */
 export function guideState(root = "."): "missing" | "stale" | "ready" {
   const built = join(root, GUIDE_BUILD, "tutors.json");
   if (!existsSync(built)) return "missing";

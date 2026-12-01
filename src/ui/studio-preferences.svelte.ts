@@ -1,6 +1,7 @@
 import type { PreferencesPort } from "../application/ports/preferences.ts";
 import { claudeModels } from "../domain/assistant.ts";
 import { appearanceAttributes, stepTextSize, type Appearance } from "../domain/appearance.ts";
+import { HOME_WORDS } from "../domain/welcome.ts";
 
 /**
  * The lecturer's settings as the window uses them: Advanced mode, the hidden companion, the appearance (with
@@ -83,9 +84,14 @@ export class StudioPreferences {
     this.home = await this.#preferences.home();
   }
 
+  /** Read again after something else set it, such as the first course made with no home yet (STU-0463). */
+  async readHome() {
+    this.home = await this.#preferences.home();
+  }
+
   /** Set home or Change home (STU-0422): a folder the lecturer chooses becomes Studio's home; cancelling keeps the one there was. */
   async chooseHome(choose: (title: string) => Promise<string | null>) {
-    const folder = await choose("Choose Studio's home folder, where your courses live");
+    const folder = await choose(HOME_WORDS.chooser);
     if (folder === null) return;
     await this.#preferences.setHome(folder);
     this.home = folder;

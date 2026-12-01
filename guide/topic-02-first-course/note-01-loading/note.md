@@ -34,7 +34,7 @@ It then makes a week for each week number it finds in your file and folder names
 | `03-forms.pdf`                | 3                        |
 | `marks.xlsx`                  | none: it stays behind    |
 
-You choose where the new course goes. **The folder you loaded is never changed.** Files Studio couldn't place stay in your folder, so you can drop them on a week once the course is made.
+The new course goes in Studio's home folder, in a folder named after it. **The folder you loaded is never changed.** Files Studio couldn't place stay in your folder, so you can drop them on a week once the course is made.
 
 Want to try it? Week 5 has **Sample material to load**, a zip of a small folder of material: unzip it and load the folder.
 

@@ -81,10 +81,11 @@ export const TUTORS_WINDOW = {
 /** Studio's home folder, on the start screen and in the welcome (STU-0421, STU-0422). */
 export const HOME_WORDS = {
   heading: "Home folder",
-  about: "Where your courses live. Studio's folder chooser starts here, for a new course or anything else you choose.",
+  about: "Where your courses live. A new course is made here, in a folder named after it, and Studio's folder chooser starts here.",
   none: "No home folder yet: Studio's chooser starts where you last chose a folder.",
   set: "Set home",
   change: "Change home",
+  chooser: "Choose Studio's home folder, where your courses live",
 } as const;
 
 /** What the start screen says of the home folder (STU-0421). */

@@ -237,7 +237,7 @@ pub fn guide_folder(resources: Option<PathBuf>) -> Option<PathBuf> {
         std::env::var_os("TUTORS_GUIDE").map(PathBuf::from),
         resources.map(|dir| dir.join("guide")),
         // `pnpm tauri dev`, and a `pnpm tauri build` without tauri.reader.conf.json, copy no guide: there, the
-        // guide `pnpm tauri` built in the source tree (STU-0459). An installer carries its own, found first.
+        // guide `pnpm tauri` built in the source tree (STU-0467). An installer carries its own, found first.
         Some(
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("resources")

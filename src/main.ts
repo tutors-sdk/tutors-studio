@@ -4,6 +4,7 @@
  * stands in, so the UI can be worked on without a desktop build.
  */
 import { chooserStart } from "./domain/welcome.ts";
+import { courseParent } from "./application/use-cases/course-place.ts";
 import { mount } from "svelte";
 import "./ui/paper-tokens.css";
 import "./ui/studio-base.css";
@@ -139,7 +140,7 @@ type OpenedCourse = {
 /** Library picks copied into this course, as a plan the lecturer accepts (ADR 0070). */
 const borrowInto = (course: FileSystemPort) => (picks: BorrowPick[]) => planBorrow(composeDeps, course, picks);
 
-/** Next year's course from this one (STU-0199): made whole in a folder the lecturer picks, then opened. */
+/** Next year's course from this one (STU-0199): made whole in Studio's home folder, then opened. */
 const rollOverFrom =
   (source: FileSystemPort) =>
   async (answers: RollOverAnswers): Promise<OpenedCourse | { reason: string } | null> => {
@@ -333,14 +334,15 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
 }
 
 /**
- * Where a new course goes: a folder the lecturer picks (in a plain browser, memory), with the step that
- * makes the course's own folder inside it. Null when the lecturer cancelled.
+ * Where a new course goes: Studio's home folder with no chooser, a place the lecturer picked for this course,
+ * or, with no home yet, the folder they pick once as home (STU-0462..0464); in a plain browser, memory. With
+ * the step that makes the course's own folder, named after it, inside. Null when the lecturer cancelled.
  */
-async function coursePlace(): Promise<{ makeFolder: (name: string) => Promise<FileSystemPort>; root: () => string | null } | null> {
+async function coursePlace(elsewhere?: string): Promise<{ makeFolder: (name: string) => Promise<FileSystemPort>; root: () => string | null } | null> {
   if (!inTauri) return { makeFolder: () => Promise.resolve(new MemoryFileSystem({})), root: () => null };
   const { tauriCourseFolder } = await import("./adapters/fs/tauri/tauri-fs.ts");
-  const parent = await chooseFolder("Choose where to put the course folder");
-  if (typeof parent !== "string") return null;
+  const parent = await courseParent({ home: () => settings.get("homeFolder"), setHome: (folder) => settings.set("homeFolder", folder), choose: chooseFolder }, elsewhere);
+  if (parent === null) return null;
   const make = tauriCourseFolder(parent);
   let root: string | null = null;
   return {
@@ -370,9 +372,9 @@ async function openedNew(name: string, fs: FileSystemPort, root: string | null):
   };
 }
 
-/** Creates the course in a folder the lecturer picks (in a plain browser, in memory) and opens it. */
-async function createCourse(answers: CourseAnswers): Promise<OpenedCourse | { reason: string } | null> {
-  const place = await coursePlace();
+/** Creates the course in its own folder in Studio's home, or where the lecturer put it instead (in a plain browser, in memory), and opens it. */
+async function createCourse(answers: CourseAnswers, elsewhere?: string): Promise<OpenedCourse | { reason: string } | null> {
+  const place = await coursePlace(elsewhere);
   if (place === null) return null;
   const created = await createNewCourse({ rules: courseRules, newId: () => crypto.randomUUID(), makeFolder: place.makeFolder }, answers);
   if (!created.ok) return { reason: created.reason };
@@ -443,7 +445,7 @@ const library: LibraryScreen = {
     const planned = await planComposedCourse(composeDeps, answers, picks);
     return planned.ok ? { ok: true, summary: planned.compose.plan.summary, notes: planned.compose.notes } : planned;
   },
-  // Composing a course (ADR 0062): always a copy, made in a folder the lecturer picks, then opened.
+  // Composing a course (ADR 0062): always a copy, made in Studio's home folder, then opened.
   async create(answers, picks) {
     const place = await coursePlace();
     if (place === null) return null;

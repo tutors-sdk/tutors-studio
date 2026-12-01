@@ -91,8 +91,11 @@ export interface AppProps {
   /** Guided creation: the answers' check, and the step that creates the course. */
   newCourse: {
     check: (answers: CourseAnswers) => AnswerProblem[];
-    /** Creates the course and opens it, or resolves to the reason nothing was created; null when the lecturer cancelled. */
-    create: (answers: CourseAnswers) => Promise<OpenedCourse | { reason: string } | null>;
+    /**
+     * Creates the course in its own folder in Studio's home folder, or inside `elsewhere` when the lecturer put it
+     * somewhere else (STU-0462, STU-0464), and opens it; resolves to the reason nothing was created; null when cancelled.
+     */
+    create: (answers: CourseAnswers, elsewhere?: string) => Promise<OpenedCourse | { reason: string } | null>;
   };
   /** The Studio guide, a Tutors course about Studio that this build carries (STU-0356, ADR 0072): opened, or the reason nothing was made; null when cancelled. */
   studioGuide?: { open: () => Promise<OpenedCourse | { reason: string } | null> };
