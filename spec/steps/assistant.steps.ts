@@ -157,6 +157,29 @@ describeFeature(feature, ({ Rule }) => {
     },
   );
 
+  Rule(
+    "The Studio shall ask Ollama on this computer without naming the window it asks from, so that Ollama answers the installed Studio on every operating system.",
+    ({ RuleScenarioOutline }) => {
+      RuleScenarioOutline("The installed Studio finds Ollama's models and asks a model", ({ Given, When, Then, And }, variables) => {
+        Given("a course with a folder named {string} that the lecturer has not allowed any remote assistant to read", course(false));
+        // Tauri's HTTP client names the window as the Origin unless told otherwise; Ollama refuses the ones it doesn't allow.
+        And("the installed Studio's window is <origin>, as on <system>", () => {
+          ollama = new FakeOllama([], { windowOrigin: variables.origin });
+        });
+        And("Ollama on this computer has the models {string}", holds);
+        When("the lecturer chooses a model on this computer in Settings", choseLocal);
+        Then("Settings shall offer {string}", async (_: unknown, names: string) =>
+          expect((await preferences.localModels())?.map((model) => model.name)).toEqual(names.split(", ")),
+        );
+        When("the lecturer asks for an explanation of {string}", asks);
+        Then("the explanation shall be the local model's answer", () =>
+          expect(explanation).toEqual({ text: "Students won't see Week 3 until it is a week Tutors knows.", by: "assistant", problem: "" }),
+        );
+        And("no request to Ollama shall have named the window", () => expect(ollama.requests.every((request) => request.origin === undefined)).toBe(true));
+      });
+    },
+  );
+
   Rule("If Ollama is not running on this computer, then the Studio shall explain with the rule's own message and say how to start Ollama.", ({ RuleScenario }) => {
     RuleScenario("Ollama is closed", ({ Given, When, Then, And }) => {
       Given("a course with a folder named {string} that the lecturer allowed Claude to read", course(true));

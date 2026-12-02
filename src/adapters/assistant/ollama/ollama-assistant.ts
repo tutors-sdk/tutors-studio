@@ -20,6 +20,14 @@ import type { LocalModel } from "../../../domain/assistant.ts";
 /** Where Ollama listens on this computer, and the only place this adapter sends anything (ADR 0028). */
 export const OLLAMA = "http://127.0.0.1:11434";
 
+/**
+ * Sent on every request so that no Origin reaches Ollama (STU-0476). Tauri's HTTP client otherwise names the
+ * window as the Origin, and Ollama turns away the installed Windows build's `http://tauri.localhost`, which is not
+ * on its list of allowed origins. An empty Origin tells the client (built with `unsafe-headers`) to send none;
+ * the browser preview's own fetch drops the header and sends its localhost origin, which Ollama allows.
+ */
+const NO_ORIGIN = { origin: "" };
+
 const NOT_RUNNING = "Studio couldn't reach Ollama on this computer. Open the Ollama app (or run ollama serve), then try again.";
 
 export interface OllamaOptions {
@@ -34,7 +42,7 @@ async function call(send: typeof fetch, path: string, body?: unknown): Promise<u
   try {
     response = await send(
       `${OLLAMA}${path}`,
-      body === undefined ? { method: "GET" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+      body === undefined ? { method: "GET", headers: NO_ORIGIN } : { method: "POST", headers: { ...NO_ORIGIN, "content-type": "application/json" }, body: JSON.stringify(body) },
     );
   } catch {
     throw new AssistantUnavailable(NOT_RUNNING);
