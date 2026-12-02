@@ -4,7 +4,18 @@ import type { LocalModel } from "../../src/domain/assistant.ts";
 export interface OllamaRequest {
   url: string;
   method: string;
+  /** The Origin Ollama received, if any. */
+  origin?: string;
   body: { model?: string; stream?: boolean; messages?: { role: string; content: string }[] } | null;
+}
+
+/**
+ * The origins Ollama answers by default (OLLAMA_ORIGINS adds more): localhost, 127.0.0.1 and 0.0.0.0 on any
+ * port over http or https, and the app://, file://, tauri://, vscode-webview:// and vscode-file:// schemes.
+ * The installed Windows build's window, http://tauri.localhost, is not among them.
+ */
+export function ollamaAllows(origin: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/.test(origin) || /^(app|file|tauri|vscode-webview|vscode-file):\/\//.test(origin);
 }
 
 /**
@@ -16,14 +27,17 @@ export class FakeOllama {
   readonly requests: OllamaRequest[] = [];
   constructor(
     public models: LocalModel[] = [],
-    private readonly options: { running?: boolean; answer?: string } = {},
+    private readonly options: { running?: boolean; answer?: string; windowOrigin?: string } = {},
   ) {}
 
   fetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const url = String(input);
     const body = init.body === undefined ? null : (JSON.parse(String(init.body)) as OllamaRequest["body"]);
-    this.requests.push({ url, method: init.method ?? "GET", body });
+    const asked = new Headers(init.headers).get("origin");
+    const origin = asked === null ? this.options.windowOrigin : asked === "" ? undefined : asked;
+    this.requests.push({ url, method: init.method ?? "GET", body, ...(origin === undefined ? {} : { origin }) });
     if (this.options.running === false) throw new TypeError("fetch failed: connection refused");
+    if (origin !== undefined && !ollamaAllows(origin)) return new Response(null, { status: 403 });
     const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
     const path = new URL(url).pathname;
     if (path === "/api/tags") return json(200, { models: this.models.map((model) => ({ ...model, model: model.name, details: {} })) });

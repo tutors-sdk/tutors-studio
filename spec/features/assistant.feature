@@ -72,6 +72,26 @@ Feature: Claude explains what is wrong with a course
       Then the explanation shall be the rule's own message
       And the Studio shall say "Studio couldn't reach Ollama on this computer. Open the Ollama app (or run ollama serve), then try again."
 
+  @stu-0476 @ears-ubiquitous
+  Rule: The Studio shall ask Ollama on this computer without naming the window it asks from, so that Ollama answers the installed Studio on every operating system.
+
+    Scenario Outline: The installed Studio finds Ollama's models and asks a model
+      Given a course with a folder named "Week 3" that the lecturer has not allowed any remote assistant to read
+      And the installed Studio's window is <origin>, as on <system>
+      And Ollama on this computer has the models "llama3.2:3b"
+      When the lecturer chooses a model on this computer in Settings
+      Then Settings shall offer "llama3.2:3b"
+      When the lecturer asks for an explanation of "Week 3"
+      Then the explanation shall be the local model's answer
+      And no request to Ollama shall have named the window
+
+      Examples:
+        | origin                 | system                         |
+        | http://tauri.localhost | Windows                        |
+        | https://tauri.localhost | Windows with the https scheme |
+        | tauri://localhost      | macOS and Linux                |
+        | http://localhost:1420  | the browser preview            |
+
   @stu-0079 @ears-event
   Rule: When the lecturer chooses a model on this computer, the Studio shall offer the models Ollama already has, smallest first, and use the smallest until the lecturer picks another.
 
