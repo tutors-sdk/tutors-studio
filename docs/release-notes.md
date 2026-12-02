@@ -17,6 +17,12 @@ IT departments: `Tutors-Studio-Windows.msi` installs for every user of a machine
 
 Every file here was installed and opened on a clean macOS, Windows, Ubuntu 22.04 and Ubuntu 24.04 machine before this release was made.
 
+## Studio 1.0.1
+
+**A model on this computer works again once Studio is installed.** In 1.0.0, Studio installed on Windows couldn't find Ollama or any of its models, and said Ollama wasn't running even when it was. Ollama turned Studio away because of the address Studio's window has once installed. Studio 1.0.1 asks Ollama in a way it answers on Windows, macOS and Linux, with nothing to set up in Ollama. Choose **A model on this computer** in **Settings** to see your models.
+
+Everything else is as in 1.0, described below.
+
 ## Studio 1.0
 
 Tutors Studio is a desktop app for lecturers who build courses for [Tutors](https://tutors.dev). It shows your course folder the way Tutors will publish it, tells you in plain words what students won't see and why, and fixes it for you. You don't need to know Git, markdown or how Tutors reads folders.
