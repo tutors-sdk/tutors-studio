@@ -111,6 +111,26 @@ export const USUAL_ICON: Record<StarterKind | "topic" | "course", string> = {
   link: "fluent-color:link-24",
 };
 
+/** The usual icon Studio draws for a card of any Tutors kind with no picture or icon of its own (STU-0492). */
+const KIND_ICON: Record<string, string> = {
+  course: USUAL_ICON.course,
+  topic: USUAL_ICON.topic,
+  unit: "fluent-color:board-24",
+  side: "fluent-color:board-24",
+  talk: USUAL_ICON.slides,
+  paneltalk: USUAL_ICON.slides,
+  tutorial: USUAL_ICON["lab-sheet"],
+  lab: "fluent-color:notebook-24",
+  note: "fluent-color:document-text-24",
+  panelnote: "fluent-color:document-text-24",
+  web: USUAL_ICON.link,
+  github: "fluent-color:code-24",
+  archive: "fluent-color:toolbox-24",
+  panelvideo: "fluent-color:video-24",
+  quiz: "fluent-color:checkbox-24",
+};
+export const usualIconFor = (kind: string | null): string => (kind !== null && KIND_ICON[kind]) || USUAL_ICON.topic;
+
 export const newTopic = (n: number): StarterTopic => ({ title: `Topic ${n}`, summary: "", look: { kind: "usual" }, items: [newItem("slides")] });
 export const newItem = (kind: StarterKind): StarterItem => ({ kind, title: KIND_WORDS[kind].name, summary: "", look: { kind: "usual" }, pdf: null, url: "" });
 

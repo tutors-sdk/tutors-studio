@@ -41,9 +41,13 @@ export type NodeArrange = {
   details: () => Promise<CourseDetails>;
   planDetails: (wanted: { title: string; credits: string; start: string | null }) => Promise<ArrangePlan>;
   cardPicture: (folder: string) => Promise<CardPicture>;
+  /** The cards inside a folder, drawn on its list (STU-0492); absent, the list shows each kind's usual icon. */
+  cardPictures?: (folder: string) => Promise<Record<string, CardPicture>>;
   planPicture: (folder: string, file: DroppedFile) => Promise<ArrangePlan>;
   /** Takes a card's picture or icon away (STU-0369); without it the card offers only a new picture. */
   planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
+  /** Plans an Iconify icon on a folder's card (STU-0493); absent, the card offers only a picture. */
+  planIcon?: (folder: string, icon: string) => Promise<ArrangePlan>;
   /** An item's own upload, by what its kind takes (STU-0341 to STU-0347): its plan is shown in the same box. */
   planUpload?: (item: string, files: DroppedFile[]) => Promise<ArrangePlan>;
   /** The lab builder (feature 10): a lab's steps, and the plan for a change to them. */

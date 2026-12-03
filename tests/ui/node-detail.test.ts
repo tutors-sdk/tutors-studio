@@ -119,10 +119,31 @@ describe("the week screen", () => {
     expect(screen.queryByRole("button", { name: "Hide from students" })).toBeNull();
   });
 
-  it("names the card's picture and never draws it", async () => {
-    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: arrange() });
+  it("names the card's picture and draws it beside its name (STU-0492)", async () => {
+    const image = "data:image/png;base64,UE5H";
+    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: arrange({ cardPicture: vi.fn(async () => ({ kind: "picture" as const, name: "topic.png", image })) }) });
     await waitFor(() => expect(screen.getByText("topic.png")).toBeTruthy());
-    expect(document.querySelector("img")).toBeNull();
+    await waitFor(() => expect([...document.querySelectorAll("img")].some((img) => img.getAttribute("src") === image)).toBe(true));
+  });
+
+  it("draws each item on the week's list with its picture, or the usual icon for its kind (STU-0492)", async () => {
+    const image = "data:image/png;base64,UE5H";
+    const cardPictures = vi.fn(async () =>
+      Object.fromEntries(week.children.map((child, i) => [child.path, i === 0 ? { kind: "picture" as const, name: "a.png", image } : { kind: "usual" as const }])),
+    );
+    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: arrange({ cardPictures }) });
+    await waitFor(() => expect(cardPictures).toHaveBeenCalledWith(week.path));
+    await waitFor(() => expect([...document.querySelectorAll(".items img")].map((img) => img.getAttribute("src"))).toContain(image));
+    expect(document.querySelectorAll(".items img").length).toBe(week.children.filter((child) => !child.excluded).length);
+  });
+
+  it("offers an icon from the picker and plans it for the card (STU-0493)", async () => {
+    const planIcon = vi.fn(async () => ({ ok: false as const, message: "" }));
+    const plans = arrange({ planIcon });
+    render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: plans });
+    await fireEvent.click(await screen.findByRole("button", { name: "Choose an icon" }));
+    await fireEvent.click(screen.getByRole("button", { name: "code" }));
+    expect(planIcon).toHaveBeenCalledWith(week.path, "fluent-color:code-24");
   });
 });
 
