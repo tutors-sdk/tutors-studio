@@ -46,7 +46,7 @@ import { gitPublish } from "./adapters/publish/git/git-publish.ts";
 import { createHandOff } from "./application/use-cases/hand-off.ts";
 
 /**
- * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|picture <folder> <file>|picture-off <folder>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
+ * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|picture <folder> <file>|picture-off <folder>|icon <folder> <iconify name>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
  * without a window. Same use cases as the app, over node:fs, so any journey can be replayed from a
  * terminal or CI.
  */
@@ -158,8 +158,8 @@ if (args[0] === "compose") {
     process.exitCode = await runPicture(authoring, target, { path: basename(formFile ?? ""), bytes: new Uint8Array(readFileSync(formFile ?? "")) }, print);
   } else {
     const form = formFile === undefined ? undefined : JSON.parse(readFileSync(formFile, "utf8"));
-    // `tag <item> LO1,LO3` and `release <week> YYYY-MM-DD` take two words; every other command one.
-    const twoWords = command === "tag" || command === "release";
+    // `tag <item> LO1,LO3`, `release <week> YYYY-MM-DD` and `icon <folder> <iconify name>` take two words; every other command one.
+    const twoWords = command === "tag" || command === "release" || command === "icon";
     const given = twoWords ? args.slice(2).join(" ") : target;
     process.exitCode = await runHeadless(authoring, command, print, given, twoWords ? undefined : form);
   }

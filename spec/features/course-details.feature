@@ -62,11 +62,27 @@ Feature: Course details and card pictures
       Then the command shall print '"slides.pdf" is not a picture a card can show. Choose a PNG, JPG, JPEG, GIF or SVG file.'
       And the course shall be as it was
 
-  @stu-0108 @ears-ubiquitous
-  Rule: The Studio shall name a card's picture by its file name and never draw it.
+  @stu-0492 @ears-ubiquitous
+  Rule: The Studio shall draw each card in the course with the picture, icon or usual icon Tutors shows on it, on its list and beside the picture's file name.
 
     Scenario: What each card shows
       Given a two-week course called "Web Development" by "Leigh"
-      Then the card for "topic-01" shall show the picture "topic.png"
-      And the card for "topic-02" shall show its icon
+      Then the card for "topic-01" shall draw the picture "topic.png"
+      And the card for "topic-02" shall show the icon "fluent-color:book-24"
       And the card for "topic-02/talk-01-css" shall show the usual icon
+      And the list in "topic-02" shall show the usual icon for "topic-02/talk-01-css"
+
+  @stu-0493 @ears-event
+  Rule: When a lecturer chooses an icon for a card, the Studio shall show a plan that writes the icon's Iconify name into the card's settings and moves any picture in its folder to the bin.
+
+    Scenario: An icon for week 1, which had a picture
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer chooses the icon "fluent-color:code-24" for "topic-01"
+      Then the command shall print 'Done: Show an icon on the card for "Week 1".'
+      And "topic-01/topic.md" shall begin with the icon "fluent-color:code-24"
+      And the course shall have ".tutors-bin/topic.png"
+
+    Scenario: An icon for the course
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer chooses the icon "fluent-color:trophy-24" for the course
+      Then "properties.yaml" shall begin with the icon "fluent-color:trophy-24"

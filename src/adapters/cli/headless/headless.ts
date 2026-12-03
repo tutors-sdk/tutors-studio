@@ -52,13 +52,18 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "engagement") return runEngagement(authoring, print);
   if (command === "files") return runFiles(authoring, target, print);
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
+  // `icon <folder> <iconify name>`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493).
+  if (command === "icon") {
+    const at = target.lastIndexOf(" ");
+    return applyPlanned(authoring, await authoring.planIcon(at === -1 ? "" : target.slice(0, at).trim(), target.slice(at + 1)), print);
+  }
   // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
   if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);
   // Labs in lab-… folders renamed to Tutors' book-… (STU-0457).
   if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off or lab-names.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon or lab-names.`,
     );
     return 2;
   }
