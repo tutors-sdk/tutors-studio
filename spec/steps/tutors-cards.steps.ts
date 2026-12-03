@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { bundleCards } from "../../scripts/bundle.ts";
-import { BUNDLED_CARDS, bundledTutorsCards } from "../../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { BUNDLED_CARDS } from "../../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { bundledTutorsCardsModule } from "../../src/adapters/tutors-cards/bundled/bundled-tutors-cards-module.ts";
 import { expect } from "vitest";
 import { NodeFileSystem, nodeCourseFolder } from "../../src/adapters/fs/node/node-fs.ts";
 import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-adapter.ts";
@@ -234,7 +235,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     RuleScenario("The cards inside Studio", ({ When, Then, And }) => {
       let carried: string;
       When("the lecturer asks for the Tutors cards Studio carries", async () => {
-        carried = await bundledTutorsCards.read();
+        carried = await bundledTutorsCardsModule.read();
       });
       Then("they shall be a card catalogue of more than {int} courses", (_, most: number) => {
         const got = readTutorsCards(carried);
@@ -244,7 +245,8 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         const main = readFileSync("src/main.ts", "utf8");
         expect(main).toContain("cards: bundledTutorsCards,");
         expect(main).not.toContain("httpTutorsCards");
-        expect(readFileSync("src/headless.ts", "utf8")).toContain("from === null ? bundledTutorsCards");
+        expect(readFileSync("src/headless.ts", "utf8")).toContain("from === null ? bundledTutorsCardsModule");
+        expect(readFileSync(BUNDLED_CARDS.replace("catalogue-cards.json", "bundled-tutors-cards.ts"), "utf8")).toContain('import("./catalogue-cards.json?url")');
         expect(readFileSync("src-tauri/tauri.conf.json", "utf8")).not.toContain("raw.githubusercontent.com");
       });
     });

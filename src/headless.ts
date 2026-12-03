@@ -36,7 +36,7 @@ import { nodeInsideTutors } from "./adapters/local-tutors/node/node-inside-tutor
 import { createLiveTutors } from "./application/use-cases/live-tutors.ts";
 import { BUILD_FOLDER } from "./domain/publish.ts";
 import { nodeLibrary } from "./adapters/library/node/node-library.ts";
-import { bundledTutorsCards } from "./adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { bundledTutorsCardsModule } from "./adapters/tutors-cards/bundled/bundled-tutors-cards-module.ts";
 import { httpTutorsCards } from "./adapters/tutors-cards/http/http-tutors-cards.ts";
 import { fileTutorsCards } from "./adapters/tutors-cards/node/node-tutors-cards.ts";
 import { runCards } from "./adapters/cli/headless/cards.ts";
@@ -79,7 +79,7 @@ if (args[0] === "compose") {
   // The Tutors cards Studio carries (ADR 0080, STU-0508), or --from a file or an address such as the harness's latest.
   const at = args.indexOf("--from");
   const from = at < 0 ? null : (args[at + 1] ?? "");
-  const port = from === null ? bundledTutorsCards : /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
+  const port = from === null ? bundledTutorsCardsModule : /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
   const rest = at < 0 ? args.slice(1) : args.slice(1).filter((_, i) => i !== at - 1 && i !== at);
   process.exitCode = await runCards({ cards: tutorsCardUseCases({ cards: port, rules: courseRules, newId }), course: (folder) => new NodeFileSystem(folder) }, rest, print);
 } else if (args[0] === "library") {
