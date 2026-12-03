@@ -41,6 +41,7 @@ async function webDev(page: Page, url: string): Promise<void> {
   await start(page, url);
   await quietHelper(page);
   await button(page, "Start a new course").click();
+  await button(page, "More ways to start a course").click();
   await page.locator("#name").fill("Web Development II");
   await page.locator("#lecturer").fill("A. Lecturer");
   await page.getByText("I'll find my own way").click();
@@ -57,6 +58,7 @@ async function guided(page: Page, url: string): Promise<void> {
   await start(page, url);
   await quietHelper(page);
   await button(page, "Start a new course").click();
+  await button(page, "More ways to start a course").click();
   await page.locator("#name").fill("Web Development II");
   await page.locator("#lecturer").fill("A. Lecturer");
   await page.getByText("Guide me, week by week").click();
@@ -115,6 +117,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
       await start(page, url);
       await quietHelper(page);
       await button(page, "Start a new course").click();
+      await button(page, "More ways to start a course").click();
       await page.locator("#name").fill("Web Development II");
       await page.locator("#lecturer").fill("A. Lecturer");
     },
@@ -157,6 +160,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
       await start(page, url);
       await quietHelper(page);
       await button(page, "Start a new course").click();
+      await button(page, "More ways to start a course").click();
       await page.locator("#name").fill("Web Development II");
       await button(page, "Continue").click();
       await page.locator("#example").selectOption("web-dev-2");

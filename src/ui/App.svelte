@@ -5,12 +5,12 @@
   import { untrack } from "svelte";
   import type { PageEntry, OpenedQuiz } from "../application/ports/authoring.ts";
   import type { Plan } from "../domain/plan.ts";
-  import { offersSample, SAMPLE_COURSE, SAMPLE_NOTICE, WHERE_WORDS, type CourseAnswers } from "../domain/new-course.ts";
+  import { createdNotice, offersSample, SAMPLE_COURSE, SAMPLE_NOTICE, WHERE_WORDS, type CourseAnswers } from "../domain/new-course.ts";
   import { GUIDE_NOTICE } from "../domain/guide.ts";
   import StartScreen from "./components/StartScreen.svelte";
   import Library from "./components/Library.svelte";
   import { libraryTargets, weekLibraryOf } from "./week-library.ts";
-  import NewCourse from "./components/NewCourse.svelte";
+  import StartCourse from "./components/StartCourse.svelte";
   import CourseSidebar from "./components/CourseSidebar.svelte";
   import Companion from "./components/Companion.svelte";
   import PageEditor from "./components/PageEditor.svelte";
@@ -260,7 +260,7 @@
   const createLoaded = async (answers: LoadAnswers) =>
     loading && opens(await loading.create(answers), (name) => `Created ${name} from your material. Check each week, then drop in anything Studio left out.`);
   async function create(answers: CourseAnswers, guide: boolean, elsewhere?: string) {
-    const reason = await opens(await newCourse.create(answers, elsewhere), (name) => `Created ${name}. Each week's topic is ready for its material.`, "course-created");
+    const reason = await opens(await newCourse.create(answers, elsewhere), (name) => createdNotice(answers, name), "course-created");
     // A course made in guided mode opens at the guide's first step (STU-0348).
     if (guide && reason === null && session) session.guide.startPending = true;
     return reason;
@@ -334,7 +334,7 @@
   {:else if libraryOpen && library}
     <Library {library} {...pickTo} choose={folders?.choose} onOpen={(o) => ((libraryOpen = false), typeof o === "string" ? open(o) : show(o))} onClose={closeLibrary} />
   {:else if starting}
-    <NewCourse check={newCourse.check} onCreate={create} onCancel={() => (starting = false)} guidedFirst={offersSample(recentList.courses.length)} place={coursePlace} />
+    <StartCourse check={newCourse.check} onCreate={create} onCancel={() => (starting = false)} courses={recentList.courses.length} place={coursePlace} advanced={prefs.advanced} />
   {:else if prefs.welcoming && course === null}
     <Welcome {preferences} appearance={prefs.appearance} onAppearance={(next) => prefs.setAppearance(next)} choose={folders?.choose} onDone={() => void prefs.welcomed()} />
   {:else if course === null || session === null || view === null}

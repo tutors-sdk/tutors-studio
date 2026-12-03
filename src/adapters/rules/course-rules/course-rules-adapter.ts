@@ -233,6 +233,11 @@ export const courseRules: CourseRulesPort = {
     }
   },
   newCourseFiles(answers: CourseAnswers) {
+    if (answers.starter !== undefined) {
+      // A starter course (ADR 0079): only the root files tutors-create writes; the topics come from the wizard's cards.
+      const spec = { ...defaultSpec, courseName: answers.name.trim(), lecturerName: answers.lecturer.trim(), courseId: slugify(answers.name) };
+      return courseRootFiles(spec).map((file) => ({ path: file.relativePath, content: binIgnored(file.relativePath, file.content) }));
+    }
     if (answers.example !== undefined) {
       // A reference course (ADR 0041): the root files tutors-create writes, then the course's own weeks, units and items.
       const quizPage = (title: string) => {

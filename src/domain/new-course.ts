@@ -1,6 +1,7 @@
 import { slugify } from "./slug.ts";
 import { exampleById } from "./example-courses.ts";
 import { TEMPLATE_LENGTHS, templateById, type TemplateId } from "./templates.ts";
+import { checkStarter, STARTER, type StarterCourse } from "./starter-course.ts";
 
 /**
  * Guided course creation (ADR 0012): two questions, not a hundred decisions. The lecturer names the course,
@@ -19,6 +20,8 @@ export interface CourseAnswers {
   template?: TemplateId;
   /** A reference course to start from (ADR 0041): its own weeks replace `weeks`, `shape` and `project`. */
   example?: string;
+  /** A course made in the starter wizard (ADR 0079): its topics and their cards replace `weeks`, `shape` and `project`. */
+  starter?: StarterCourse;
 }
 
 /** How many lectures, labs and readings each teaching week holds. */
@@ -52,7 +55,7 @@ export function weekItems(shape: WeekShape): { kind: "talk" | "lab" | "note"; ti
   return [...many(shape.lectures, "talk", "lecture"), ...many(shape.labs, "lab", "lab"), ...many(shape.readings, "note", "reading")];
 }
 
-export type AnswerField = "name" | "weeks" | "shape" | "template";
+export type AnswerField = "name" | "weeks" | "shape" | "template" | "topics";
 
 export interface AnswerProblem {
   field: AnswerField;
@@ -95,6 +98,7 @@ export const whereLine = (parent: string | null, answers: Pick<CourseAnswers, "n
 export function checkAnswers(answers: CourseAnswers): AnswerProblem[] {
   const problems: AnswerProblem[] = [];
   if (courseFolderName(answers) === "") problems.push({ field: "name", message: "Give the course a name with at least one letter or number." });
+  if (answers.starter !== undefined) return [...problems, ...checkStarter(answers.starter).map((problem) => ({ field: "topics" as const, message: problem.message }))];
   if (answers.example !== undefined) {
     if (exampleById(answers.example) === undefined) problems.push({ field: "template", message: "Pick one of the reference courses Studio offers." });
     return problems;
@@ -113,3 +117,7 @@ export function checkAnswers(answers: CourseAnswers): AnswerProblem[] {
   else if (counts.every((count) => count === 0)) problems.push({ field: "shape", message: "A week needs at least one lecture, lab or reading." });
   return problems;
 }
+
+/** What Studio says as a new course opens: a starter course's topics are cards (ADR 0079); a shaped course's weeks are ready. */
+export const createdNotice = (answers: Pick<CourseAnswers, "starter">, name: string): string =>
+  answers.starter !== undefined ? STARTER.created(name) : `Created ${name}. Each week's topic is ready for its material.`;

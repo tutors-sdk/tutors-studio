@@ -4,6 +4,7 @@
   import { courseTemplates, REVIEW_FROM, sectionsFor, TEMPLATE_LENGTHS, type TemplateId } from "../../domain/templates.ts";
   import { exampleCourses, exampleItemCount } from "../../domain/example-courses.ts";
   import CoursePlace from "./CoursePlace.svelte";
+  import { STARTER } from "../../domain/starter-course.ts";
 
   interface Props {
     /** The answers' problems, from the domain's checkAnswers; the same check the create step runs. */
@@ -18,8 +19,10 @@
     guidedFirst?: boolean;
     /** Where the course goes: Studio's home folder, and a chooser for somewhere else; absent where nothing is made on disk. */
     place?: { home: string | null; choose: () => Promise<string | null> };
+    /** Back to the starter wizard (STU-0478). */
+    onSimple?: () => void;
   }
-  let { check, onCreate, onCancel, guidedFirst = false, place }: Props = $props();
+  let { check, onCreate, onCancel, guidedFirst = false, place, onSimple }: Props = $props();
 
   const questions: { title: string; fields: AnswerField[] }[] = [
     { title: "What is the course called, and who teaches it?", fields: ["name"] },
@@ -85,6 +88,7 @@
   <form class="panel" onsubmit={next} novalidate aria-labelledby="question">
     <p class="eyebrow">New course · {step + 1} of {start === OWN ? questions.length : questions.length - 1}</p>
     <h1 id="question">{questions[step].title}</h1>
+    {#if onSimple && step === 0}<button type="button" class="link" onclick={onSimple}>{STARTER.simple}</button>{/if}
 
     {#if step === 0}
       <label for="name">Course name</label>
@@ -412,5 +416,16 @@
     border: 1px solid var(--ui-control-border);
     background: transparent;
     color: var(--ui-ink);
+  }
+  .link {
+    align-self: flex-start;
+    font: inherit;
+    font-size: var(--font-label);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ui-ink);
+    text-decoration: underline;
+    cursor: pointer;
   }
 </style>
