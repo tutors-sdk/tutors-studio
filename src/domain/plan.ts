@@ -61,7 +61,7 @@ export function checkPlan(plan: Plan): PlanProblem[] {
   return problems;
 }
 
-const toBase64 = (bytes: Uint8Array): string => {
+export const toBase64 = (bytes: Uint8Array): string => {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);

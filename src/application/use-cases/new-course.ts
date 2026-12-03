@@ -5,6 +5,7 @@ import { describeExampleCourse, exampleById } from "../../domain/example-courses
 import type { CourseRulesPort } from "../ports/course-rules.ts";
 import type { FileSystemPort } from "../ports/file-system.ts";
 import { applyPlan } from "./apply-plan.ts";
+import { describeStarter, dressCourseRoot, starterFiles } from "../../domain/starter-course.ts";
 
 export type NewCoursePlan = { ok: true; folder: string; plan: Plan } | { ok: false; problems: AnswerProblem[] };
 
@@ -16,7 +17,10 @@ export function planNewCourse(rules: CourseRulesPort, answers: CourseAnswers, ne
   const problems = checkAnswers(answers);
   if (problems.length > 0) return { ok: false, problems };
   const encoder = new TextEncoder();
-  const ops = rules.newCourseFiles(answers).map((file) => ({ op: "write" as const, path: file.path, content: encoder.encode(file.content) }));
+  const root = rules.newCourseFiles(answers);
+  // A starter course (ADR 0079): the root dressed with the course's picture or icon, then the wizard's topics and their files.
+  const files = answers.starter === undefined ? root : [...dressCourseRoot(root, answers.starter.look), ...starterFiles(answers.starter)];
+  const ops = files.map((file) => ({ op: "write" as const, path: file.path, content: typeof file.content === "string" ? encoder.encode(file.content) : file.content }));
   const weeks = `${answers.weeks} week${answers.weeks === 1 ? "" : "s"}`;
   return {
     ok: true,
@@ -24,11 +28,13 @@ export function planNewCourse(rules: CourseRulesPort, answers: CourseAnswers, ne
     plan: {
       id: newId(),
       summary:
-        answers.example !== undefined
-          ? `Create ${answers.name.trim()} from ${describeExampleCourse(exampleById(answers.example)!)}`
-          : answers.template === undefined
-            ? `Create ${answers.name.trim()}: ${weeks}, each with ${describeShape(answers.shape)}${answers.project ? ", and a project" : ""}`
-            : `Create ${answers.name.trim()} from ${describeTemplateCourse(templateById(answers.template)!, answers.weeks)}`,
+        answers.starter !== undefined
+          ? `Create ${answers.name.trim()}: ${describeStarter(answers.starter)}`
+          : answers.example !== undefined
+            ? `Create ${answers.name.trim()} from ${describeExampleCourse(exampleById(answers.example)!)}`
+            : answers.template === undefined
+              ? `Create ${answers.name.trim()}: ${weeks}, each with ${describeShape(answers.shape)}${answers.project ? ", and a project" : ""}`
+              : `Create ${answers.name.trim()} from ${describeTemplateCourse(templateById(answers.template)!, answers.weeks)}`,
       ops,
     },
   };
