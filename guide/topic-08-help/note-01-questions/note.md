@@ -11,23 +11,23 @@ What to do when something doesn't work.
 
 ## Installing and opening
 
-**My computer won't open Studio, or says it can't check it.** Studio's installers aren't signed yet, so your computer asks once. Week 2's first lab, step **Install Studio**, shows what to press.
+**My computer won't open Studio, or says it can't check it.** Studio's installers aren't signed yet, so your computer asks once. The lab **Your first course**, step **Install Studio**, shows what to press.
 
 **Studio opened the start screen, not my course.** Its folder was moved, renamed or deleted, so Studio took it off **Your courses** and said so. Use **Load a course** and choose the folder where it is now.
 
 ## The course
 
-**A week or item says "Won't be published".** Its folder's name doesn't tell Tutors what it is. Open it and use **Let students see this**.
+**A topic or item says "Won't be published".** Its folder's name doesn't tell Tutors what it is. Open it and use **Let students see this**.
 
-**A week says "Still to write" but I've written it.** At least one page in it still has Studio's starter text. Open the week and look for **Not written yet** under its pages.
+**A topic says "Still to write" but I've written it.** At least one page in it still has Studio's starter text. Open the topic and look for **Not written yet** under its pages.
 
 **I changed files in another app and Studio shows the change.** That's expected: Studio watches the course folder.
 
 ## Adding files
 
-**Some dropped files went to "Left in the tray".** Nothing in their name says which week they're for, or the week doesn't exist yet. Use **Choose a topic** beside each.
+**Some dropped files went to "Left in the tray".** Nothing in their name says which week they're for, or the course has no topic for that week yet. Use **Choose a topic** beside each.
 
-**A file I dropped is flagged as something students won't see.** Tutors doesn't publish that kind (an Excel or Keynote file, say). Studio kept it in the week's working files. Export it to PDF, or zip it, and drop that.
+**A file I dropped is flagged as something students won't see.** Tutors doesn't publish that kind (an Excel or Keynote file, say). Studio kept it in the topic's working files. Export it to PDF, or zip it, and drop that.
 
 **My lab shows a PDF instead of its steps.** A PDF sits at the top of the lab. In Advanced mode, move it into the lab's `archives` folder and link it from a step, or attach it to a step with **Attach a file**.
 

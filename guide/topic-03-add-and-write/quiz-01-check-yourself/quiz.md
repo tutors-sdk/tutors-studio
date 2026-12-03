@@ -5,7 +5,7 @@ icon:
 
 # Check yourself
 
-Five questions on weeks 1 to 3. This quiz is a markdown page with one fenced `quiz` block, which is what Studio's quiz designer writes.
+Five questions on the first three topics. This quiz is a markdown page with one fenced `quiz` block, which is what Studio's quiz designer writes.
 
 ```quiz
 title: Check yourself
@@ -18,11 +18,11 @@ options:
   - When you close Studio
 correct: 1
 ---
-question: Dropping files on a week goes straight in, with Put it back.
+question: Dropping files on a topic goes straight in, with Put it back.
 type: true-false
 correct: true
 ---
-question: You drop a PDF on a week. What do students see?
+question: You drop a PDF on a topic. What do students see?
 type: multiple-choice
 options:
   - A download link
@@ -47,4 +47,4 @@ options:
 correct: 0
 ```
 
-Each question names the page that answers it: weeks 1 and 3 cover all five.
+Each question names the page that answers it: the first and third topics cover all five.

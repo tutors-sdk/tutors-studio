@@ -214,8 +214,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     ({ RuleScenario }) => {
       RuleScenario("The advanced path", ({ When, Then }) => {
         When("the guide is read as Tutors reads it", async () => void (tree = await nodes()));
-        Then('its week "Week 6: Advanced Studio" shall hold "Advanced mode", "Configuring AI agents", "Studio from a terminal" and "A development version of Tutors"', () => {
-          const week = tree.find((node) => node.kind === "topic" && titleOf(node) === "Week 6: Advanced Studio");
+        Then('its topic "Advanced Studio" shall hold "Advanced mode", "Configuring AI agents", "Studio from a terminal" and "A development version of Tutors"', () => {
+          const week = tree.find((node) => node.kind === "topic" && titleOf(node) === "Advanced Studio");
           expect(week).toBeDefined();
           const titles = week?.children.map(titleOf) ?? [];
           for (const title of ["Advanced mode", "Configuring AI agents", "Studio from a terminal", "A development version of Tutors"]) expect(titles).toContain(title);
