@@ -52,20 +52,16 @@ Feature: Adding a card from Tutors to a topic
       Then the command shall print "A Tutors card goes in a topic. Open the topic and add it there."
 
   @stu-0503 @ears-ubiquitous
-  Rule: The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address, and say for each card whether its course names a licence.
+  Rule: The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address.
 
     Scenario: A course card added keeps its icon and nothing else
       When the lecturer adds the first Tutors card for "full stack" to "unit-1/topic-02" of "Mobile"
       Then the link's folder shall hold only "web.md" and "weburl"
       And its card shall start with the icon "fluent:globe-24"
 
-    Scenario: A card whose course names a licence says which
+    Scenario: Each card found names the page it links to
       When the lecturer searches the Tutors cards for "sql"
-      Then the command shall print "Topic: SQL queries, from Introduction to Databases (https://tutors.dev/topic/intro-databases/topic-01). Licence CC-BY-4.0."
-
-    Scenario: A card whose course names none is link only
-      When the lecturer searches the Tutors cards for "git"
-      Then the command shall print "Topic: Git and GitHub, from Full Stack Web Development (https://tutors.dev/topic/full-stack-web/unit-1/topic-01). Link only: the course names no licence."
+      Then the command shall print "Topic: SQL queries, from Introduction to Databases (https://tutors.dev/topic/intro-databases/topic-01)"
 
   @stu-0504 @ears-unwanted
   Rule: If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.
@@ -83,3 +79,23 @@ Feature: Adding a card from Tutors to a topic
       Given a cards file that is some other JSON
       When the lecturer asks for the Tutors cards
       Then the command shall print "The Tutors cards file isn't a card catalogue (tutors-card-catalogue/1)."
+
+  @stu-0506 @ears-state
+  Rule: While Your library is shown, the Studio shall show the Tutors cards as a registry of its own, each card with its picture or initials, title, summary and course, the most visited courses first, searchable by name.
+
+    Scenario: Your library shows the Tutors cards
+      Given Your library
+      Then it shall show the "Tutors cards" beside the lecturer's library folders
+      And the first card shall be the most visited course, "Full Stack Web Development"
+
+  @stu-0507 @ears-event
+  Rule: When the lecturer adds a Tutors card from Your library with a course open, the Studio shall add it as a link to the topic of that course they chose for it, the first topic unless they chose another, and save it at once.
+
+    Scenario: The open course's topics to choose from
+      When Your library is shown with "Mobile" open
+      Then a card can go into "Week 1" or "Week 2"
+
+    Scenario: A card added to the topic chosen
+      When the lecturer adds the first Tutors card for "sql" to "unit-1/topic-02" of "Mobile"
+      Then "Mobile" shall hold a link at "unit-1/topic-02/web-01-sql-queries" to "https://tutors.dev/topic/intro-databases/topic-01"
+

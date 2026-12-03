@@ -1,3 +1,4 @@
+import type { MapNode } from "./course-map.ts";
 import { wordsOf } from "./library-search.ts";
 
 /**
@@ -176,4 +177,16 @@ export function cardLinkFiles(entry: CardEntry): { path: string; content: string
     { path: "web.md", content: `${front}# ${card.title}\n\n${summary}\n` },
     { path: "weburl", content: `${card.link}\n` },
   ];
+}
+
+/** The topics of a course a card can go into (STU-0507): every topic students will see, in course order, by title. Pure. */
+export function cardTopics(map: MapNode): { path: string; title: string }[] {
+  const out: { path: string; title: string }[] = [];
+  const visit = (node: MapNode) => {
+    if (node.excluded) return;
+    if (node.kind === "topic") out.push({ path: node.path, title: node.title ?? node.name });
+    else node.children.forEach(visit);
+  };
+  map.children.forEach(visit);
+  return out;
 }

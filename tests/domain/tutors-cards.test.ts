@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cardIndex, cardLinkFiles, cardsCount, findCards, readTutorsCards, reuseLine, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import type { MapNode } from "../../src/domain/course-map.ts";
+import { cardTopics, cardIndex, cardLinkFiles, cardsCount, findCards, readTutorsCards, reuseLine, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 
 const harvest = (courses: unknown[]) => JSON.stringify({ schema: "tutors-card-catalogue/1", harvestedAt: "2026-12-03T06:23:00Z", courses });
 const course = (over: Record<string, unknown> = {}) => ({
@@ -77,5 +78,31 @@ describe("a card as a link (STU-0502, STU-0503)", () => {
   });
   it("a topic card with no summary says where it is from", () => {
     expect(cardLinkFiles(index[1])[0].content).toBe("---\nicon:\n  type: fluent:branch-24\n  color: ff0000\n---\n\n# Git\n\nFrom Web Development on Tutors.\n");
+  });
+});
+
+describe("the topics a card can go into (STU-0507)", () => {
+  const node = (path: string, kind: string | null, title: string | null, children: MapNode[] = [], excluded = false): MapNode => ({
+    path,
+    name: path.split("/").pop() ?? "",
+    title,
+    kind,
+    label: null,
+    unpublished: excluded,
+    excluded,
+    status: "ok",
+    findings: [],
+    children,
+  });
+  it("every topic students see, under units too, in order", () => {
+    const map = node("", "course", "C", [
+      node("unit-1", "unit", "U", [node("unit-1/topic-01", "topic", "Week 1"), node("unit-1/topic-02", "topic", null)]),
+      node("topic-03", "topic", "Hidden", [], true),
+      node("side", "side", "S", [node("side/talk-01", "talk", "T")]),
+    ]);
+    expect(cardTopics(map)).toEqual([
+      { path: "unit-1/topic-01", title: "Week 1" },
+      { path: "unit-1/topic-02", title: "topic-02" },
+    ]);
   });
 });

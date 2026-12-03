@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cardIndex, cardsCount, findCards, reuseLine, type CardEntry, type TutorsCards } from "../../domain/tutors-cards.ts";
+  import { cardIndex, cardsCount, findCards, type CardEntry, type TutorsCards } from "../../domain/tutors-cards.ts";
   import type { Plan } from "../../domain/plan.ts";
   import type { TopicCards } from "./node-detail-props.ts";
 
@@ -97,9 +97,7 @@
               <span class="words">
                 <span class="title">{entry.card.title}</span>
                 {#if entry.card.summary}<span class="summary">{entry.card.summary}</span>{/if}
-                <span class="where">
-                  {entry.kind === "course" ? `Course${entry.course.credits ? ` by ${entry.course.credits}` : ""}` : `Topic from ${entry.course.title}`}. {reuseLine(entry.course)}.
-                </span>
+                <span class="where">{entry.kind === "course" ? `Course${entry.course.credits ? ` by ${entry.course.credits}` : ""}` : `Topic from ${entry.course.title}`}</span>
               </span>
               <button class="quiet" aria-label={`Add ${entry.card.title} to this topic`} disabled={adding !== null} onclick={() => add(entry)}>Add to this topic</button>
             </li>

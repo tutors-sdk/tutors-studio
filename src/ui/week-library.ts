@@ -37,7 +37,9 @@ export function libraryTargets(open: {
 }): { into?: LibraryInto; courses: NonNullable<LibraryProps["courses"]> } {
   const { course, session, view, courses, choose } = open;
   const into =
-    course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session.apply(plan) } : undefined;
+    course?.borrow && session && view
+      ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session.apply(plan), ...(course.cards ? { cards: course.cards } : {}) }
+      : undefined;
   return { into, courses: { list: courses, open: course && { path: course.key, name: view?.map.title ?? course.name }, choose } };
 }
 

@@ -11,6 +11,8 @@ import { fileTutorsCards } from "../../src/adapters/tutors-cards/node/node-tutor
 import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
 import { tutorsCardUseCases, type TutorsCardUseCases } from "../../src/application/use-cases/tutors-cards.ts";
 import type { TutorsCardsPort } from "../../src/application/ports/tutors-cards.ts";
+import { buildCourseMap } from "../../src/domain/course-map.ts";
+import { cardIndex, cardTopics, readTutorsCards, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 
 const feature = await loadFeature("spec/features/tutors-cards.feature");
 
@@ -47,7 +49,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     let n = 0;
     cards ??= tutorsCardUseCases({ cards: port, rules: courseRules, newId: () => `plan-${++n}` });
     const code = await runCards({ cards, course: (folder) => new NodeFileSystem(folder) }, args, (line) => lines.push(line));
-    found = lines.filter((line) => /^(Course|Topic): /.test(line)).map((line) => line.replace(/ \(https:[^)]*\)\..*$/, ""));
+    found = lines.filter((line) => /^(Course|Topic): /.test(line)).map((line) => line.replace(/ \(https:[^)]*\)$/, ""));
     return code;
   };
   const asks = async () => void (await run());
@@ -136,24 +138,17 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     },
   );
 
-  Rule(
-    "The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address, and say for each card whether its course names a licence.",
-    ({ RuleScenario }) => {
-      RuleScenario("A course card added keeps its icon and nothing else", ({ When, Then, And }) => {
-        When(ADDS, adds);
-        Then("the link's folder shall hold only {string} and {string}", (_, a: string, b: string) => expect(readdirSync(join(course(), added)).sort()).toEqual([a, b]));
-        And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
-      });
-      RuleScenario("A card whose course names a licence says which", ({ When, Then }) => {
-        When(SEARCHES, searches);
-        Then("the command shall print {string}", prints);
-      });
-      RuleScenario("A card whose course names none is link only", ({ When, Then }) => {
-        When(SEARCHES, searches);
-        Then("the command shall print {string}", prints);
-      });
-    },
-  );
+  Rule("The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address.", ({ RuleScenario }) => {
+    RuleScenario("A course card added keeps its icon and nothing else", ({ When, Then, And }) => {
+      When(ADDS, adds);
+      Then("the link's folder shall hold only {string} and {string}", (_, a: string, b: string) => expect(readdirSync(join(course(), added)).sort()).toEqual([a, b]));
+      And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
+    });
+    RuleScenario("Each card found names the page it links to", ({ When, Then }) => {
+      When(SEARCHES, searches);
+      Then("the command shall print {string}", prints);
+    });
+  });
 
   Rule(
     "If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.",
@@ -179,4 +174,48 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       Then("the command shall print {string}", prints);
     });
   });
+
+  Rule(
+    "While Your library is shown, the Studio shall show the Tutors cards as a registry of its own, each card with its picture or initials, title, summary and course, the most visited courses first, searchable by name.",
+    ({ RuleScenario }) => {
+      RuleScenario("Your library shows the Tutors cards", ({ Given, Then, And }) => {
+        Given("Your library", () => {
+          expect(readFileSync("src/ui/components/Library.svelte", "utf8")).toContain("{#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} />{/if}");
+          expect(readFileSync("src/main.ts", "utf8")).toContain("tutorsCards: () => tutorsCards.read(),");
+          page = readFileSync("src/ui/components/TutorsCardShelf.svelte", "utf8");
+        });
+        Then("it shall show the {string} beside the lecturer's library folders", (_, heading: string) =>
+          expect(page).toContain(`<h2 id="tutors-cards-shelf-title">${heading}</h2>`),
+        );
+        And("the first card shall be the most visited course, {string}", (_, title: string) => {
+          const cards = (readTutorsCards(readFileSync(file, "utf8")) as { ok: true; cards: TutorsCards }).cards;
+          const first = cardIndex(cards).find((entry) => entry.kind === "course");
+          expect(first?.card.title).toBe(title);
+          expect(page).toContain('index.filter((entry) => entry.kind === "course")');
+        });
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer adds a Tutors card from Your library with a course open, the Studio shall add it as a link to the topic of that course they chose for it, the first topic unless they chose another, and save it at once.",
+    ({ RuleScenario }) => {
+      let topics: string[] = [];
+      RuleScenario("The open course's topics to choose from", ({ When, Then }) => {
+        When("Your library is shown with {string} open", async () => {
+          const fs = new NodeFileSystem(course());
+          topics = cardTopics(buildCourseMap(await courseRules.buildTree(fs), await courseRules.validate(fs))).map((topic) => topic.title);
+          expect(readFileSync("src/ui/week-library.ts", "utf8")).toContain("...(course.cards ? { cards: course.cards } : {})");
+        });
+        Then("a card can go into {string} or {string}", (_, a: string, b: string) => expect(topics).toEqual([a, b]));
+      });
+      RuleScenario("A card added to the topic chosen", ({ When, Then }) => {
+        When(ADDS, adds);
+        Then("{string} shall hold a link at {string} to {string}", (_, _course: string, at: string, link: string) => {
+          expect(added).toBe(at);
+          expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
+        });
+      });
+    },
+  );
 });

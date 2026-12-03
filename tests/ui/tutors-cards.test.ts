@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import axe from "axe-core";
 import NodeDetail from "../../src/ui/components/NodeDetail.svelte";
+import TutorsCardShelf from "../../src/ui/components/TutorsCardShelf.svelte";
 import type { MapNode } from "../../src/domain/course-map.ts";
 import type { TopicCards, WeekLibrary } from "../../src/ui/components/node-detail-props.ts";
 import { readTutorsCards, type TutorsCards } from "../../src/domain/tutors-cards.ts";
@@ -60,7 +61,7 @@ describe("Add a card from Tutors on a topic (STU-0500 to STU-0504)", () => {
     expect(screen.getByText("2 courses and 3 topics on Tutors.")).toBeTruthy();
     await fireEvent.input(search, { target: { value: "git" } });
     expect(screen.getByText("Git and GitHub")).toBeTruthy();
-    expect(screen.getByText(/Topic from Full Stack Web Development\. Link only: the course names no licence\./)).toBeTruthy();
+    expect(screen.getByText("Topic from Full Stack Web Development")).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Add Git and GitHub to this topic" }));
     await waitFor(() => expect(library.apply).toHaveBeenCalledWith({ id: "p", summary: "Add a link", ops: [] }));
     expect(library.cards!.plan).toHaveBeenCalledWith("topic-02", expect.objectContaining({ kind: "topic" }));
@@ -84,5 +85,38 @@ describe("Add a card from Tutors on a topic (STU-0500 to STU-0504)", () => {
   it("isn't on the course home, or where there are no cards", () => {
     render(NodeDetail, { ...base, node: course, arrange: arrange(), library: withCards(vi.fn()) });
     expect(screen.queryByRole("button", { name: "Add a card from Tutors" })).toBeNull();
+  });
+});
+
+describe("Tutors cards in Your library (STU-0506, STU-0507)", () => {
+  const into = (cards = vi.fn(async () => ({ ok: true as const, folder: "topic-02/web-01-git", plan: { id: "q", summary: "Add a link", ops: [] } }))) => ({
+    name: "Programming",
+    map: course,
+    plan: vi.fn(),
+    accept: vi.fn(async () => true),
+    cards,
+  });
+
+  it("shows the most visited courses' cards, finds topics by name, and adds one to the topic chosen", async () => {
+    const open = into();
+    render(TutorsCardShelf, { read: vi.fn(async () => ({ ok: true as const, cards: sample })), into: open });
+    expect(await screen.findByRole("heading", { name: "Tutors cards" })).toBeTruthy();
+    await screen.findByLabelText("Search Tutors cards by name");
+    const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector(".title")?.textContent);
+    expect(titles()).toEqual(["Full Stack Web Development", "Introduction to Databases"]);
+    await fireEvent.input(screen.getByLabelText("Search Tutors cards by name"), { target: { value: "sql" } });
+    expect(titles()).toEqual(["SQL queries"]);
+    expect(screen.getByRole("combobox", { name: "Topic for SQL queries" })).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Add SQL queries to the chosen topic" }));
+    await waitFor(() => expect(open.accept).toHaveBeenCalledWith({ id: "q", summary: "Add a link", ops: [] }));
+    expect(open.cards).toHaveBeenCalledWith("topic-02", expect.objectContaining({ kind: "topic" }));
+    expect(await screen.findByText("Added a link to SQL queries in Week 2 of Programming. To take it out again, open Changes.")).toBeTruthy();
+    expect(await violations()).toEqual([]);
+  });
+
+  it("with no course open, says to open one and offers no Add", async () => {
+    render(TutorsCardShelf, { read: vi.fn(async () => ({ ok: true as const, cards: sample })) });
+    expect(await screen.findByText("Open a course to add cards to its topics.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /to the chosen topic/ })).toBeNull();
   });
 });

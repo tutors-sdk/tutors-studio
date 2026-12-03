@@ -20,6 +20,7 @@
   import Share from "./Share.svelte";
   import LibraryInTutors from "./LibraryInTutors.svelte";
   import Borrow from "./Borrow.svelte";
+  import TutorsCardShelf from "./TutorsCardShelf.svelte";
   import { borrowable, borrowPlaces, firstPlace, repicked, type BorrowPick } from "../../domain/borrow.ts";
   import { untrack } from "svelte";
   import { addPicksTo } from "../week-library.ts";
@@ -325,6 +326,7 @@
         </ul>
       {/if}
     {/if}
+    {#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} />{/if}
     {#if pickTo.options.length > 1 && lends}
       <label class="target">
         Add picks to

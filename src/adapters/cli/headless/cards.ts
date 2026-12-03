@@ -1,14 +1,14 @@
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 import { applyPlan } from "../../../application/use-cases/apply-plan.ts";
 import type { TutorsCardUseCases } from "../../../application/use-cases/tutors-cards.ts";
-import { cardIndex, cardLine, cardsCount, findCards, reuseLine } from "../../../domain/tutors-cards.ts";
+import { cardIndex, cardLine, cardsCount, findCards } from "../../../domain/tutors-cards.ts";
 
 const cardsUsage = 'Usage: headless cards [--from <file or https address>] [--find "<words>" [--add <course folder> <topic folder>]]';
 
 /**
  * `headless cards`: the Tutors cards harvest (ADR 0080). With nothing else, how many course and topic cards it
  * holds and when it was harvested; with --find, the cards named by the words (STU-0501), each with its link and
- * what may be done with it (STU-0503); with --add, the first card found put into a topic of a course as a link and
+ * nothing more; with --add, the first card found put into a topic of a course as a link and
  * saved, as Add to this topic does (STU-0502). Returns 0 when it found (and added) a card.
  */
 export async function runCards(
@@ -36,7 +36,7 @@ export async function runCards(
     return read.cards.courses.length === 0 ? 1 : 0;
   }
   const found = findCards(index, typed);
-  for (const entry of found) print(`${cardLine(entry)} (${entry.card.link}). ${reuseLine(entry.course)}.`);
+  for (const entry of found) print(`${cardLine(entry)} (${entry.card.link})`);
   print(cardsCount(found.length, typed));
   if (found.length === 0) return 1;
   if (add < 0) return 0;
