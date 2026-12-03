@@ -25,7 +25,7 @@ Anything else is read as your material: slides, notes and lab sheets. Studio ask
 2. the lecturer (optional);
 3. when teaching starts (optional, for the calendar).
 
-It then makes a week for each week number it finds in your file and folder names, and puts each file into that week as its own lecture, reading, lab or link:
+It then makes a topic for each week number it finds in your file and folder names, and puts each file into that topic as its own lecture, reading, lab or link:
 
 | Your file or folder is called | Studio reads the week as |
 | ----------------------------- | ------------------------ |
@@ -36,7 +36,7 @@ It then makes a week for each week number it finds in your file and folder names
 
 The new course goes in Studio's home folder, in a folder named after it. **The folder you loaded is never changed.** Files Studio couldn't place stay in your folder, so you can drop them on a week once the course is made.
 
-Want to try it? Week 5 has **Sample material to load**, a zip of a small folder of material: unzip it and load the folder.
+Want to try it? **The term and your library** has **Sample material to load**, a zip of a small folder of material: unzip it and load the folder.
 
 ## A course from Moodle, Canvas or another platform
 
@@ -48,7 +48,7 @@ flowchart LR
     C[Common Cartridge .imscc] --> L
     F[Folder of slides and notes] --> L
     L --> P{Before anything changes}
-    P --> N[A new Tutors course, one week per section]
+    P --> N[A new Tutors course, one topic per section]
 ```
 
-Each section of the export becomes a week, in order, with its files, links and pages. Forums, quizzes and assignments have no file to carry over, so Studio leaves them out and lists them.
+Each section of the export becomes a topic, in order, with its files, links and pages. Forums, quizzes and assignments have no file to carry over, so Studio leaves them out and lists them.

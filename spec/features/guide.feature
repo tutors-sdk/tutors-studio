@@ -75,7 +75,7 @@ Feature: The Studio guide
 
     Scenario: The advanced path
       When the guide is read as Tutors reads it
-      Then its week "Week 6: Advanced Studio" shall hold "Advanced mode", "Configuring AI agents", "Studio from a terminal" and "A development version of Tutors"
+      Then its topic "Advanced Studio" shall hold "Advanced mode", "Configuring AI agents", "Studio from a terminal" and "A development version of Tutors"
 
   @stu-0364 @ears-unwanted
   Rule: If a page of the Studio guide plays a video, then the Studio guide shall carry no note on that page that its video is still to come.

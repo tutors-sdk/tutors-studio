@@ -5,7 +5,7 @@ icon:
 
 # Running the term
 
-This week of the term, weeks kept back until a day, learning outcomes, and next year's course.
+This week of the term, topics kept back until a day, learning outcomes, and next year's course.
 
 [[toc]]
 
@@ -17,13 +17,13 @@ On the course home, under **Course details**, set **Teaching starts**. Studio wr
 
 ## This term
 
-Once the course has a start date, the course home opens with **This term**. It says which teaching week it is ("This is week 3 of the term: Forms"), which weeks are hidden from students, and when each is due out.
+Once the course has a start date, the course home opens with **This term**. It says which teaching week it is ("This is week 3 of the term: Forms"), which topics are hidden from students, and when each is due out.
 
-## Keep a week back until a day
+## Keep a topic back until a day
 
-Open a week. Under **Students see this week from**, choose the day and press **Keep it hidden until then**, then **Make this change**. When the day comes, **This term** says so with **Show Week 4 to students**: press it, accept, and publish as usual. Studio never changes your course on its own.
+Open a topic. Under **Students see this topic from**, choose the day and press **Keep it hidden until then**, then **Make this change**. When the day comes, **This term** says so with **Show Week 4 to students**: press it, accept, and publish as usual. Studio never changes your course on its own.
 
-**Take the date away** forgets the day and leaves the week as it is.
+**Take the date away** forgets the day and leaves the topic as it is.
 
 ## What students can do
 
@@ -33,7 +33,7 @@ Open a week. Under **Students see this week from**, choose the day and press **K
 2. Choose a level: **Remember**, **Understand**, **Apply**, **Analyse**, **Evaluate** or **Create**.
 3. Press **Save outcomes**, then **Make this change**.
 
-Open any lecture, lab, reading or quiz and tick the outcomes it teaches, practises or assesses. **Where the course serves each** then maps outcomes against weeks, and flags **Not yet practised**, **Assessed before it is taught** and **No item serves it yet**. It never stops you publishing.
+Open any lecture, lab, reading or quiz and tick the outcomes it teaches, practises or assesses. **Where the course serves each** then maps outcomes against topics, and flags **Not yet practised**, **Assessed before it is taught** and **No item serves it yet**. It never stops you publishing.
 
 ## Start next year from this one
 
