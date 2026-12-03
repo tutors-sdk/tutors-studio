@@ -2,7 +2,7 @@ import type { MapNode } from "./course-map.ts";
 import { wordsOf } from "./library-search.ts";
 
 /**
- * Tutors cards (ADR 0080, STU-0500 to STU-0512): the courses on catalogue.tutors.dev, their topics, the talks, labs and
+ * Tutors cards (ADR 0080, ADR 0081, STU-0500 to STU-0519): the courses on catalogue.tutors.dev, their topics, the talks, labs and
  * notes in a topic, and a lab's steps, harvested as
  * cards by the release harness (`harness course harvest`, the `tutors-card-catalogue/1` file), which a lecturer
  * adds to a topic of their own course as a link. A card is a title, a summary, an icon or the address of a picture
@@ -24,7 +24,7 @@ export interface TutorsCard {
   id: string;
   title: string;
   summary: string;
-  /** The picture's address on the course's own site; shown from there, never copied (STU-0503). */
+  /** The picture's address on the course's own site, which the card is shown with. */
   img: string | null;
   icon: CardIcon | null;
   /** The tutors.dev page the card opens. */
@@ -250,9 +250,6 @@ export function cardWhere(entry: CardEntry): string {
   return `Lab step in ${entry.item!.title}, ${entry.course.title}`;
 }
 
-/** What may be done with a card's course (STU-0503): link only, or the licence it names. Pure. */
-export const reuseLine = (course: TutorsCourseCard): string => (course.licence === null ? "Link only: the course names no licence" : `Licence ${course.licence}`);
-
 /** What the card search says under the box (STU-0501). Pure. */
 export function cardsCount(found: number, typed: string, most = MOST_CARDS): string {
   if (found === 0) return `No Tutors card is called "${typed.trim()}". Try fewer or shorter words.`;
@@ -260,31 +257,7 @@ export function cardsCount(found: number, typed: string, most = MOST_CARDS): str
   return `${found} card${found === 1 ? "" : "s"}.`;
 }
 
-/**
- * The link a card becomes in a topic (STU-0502, STU-0503): a web item whose card page holds the card's icon, title
- * and one-line summary (crediting the course a topic comes from), and whose address is the card's tutors.dev page.
- * Nothing of the course is copied: no picture, no writing past the summary. Pure.
- */
-export function cardLinkFiles(entry: CardEntry): { path: string; content: string }[] {
-  const { card, course, kind } = entry;
-  const icon = card.icon ?? (kind === "course" ? course.icon : kind === "step" ? (entry.item?.icon ?? null) : null);
-  const front = icon === null ? "" : `---\nicon:\n  type: ${icon.type}\n${icon.color ? `  color: ${icon.color}\n` : ""}---\n\n`;
-  const from =
-    kind === "course"
-      ? `A Tutors course${course.credits ? ` by ${course.credits}` : ""}.`
-      : kind === "topic"
-        ? `From ${course.title} on Tutors.`
-        : kind === "item"
-          ? `A ${typeName(entry.item!.type).toLowerCase()} from ${entry.topic!.title} in ${course.title} on Tutors.`
-          : `A step of ${entry.item!.title} in ${course.title} on Tutors.`;
-  const summary = card.summary === "" ? from : `${card.summary.replace(/\s*[.!?]?$/, (end) => end.trim() || ".")} ${from}`;
-  return [
-    { path: "web.md", content: `${front}# ${card.title}\n\n${summary}\n` },
-    { path: "weburl", content: `${card.link}\n` },
-  ];
-}
-
-/** The topics of a course a card can go into (STU-0507): every topic students will see, in course order, by title. Pure. */
+/** The topics of a course a card can go into (STU-0513): every topic students will see, in course order, by title. Pure. */
 export function cardTopics(map: MapNode): { path: string; title: string }[] {
   const out: { path: string; title: string }[] = [];
   const visit = (node: MapNode) => {
@@ -295,3 +268,112 @@ export function cardTopics(map: MapNode): { path: string; title: string }[] {
   map.children.forEach(visit);
   return out;
 }
+
+/** A Tutors card picked for the open course, and the topic it is going to (STU-0513). */
+export interface CardPick {
+  entry: CardEntry;
+  /** The topic's folder. */
+  topic: string;
+}
+
+/** The same card, whichever search found it. Pure. */
+export const sameCard = (a: CardEntry, b: CardEntry): boolean => a.card.link === b.card.link;
+
+/**
+ * A card pressed in Your library (STU-0514): put among the picks, going to the first topic, or taken out again when it
+ * was already picked. Nothing changes in the course. Pure.
+ */
+export function pickCard(picks: readonly CardPick[], entry: CardEntry, topics: readonly { path: string }[]): CardPick[] {
+  if (picks.some((pick) => sameCard(pick.entry, entry))) return picks.filter((pick) => !sameCard(pick.entry, entry));
+  return topics.length === 0 ? [...picks] : [...picks, { entry, topic: topics[0].path }];
+}
+
+/**
+ * The picks under the topic each is going to, in course order, as the panel on the left shows them (STU-0513): only
+ * topics with picks, and a pick whose topic is gone goes to the first topic. Pure.
+ */
+export function picksByTopic(topics: readonly { path: string; title: string }[], picks: readonly CardPick[]): { path: string; title: string; picks: CardPick[] }[] {
+  if (topics.length === 0) return [];
+  const known = new Set(topics.map((topic) => topic.path));
+  const placed = picks.map((pick) => (known.has(pick.topic) ? pick : { ...pick, topic: topics[0].path }));
+  return topics.map((topic) => ({ ...topic, picks: placed.filter((pick) => pick.topic === topic.path) })).filter((topic) => topic.picks.length > 0);
+}
+
+/** What adding the picks did (STU-0515): "Added 3 cards to Mobile: 2 in Week 1 and 1 in Week 2." Pure. */
+export function picksAddedLine(course: string, added: readonly { title: string }[]): string {
+  const counts = new Map<string, number>();
+  for (const topic of added) counts.set(topic.title, (counts.get(topic.title) ?? 0) + 1);
+  const where = [...counts].map(([title, n]) => `${n} in ${title}`);
+  const list = where.length > 1 ? `${where.slice(0, -1).join(", ")} and ${where.at(-1)}` : where[0];
+  return `Added ${added.length} card${added.length === 1 ? "" : "s"} to ${course}: ${list}.`;
+}
+
+export const CONTENT_SCHEMA = "tutors-card-content/1";
+
+/**
+ * A course's content as the harvest carries it (harness 1.66.0, STU-0517): its writing as the source files a lecturer
+ * writes, by path in the course's folder, and the paths of the pictures, PDFs and archives its site serves from
+ * `origin`, which Studio downloads when a card is added.
+ */
+export interface CardContent {
+  id: string;
+  origin: string;
+  files: Record<string, string>;
+  assets: string[];
+}
+
+const safePath = (path: string) => path !== "" && !path.split("/").some((part) => part === "" || part === "." || part === "..") && !/[\\:]/.test(path);
+
+/** A course's content file as Studio reads it, or the reason it can't. Pure. */
+export function readCardContent(json: string): { ok: true; content: CardContent } | { ok: false; problem: string } {
+  let o: Record<string, unknown>;
+  try {
+    o = (JSON.parse(json) ?? {}) as Record<string, unknown>;
+  } catch {
+    return { ok: false, problem: "The card's content isn't JSON." };
+  }
+  if (o.schema !== CONTENT_SCHEMA || typeof o.files !== "object" || o.files === null) return { ok: false, problem: `The card's content isn't ${CONTENT_SCHEMA}.` };
+  const origin = text(o.origin);
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(origin)) return { ok: false, problem: "The card's content names no site to download its files from." };
+  const files: Record<string, string> = {};
+  for (const [path, content] of Object.entries(o.files as Record<string, unknown>)) if (safePath(path) && typeof content === "string") files[path] = content;
+  const assets = list(o.assets).flatMap((path) => (typeof path === "string" && safePath(path) && !(path in files) ? [path] : []));
+  return { ok: true, content: { id: text(o.id), origin, files, assets } };
+}
+
+/**
+ * What adding a card copies (STU-0516): the folder it comes from in its course, the Tutors kind and title it goes in
+ * as, and its files and assets by their path inside that folder. A topic brings its talks, labs and notes; a talk, lab
+ * or note itself; a lab step a lab of its own holding that step and the pictures and files it names. A whole course is
+ * too big to add as one card, so it is null: its topics are picked instead. Pure.
+ */
+export interface CardCopy {
+  /** The folder the card comes from in its course, which its assets are downloaded under. */
+  from: string;
+  /** The folder it is copied as: the same, or for a lab step the lab's with the step's name. */
+  folder: string;
+  kind: string;
+  title: string;
+  files: Record<string, string>;
+  assets: string[];
+}
+
+const under = (root: string, path: string) => (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : null);
+
+export function cardCopy(content: CardContent, entry: CardEntry): CardCopy | null {
+  if (entry.kind === "course") return null;
+  const root = entry.kind === "topic" ? (entry.card as TutorsTopicCard).path : entry.item!.path;
+  const pick = <T>(paths: Iterable<[string, T]>) => [...paths].flatMap(([path, value]) => (under(root, path) === null ? [] : [[under(root, path)!, value] as const]));
+  const files = Object.fromEntries(pick(Object.entries(content.files)));
+  const assets = pick(content.assets.map((path) => [path, path] as [string, string])).map(([inside]) => inside);
+  if (entry.kind === "topic") return { from: root, folder: root, kind: "topic", title: entry.card.title, files, assets };
+  if (entry.kind === "item") return { from: root, folder: root, kind: entry.item!.type, title: entry.card.title, files, assets };
+  // A lab step: the step's own chapter file, as the lab's first step, and the files of the lab it names.
+  const step = Object.keys(files).find((path) => !path.includes("/") && new RegExp(`^\\d+\\.${escapeRegExp(entry.card.id)}\\.md$`).test(path));
+  if (step === undefined) return { from: root, folder: `${root}-${entry.card.id}`, kind: "lab", title: entry.card.title, files: {}, assets: [] };
+  const writing = files[step];
+  const named = assets.filter((path) => writing.includes(path) || writing.includes(encodeURI(path)));
+  return { from: root, folder: `${root}-${entry.card.id}`, kind: "lab", title: entry.card.title, files: { [`01.${entry.card.id}.md`]: writing }, assets: named };
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

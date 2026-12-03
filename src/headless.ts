@@ -38,6 +38,7 @@ import { BUILD_FOLDER } from "./domain/publish.ts";
 import { nodeLibrary } from "./adapters/library/node/node-library.ts";
 import { bundledTutorsCardsModule } from "./adapters/tutors-cards/bundled/bundled-tutors-cards-module.ts";
 import { httpTutorsCards } from "./adapters/tutors-cards/http/http-tutors-cards.ts";
+import { CARRIED_CONTENT, folderTutorsContent } from "./adapters/tutors-content/node/node-tutors-content.ts";
 import { fileTutorsCards } from "./adapters/tutors-cards/node/node-tutors-cards.ts";
 import { runCards } from "./adapters/cli/headless/cards.ts";
 import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
@@ -80,8 +81,16 @@ if (args[0] === "compose") {
   const at = args.indexOf("--from");
   const from = at < 0 ? null : (args[at + 1] ?? "");
   const port = from === null ? bundledTutorsCardsModule : /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
-  const rest = at < 0 ? args.slice(1) : args.slice(1).filter((_, i) => i !== at - 1 && i !== at);
-  process.exitCode = await runCards({ cards: tutorsCardUseCases({ cards: port, rules: courseRules, newId }), course: (folder) => new NodeFileSystem(folder) }, rest, print);
+  // Each card's content (ADR 0081): the writing Studio carries, or --content a folder of content files.
+  const holds = args.indexOf("--content");
+  const content = folderTutorsContent(holds < 0 ? CARRIED_CONTENT : (args[holds + 1] ?? ""));
+  const rest = args.slice(1).filter((_, i) => ![at - 1, at, holds - 1, holds].includes(i));
+  const today = () => new Date().toISOString().slice(0, 10);
+  process.exitCode = await runCards(
+    { cards: tutorsCardUseCases({ cards: port, content, rules: courseRules, newId, today }), course: (folder) => new NodeFileSystem(folder) },
+    rest,
+    print,
+  );
 } else if (args[0] === "library") {
   process.exitCode = await runLibrary({ library, rules: courseRules }, args.slice(1), print);
 } else if (args[0] === "templates") {

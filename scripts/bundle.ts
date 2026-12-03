@@ -27,7 +27,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { build } from "esbuild";
 import { BUNDLED_CARDS } from "../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
-import { readTutorsCards, TUTORS_CARDS_URL } from "../src/domain/tutors-cards.ts";
+import { CARRIED_CONTENT } from "../src/adapters/tutors-content/node/node-tutors-content.ts";
+import { readCardContent, readTutorsCards, TUTORS_CARDS_URL } from "../src/domain/tutors-cards.ts";
 
 /** A file the build downloads into the app, such as the static reader. */
 export interface BundlePart {
@@ -461,22 +462,53 @@ export async function installReader(bundle: Bundle, root = ".", get: typeof fetc
 /**
  * Carries a harvest of the Tutors catalogue inside Studio (ADR 0080, STU-0508): the release harness's weekly file,
  * or another file or address, written over the bundled cards as it came, once it reads as a card catalogue with
- * courses in it. Returns how many course cards it holds, and whether the bundled cards changed.
+ * courses in it. Each course's content (ADR 0081, STU-0517), `content/<id>.json` beside the cards, is carried too,
+ * when it reads as card content; a course whose content isn't there is counted, and its cards say so when added.
+ * Returns how many course cards it holds, how many courses' content it carries, and whether either changed.
  */
-export async function bundleCards(from = TUTORS_CARDS_URL, root = ".", get: (url: string) => Promise<Response> = fetch): Promise<{ courses: number; changed: boolean }> {
-  let text: string;
-  if (/^https:\/\//.test(from)) {
-    const response = await get(from);
-    if (!response.ok) throw new Error(`Couldn't download the Tutors cards from ${from} (${response.status}).`);
-    text = await response.text();
-  } else text = readFileSync(from, "utf8");
+export async function bundleCards(
+  from = TUTORS_CARDS_URL,
+  root = ".",
+  get: (url: string) => Promise<Response> = fetch,
+): Promise<{ courses: number; contents: number; changed: boolean }> {
+  const remote = /^https:\/\//.test(from);
+  const readText = async (where: string): Promise<string | null> => {
+    if (remote) {
+      const response = await get(where);
+      return response.ok ? response.text() : null;
+    }
+    return existsSync(where) ? readFileSync(where, "utf8") : null;
+  };
+  const text = await readText(from);
+  if (text === null) throw new Error(`Couldn't download the Tutors cards from ${from}.`);
   const read = readTutorsCards(text);
   if (!read.ok) throw new Error(`${from}: ${read.problem}`);
   if (read.cards.courses.length === 0) throw new Error(`${from} holds no course cards, so Studio keeps the cards it carries.`);
   const file = join(root, BUNDLED_CARDS);
-  const changed = !existsSync(file) || readFileSync(file, "utf8") !== text;
+  let changed = !existsSync(file) || readFileSync(file, "utf8") !== text;
   if (changed) writeFileSync(file, text);
-  return { courses: read.cards.courses.length, changed };
+
+  const base = remote ? from.slice(0, from.lastIndexOf("/")) : dirname(from);
+  const folder = join(root, CARRIED_CONTENT);
+  mkdirSync(folder, { recursive: true });
+  const kept = new Set<string>();
+  for (const course of read.cards.courses) {
+    const got = await readText(remote ? `${base}/content/${encodeURIComponent(course.id)}.json` : join(base, "content", `${course.id}.json`));
+    if (got === null || !readCardContent(got).ok) continue;
+    const name = `${course.id}.json`;
+    kept.add(name);
+    const at = join(folder, name);
+    if (!existsSync(at) || readFileSync(at, "utf8") !== got) {
+      writeFileSync(at, got);
+      changed = true;
+    }
+  }
+  for (const name of readdirSync(folder))
+    if (name.endsWith(".json") && !kept.has(name)) {
+      rmSync(join(folder, name));
+      changed = true;
+    }
+  return { courses: read.cards.courses.length, contents: kept.size, changed };
 }
 
 if (process.argv[1]?.endsWith("bundle.ts")) {
@@ -541,8 +573,12 @@ if (process.argv[1]?.endsWith("bundle.ts")) {
       buildGuide(readBundle());
       console.log(`Built the Studio guide into ${GUIDE_BUILD}.`);
     } else if (command === "cards") {
-      const { courses, changed } = await bundleCards(flag);
-      console.log(changed ? `Studio now carries ${courses} Tutors course cards in ${BUNDLED_CARDS}.` : `Studio already carries these ${courses} Tutors course cards.`);
+      const { courses, contents, changed } = await bundleCards(flag);
+      console.log(
+        changed
+          ? `Studio now carries ${courses} Tutors course cards in ${BUNDLED_CARDS}, and the content of ${contents} of those courses in ${CARRIED_CONTENT}.`
+          : `Studio already carries these ${courses} Tutors course cards and the content of ${contents} of their courses.`,
+      );
     } else if (command === "bump") {
       // pnpm bundle bump --release <tutors-release.json URL or file>: from a release's own manifest (ADR 0069).
       // pnpm bundle bump <tag> <commit> <generator version> <tutors-lite version>: a release without one (ADR 0055).

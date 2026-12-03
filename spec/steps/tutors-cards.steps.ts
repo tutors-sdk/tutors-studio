@@ -11,11 +11,14 @@ import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-
 import { runHeadlessNew } from "../../src/adapters/cli/headless/headless.ts";
 import { runCards } from "../../src/adapters/cli/headless/cards.ts";
 import { fileTutorsCards } from "../../src/adapters/tutors-cards/node/node-tutors-cards.ts";
+import { CARRIED_CONTENT } from "../../src/adapters/tutors-content/node/node-tutors-content.ts";
 import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
+import { memoryTutorsContent } from "../../src/adapters/tutors-content/memory/memory-tutors-content.ts";
+import { SAMPLE_TUTORS_CONTENT, SAMPLE_TUTORS_FILES } from "../../src/adapters/tutors-content/memory/sample-content.ts";
 import { tutorsCardUseCases, type TutorsCardUseCases } from "../../src/application/use-cases/tutors-cards.ts";
 import type { TutorsCardsPort } from "../../src/application/ports/tutors-cards.ts";
 import { buildCourseMap } from "../../src/domain/course-map.ts";
-import { CARD_SIZES, cardIndex, cardTopics, readTutorsCards, TUTORS_CARDS_URL, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import { CARD_SIZES, cardIndex, cardTopics, findCards, pickCard, readTutorsCards, TUTORS_CARDS_URL, type CardPick, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 
 const feature = await loadFeature("spec/features/tutors-cards.feature");
 
@@ -43,6 +46,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   let added = "";
   let page = "";
   let online = true;
+  let content = memoryTutorsContent(SAMPLE_TUTORS_CONTENT, SAMPLE_TUTORS_FILES);
 
   AfterEachScenario(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -50,7 +54,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const run = async (...args: string[]) => {
     lines = [];
     let n = 0;
-    cards ??= tutorsCardUseCases({ cards: port, rules: courseRules, newId: () => `plan-${++n}` });
+    cards ??= tutorsCardUseCases({ cards: port, content, rules: courseRules, newId: () => `plan-${++n}`, today: () => "2026-12-03" });
     const code = await runCards({ cards, course: (folder) => new NodeFileSystem(folder) }, args, (line) => lines.push(line));
     found = lines.filter((line) => / \(https:[^)]*\)$/.test(line)).map((line) => line.replace(/ \(https:[^)]*\)$/, ""));
     return code;
@@ -66,14 +70,22 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     await run("--find", words, "--size", size, "--add", course(), topic);
     added = lines.find((line) => line.startsWith("Plan: "))?.replace(/^.* as (\S+)\.$/, "$1") ?? "";
   };
-  const holds = (_: unknown, _course: string, at: string, link: string) => {
-    expect(added).toBe(at);
-    expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
-  };
+  const holds = (_: unknown, _course: string, path: string, start: string) => expect(readFileSync(join(course(), path), "utf8").startsWith(start)).toBe(true);
+  const HOLDS = "{string} shall hold {string} starting {string}";
+  const SERVED = "its file {string} shall be the one its course's site serves, {string}";
+  const served = (_: unknown, path: string, bytes: string) => expect(readFileSync(join(course(), path), "utf8")).toBe(bytes);
   const prints = (_: unknown, line: string) => expect(lines).toContain(line);
   const SEARCHES = "the lecturer searches the Tutors cards for {string}";
   const ADDS = "the lecturer adds the first Tutors card for {string} to {string} of {string}";
-  const card = () => readFileSync(join(course(), added, "web.md"), "utf8");
+  const ADDS_SIZED = "the lecturer adds the first {string} Tutors card for {string} to {string} of {string}";
+  /** The open course's topics, by title, as Your library offers them for a pick. */
+  const topicsOf = async () => {
+    const fs = new NodeFileSystem(course());
+    return cardTopics(buildCourseMap(await courseRules.buildTree(fs), await courseRules.validate(fs)));
+  };
+  /** Every file in the course, for showing nothing was written. */
+  const filesIn = (at: string): string[] =>
+    readdirSync(at, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesIn(join(at, entry.name)).map((p) => `${entry.name}/${p}`) : [entry.name]));
 
   Background(({ Given, And }) => {
     Given("the Tutors cards harvested from the catalogue", () => {
@@ -84,6 +96,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       const fromFile = fileTutorsCards(file);
       port = { read: () => (online ? fromFile.read() : Promise.reject(new Error("Studio couldn't reach the Tutors cards. Check this computer is online, then try again."))) };
       cards = undefined as unknown as TutorsCardUseCases;
+      content = memoryTutorsContent(SAMPLE_TUTORS_CONTENT, SAMPLE_TUTORS_FILES);
       added = "";
     });
     And("a course of my own, {string}, with {int} weeks", (_, name: string, weeks: number) => newCourse(name, weeks, course()));
@@ -129,38 +142,12 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           expect(lines).toContain(`No Tutors card is called "${words}". Try fewer or shorter words.`),
         );
       });
-    },
-  );
-
-  Rule(
-    "When the lecturer presses Add to this topic on a Tutors card, the Studio shall add a link to that topic whose card has the card's title and summary and whose address is the card's page on Tutors, and save it at once.",
-    ({ RuleScenario }) => {
-      RuleScenario("A topic card added to week 1", ({ When, Then, And }) => {
-        When(ADDS, adds);
-        Then("{string} shall hold a link at {string} to {string}", (_, _course: string, at: string, link: string) => {
-          expect(added).toBe(at);
-          expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
-        });
-        And("its card shall read {string} then {string}", (_, title: string, summary: string) => expect(card()).toBe(`${title}\n\n${summary}\n`));
-      });
-      RuleScenario("A card only goes into a topic", ({ When, Then }) => {
-        When(ADDS, adds);
+      RuleScenario("Each card found names its page on Tutors", ({ When, Then }) => {
+        When(SEARCHES, searches);
         Then("the command shall print {string}", prints);
       });
     },
   );
-
-  Rule("The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address.", ({ RuleScenario }) => {
-    RuleScenario("A course card added keeps its icon and nothing else", ({ When, Then, And }) => {
-      When(ADDS, adds);
-      Then("the link's folder shall hold only {string} and {string}", (_, a: string, b: string) => expect(readdirSync(join(course(), added)).sort()).toEqual([a, b]));
-      And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
-    });
-    RuleScenario("Each card found names the page it links to", ({ When, Then }) => {
-      When(SEARCHES, searches);
-      Then("the command shall print {string}", prints);
-    });
-  });
 
   Rule(
     "If the Studio can't read the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.",
@@ -192,7 +179,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     ({ RuleScenario }) => {
       RuleScenario("Your library shows the Tutors cards", ({ Given, Then, And }) => {
         Given("Your library", () => {
-          expect(readFileSync("src/ui/components/Library.svelte", "utf8")).toContain("{#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} />{/if}");
+          expect(readFileSync("src/ui/components/Library.svelte", "utf8")).toContain(
+            "{#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} bind:picks={cardPicks} />{/if}",
+          );
           expect(readFileSync("src/main.ts", "utf8")).toContain("tutorsCards: () => tutorsCards.read(),");
           page = readFileSync("src/ui/components/TutorsCardShelf.svelte", "utf8");
         });
@@ -204,28 +193,6 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           const first = cardIndex(cards).find((entry) => entry.kind === "course");
           expect(first?.card.title).toBe(title);
           expect(page).toContain('index.filter((entry) => entry.kind === (size === "" ? "course" : size))');
-        });
-      });
-    },
-  );
-
-  Rule(
-    "When the lecturer adds a Tutors card from Your library with a course open, the Studio shall add it as a link to the topic of that course they chose for it, the first topic unless they chose another, and save it at once.",
-    ({ RuleScenario }) => {
-      let topics: string[] = [];
-      RuleScenario("The open course's topics to choose from", ({ When, Then }) => {
-        When("Your library is shown with {string} open", async () => {
-          const fs = new NodeFileSystem(course());
-          topics = cardTopics(buildCourseMap(await courseRules.buildTree(fs), await courseRules.validate(fs))).map((topic) => topic.title);
-          expect(readFileSync("src/ui/week-library.ts", "utf8")).toContain("...(course.cards ? { cards: course.cards } : {})");
-        });
-        Then("a card can go into {string} or {string}", (_, a: string, b: string) => expect(topics).toEqual([a, b]));
-      });
-      RuleScenario("A card added to the topic chosen", ({ When, Then }) => {
-        When(ADDS, adds);
-        Then("{string} shall hold a link at {string} to {string}", (_, _course: string, at: string, link: string) => {
-          expect(added).toBe(at);
-          expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
         });
       });
     },
@@ -253,17 +220,21 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     RuleScenario("A newer harvest carried inside Studio", ({ Given, When, Then, And }) => {
       let root: string;
       let harvest: string;
-      Given("a newer harvest of {int} courses", (_, courses: number) => {
+      Given("a newer harvest of {int} courses, with their content beside it", (_, courses: number) => {
         root = join(dir, "studio");
         mkdirSync(dirname(join(root, BUNDLED_CARDS)), { recursive: true });
         harvest = join(dir, "newer.json");
         writeFileSync(harvest, SAMPLE_TUTORS_CARDS);
+        mkdirSync(join(dir, "content"));
+        for (const [id, json] of Object.entries(SAMPLE_TUTORS_CONTENT)) writeFileSync(join(dir, "content", `${id}.json`), json);
         expect((readTutorsCards(SAMPLE_TUTORS_CARDS) as { ok: true; cards: TutorsCards }).cards.courses).toHaveLength(courses);
       });
-      When("it is carried inside Studio", async () => expect(await bundleCards(harvest, root)).toEqual({ courses: 2, changed: true }));
-      Then("Studio shall carry {int} course cards", (_, courses: number) => {
+      When("it is carried inside Studio", async () => expect(await bundleCards(harvest, root)).toEqual({ courses: 2, contents: 2, changed: true }));
+      Then("Studio shall carry {int} course cards and the writing of both courses", (_, courses: number) => {
         const got = readTutorsCards(readFileSync(join(root, BUNDLED_CARDS), "utf8"));
         expect(got.ok && got.cards.courses.length).toBe(courses);
+        expect(readdirSync(join(root, CARRIED_CONTENT)).sort()).toEqual(["full-stack-web.json", "intro-databases.json"]);
+        expect(readFileSync(join(root, CARRIED_CONTENT, "intro-databases.json"), "utf8")).toBe(SAMPLE_TUTORS_CONTENT["intro-databases"]);
       });
       And("a file that isn't a card catalogue shall be refused, leaving the cards Studio carries as they were", async () => {
         writeFileSync(harvest, JSON.stringify({ schema: "something-else" }));
@@ -282,8 +253,9 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           bot = readFileSync(".github/workflows/cards-bot.yml", "utf8").replace(/\r\n/g, "\n");
         });
         Then("it shall run on Mondays after the harness's harvest", () => expect(bot).toContain('cron: "17 8 * * 1"'));
-        And("it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed", () => {
+        And("it shall carry the harness's latest harvest and its content inside Studio and open a pull request when either changed", () => {
           expect(bot).toContain("pnpm bundle cards\n");
+          expect(bot).toContain("git add src/adapters/tutors-cards/bundled src/adapters/tutors-content/bundled");
           expect(bot).toContain("if: steps.cards.outputs.changed == 'true'");
           expect(bot).toContain("gh pr create --base main");
           expect(TUTORS_CARDS_URL).toBe("https://raw.githubusercontent.com/tutors-sdk/tutors-release-harness/cards/catalogue-cards.json");
@@ -338,21 +310,144 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   );
 
   Rule(
-    "When the lecturer adds a talk, lab, note or lab step card to a topic, the Studio shall add a link to that page on Tutors whose card says what it is and the course it comes from, and save it at once.",
+    "While Your library is shown with a course open, the Studio shall show on the left the Tutors cards picked for that course under the topic each is going to, each with a choice of the course's topics and Remove.",
     ({ RuleScenario }) => {
-      const ADDS_SIZED = "the lecturer adds the first {string} Tutors card for {string} to {string} of {string}";
-      const ends = (_: unknown, title: string, summary: string) => expect(card().endsWith(`${title}\n\n${summary}\n`)).toBe(true);
-      RuleScenario("A lab step added to a topic", ({ When, Then, And }) => {
-        When(ADDS_SIZED, addsSized);
-        Then("{string} shall hold a link at {string} to {string}", holds);
-        And("its card shall end with {string} then {string}", ends);
-        And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
-      });
-      RuleScenario("A talk added to a topic", ({ When, Then, And }) => {
-        When(ADDS_SIZED, addsSized);
-        Then("{string} shall hold a link at {string} to {string}", holds);
-        And("its card shall end with {string} then {string}", ends);
+      RuleScenario("The picked cards on the left", ({ Given, Then, And }) => {
+        let topics: string[] = [];
+        Given("Your library with {string} open", async () => {
+          topics = (await topicsOf()).map((topic) => topic.title);
+          page = readFileSync("src/ui/components/Library.svelte", "utf8");
+        });
+        Then("the cards picked for it shall be shown on the left, beside the library", () => {
+          expect(page).toContain(
+            '<main class="start library" class:with-picks={showsPicks}>\n  {#if showsPicks && into}<TutorsCardPicks {into} bind:picks={cardPicks} />{/if}\n  <div class="panel">',
+          );
+          expect(page).toContain("grid-template-columns: minmax(260px, 340px) minmax(0, 640px);");
+          const picks = readFileSync("src/ui/components/TutorsCardPicks.svelte", "utf8");
+          expect(picks).toContain('<h2 id="picked-cards-title">Picked for {into.name}</h2>');
+          expect(picks).toContain("aria-label={`Remove ${pick.entry.card.title}`}");
+        });
+        And("each picked card can go into {string} or {string}", (_, a: string, b: string) => expect(topics).toEqual([a, b]));
       });
     },
   );
+
+  Rule(
+    "When the lecturer presses Pick on a Tutors card in Your library with a course open, the Studio shall put it in the picked cards under the course's first topic, take it out again when they press it a second time, and write nothing to the course.",
+    ({ RuleScenario }) => {
+      RuleScenario("Picked, then picked again", ({ Given, When, Then, And }) => {
+        let topics: Awaited<ReturnType<typeof topicsOf>> = [];
+        let picks: CardPick[] = [];
+        let before: string[] = [];
+        let entry: ReturnType<typeof findCards>[number];
+        Given("Your library with {string} open", async () => {
+          topics = await topicsOf();
+          before = filesIn(course());
+        });
+        When("the lecturer picks the Tutors card for {string}", async (_, words: string) => {
+          const read = await fileTutorsCards(file).read();
+          const got = readTutorsCards(read) as { ok: true; cards: TutorsCards };
+          entry = findCards(cardIndex(got.cards), words, 1)[0];
+          picks = pickCard(picks, entry, topics);
+        });
+        Then("it shall be going to {string}", (_, title: string) => {
+          expect(picks).toHaveLength(1);
+          expect(topics.find((topic) => topic.path === picks[0].topic)?.title).toBe(title);
+        });
+        And("picking it again shall take it out, with nothing written to {string}", () => {
+          expect(pickCard(picks, entry, topics)).toEqual([]);
+          expect(filesIn(course())).toEqual(before);
+          expect(readFileSync("src/ui/components/TutorsCardShelf.svelte", "utf8")).toContain("aria-pressed={isPicked(entry)}");
+        });
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer presses Add on the picked cards, the Studio shall copy each picked card into the topic it is going to, in the course's order, save it at once, and say how many cards went into each topic.",
+    ({ RuleScenario }) => {
+      RuleScenario("Two picks added together", ({ When, Then, And }) => {
+        When(
+          "the lecturer adds the picked Tutors cards {string} to {string} and {string} to {string} of {string}",
+          async (_, first: string, firstTopic: string, second: string, secondTopic: string) =>
+            void (await run("--into", course(), "--pick", first, firstTopic, "--pick", second, secondTopic)),
+        );
+        Then("the command shall print {string}", prints);
+        And(HOLDS, holds);
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer adds a topic, talk, lab, note or lab step card to a topic, the Studio shall copy that card's writing and files into the topic as the course's own: a topic's talks, labs and notes join the topic, a talk, lab or note goes in under the next free number of its kind, a lab step as a lab of its own, and Borrowed material says where it came from.",
+    ({ RuleScenario }) => {
+      RuleScenario("A topic card's talks and labs join the topic", ({ When, Then, And }) => {
+        When(ADDS, adds);
+        Then("the command shall print {string}", prints);
+        And(HOLDS, holds);
+        And(SERVED, served);
+        And("Borrowed material shall say it came from {string} on Tutors", (_, from: string) => {
+          const credits = filesIn(course())
+            .map((path) => readFileSync(join(course(), path), "utf8"))
+            .find((text) => text.startsWith("# Borrowed material"));
+          expect(credits).toContain(`| SQL queries | ${from} | 2026-12-03 |`);
+        });
+      });
+      RuleScenario("A lab step becomes a lab of its own", ({ When, Then, And }) => {
+        When(ADDS_SIZED, addsSized);
+        Then(HOLDS, holds);
+        And(SERVED, served);
+        And("only the step's own picture shall have been downloaded", () =>
+          expect(content.downloaded).toEqual(["https://intro-databases.netlify.app/topic-01/joins-lab/img/orders.png"]),
+        );
+      });
+      RuleScenario("A card only goes into a topic", ({ When, Then }) => {
+        When(ADDS, adds);
+        Then("the command shall print {string}", prints);
+      });
+    },
+  );
+
+  Rule(
+    "The Studio shall carry the writing of each Tutors card's course inside itself, and download a card's pictures, PDFs and archives from its course's site only when the card is added.",
+    ({ RuleScenario }) => {
+      RuleScenario("The writing inside Studio, the files from the course's site", ({ Given, Then, And }) => {
+        let main = "";
+        Given("the window, the browser preview and the command line", () => {
+          main = readFileSync("src/main.ts", "utf8");
+        });
+        Then("each shall read a course's writing from inside Studio", () => {
+          expect(main).toContain("content: bundledTutorsContent(downloadBytes),");
+          expect(readFileSync("src/adapters/tutors-content/bundled/bundled-tutors-content.ts", "utf8")).toContain('import.meta.glob("./content/*.json", { query: "?url"');
+          expect(readFileSync("src/headless.ts", "utf8")).toContain("folderTutorsContent(");
+        });
+        And("the window may download only from Tutors courses' Netlify sites", () => {
+          const capability = JSON.parse(readFileSync("src-tauri/capabilities/default.json", "utf8")) as {
+            permissions: (string | { identifier: string; allow: { url: string }[] })[];
+          };
+          const http = capability.permissions.find((permission) => typeof permission === "object" && permission.identifier === "http:default") as { allow: { url: string }[] };
+          expect(http.allow.map((rule) => rule.url).filter((url) => url.startsWith("https:"))).toEqual(["https://*.netlify.app/*"]);
+        });
+      });
+      RuleScenario("Nothing is downloaded until a card is added", ({ When, Then }) => {
+        When(SEARCHES, searches);
+        Then("nothing shall have been downloaded", () => expect(content.downloaded).toEqual([]));
+      });
+    },
+  );
+
+  Rule("If a file of a Tutors card can't be downloaded when the card is added, then the Studio shall add the card without that file and name it.", ({ RuleScenario }) => {
+    RuleScenario("A PDF the course's site no longer has", ({ When, Then, And }) => {
+      When(ADDS, adds);
+      Then("the command shall print {string}", prints);
+      And(HOLDS, holds);
+    });
+  });
+
+  Rule("If the lecturer adds a whole course card to a topic, then the Studio shall add nothing and say to pick its topics, talks or labs instead.", ({ RuleScenario }) => {
+    RuleScenario("A whole course", ({ When, Then }) => {
+      When(ADDS, adds);
+      Then("the command shall print {string}", prints);
+    });
+  });
 });

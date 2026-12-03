@@ -8,7 +8,10 @@
     cardTopics,
     cardWhere,
     findCards,
+    pickCard,
+    sameCard,
     type CardEntry,
+    type CardPick,
     type CardSize,
     type CardsRead,
     type TutorsCards,
@@ -20,8 +23,10 @@
     read: () => Promise<CardsRead>;
     /** The course open now, whose topics a card can go into; absent with no course open. */
     into?: LibraryInto;
+    /** The cards picked for the open course, shown in the panel on the left (STU-0513, STU-0514). */
+    picks?: CardPick[];
   }
-  let { read, into }: Props = $props();
+  let { read, into, picks = $bindable([]) }: Props = $props();
 
   /** How many cards the shelf shows before anything is typed: the busiest courses' cards of the size chosen. */
   const SHOWN_FIRST = 12;
@@ -30,8 +35,6 @@
   let problem = $state<string | null>(null);
   let reading = $state(false);
   let typed = $state("");
-  let adding = $state<string | null>(null);
-  let said = $state<{ ok: boolean; line: string } | null>(null);
   /** The card size the lecturer browses at (STU-0510); "" for any size, which starts with whole courses. */
   let size = $state<CardSize | "">("");
   const index = $derived(harvest === null ? [] : cardIndex(harvest));
@@ -42,9 +45,8 @@
       : findCards(index, typed, undefined, size === "" ? null : size),
   );
   const topics = $derived(into ? cardTopics(into.map) : []);
-  /** The topic each card goes into, by the card's link: the first topic until the lecturer chooses another. */
-  let chosen = $state<Record<string, string>>({});
   const keyOf = (entry: CardEntry) => entry.card.link;
+  const isPicked = (entry: CardEntry) => picks.some((pick) => sameCard(pick.entry, entry));
 
   async function load() {
     reading = true;
@@ -59,23 +61,6 @@
   }
   $effect(() => void load());
 
-  /** A card put into the chosen topic of the open course as a link and saved at once (STU-0507). */
-  async function add(entry: CardEntry) {
-    if (!into?.cards) return;
-    const topic = chosen[keyOf(entry)] ?? topics[0]?.path;
-    if (topic === undefined) return;
-    const title = topics.find((t) => t.path === topic)?.title ?? topic;
-    adding = keyOf(entry);
-    try {
-      const planned = await into.cards(topic, entry);
-      if (!planned.ok) return void (said = { ok: false, line: planned.problem });
-      said = (await into.accept(planned.plan))
-        ? { ok: true, line: `Added a link to ${entry.card.title} in ${title} of ${into.name}. To take it out again, open Changes.` }
-        : { ok: false, line: `Nothing was added: ${into.name} changed while you were choosing. Try again.` };
-    } finally {
-      adding = null;
-    }
-  }
   const initials = (title: string) =>
     title
       .split(/\s+/)
@@ -89,7 +74,8 @@
   <h2 id="tutors-cards-shelf-title">Tutors cards</h2>
   <p class="hint">
     Courses, topics, talks, labs and lab steps lecturers publish on Tutors, gathered from the Tutors catalogue. Choose the size you want: a whole course, a topic, one talk or lab,
-    or a single lab step. A card goes into a topic of your course as a link that students open on Tutors.
+    or a single lab step. Pick cards for your course: they gather on the left under the topic each is going to, and Add copies their writing, pictures and PDFs into it together. A
+    whole course is too big for one card, so pick its topics, talks or labs.
   </p>
   {#if reading}
     <p class="status" role="status">Reading the Tutors cards…</p>
@@ -113,8 +99,7 @@
     <p class="status" role="status" aria-live="polite">
       {typed.trim() === "" ? `${counts}. The most visited courses first; search by name, or choose a card size.` : cardsCount(matches.length, typed)}
     </p>
-    {#if !into}<p class="hint">Open a course to add cards to its topics.</p>{:else if topics.length === 0}<p class="hint">{into.name} has no topics yet to add a card to.</p>{/if}
-    {#if said}<p class={said.ok ? "status" : "problem"} role={said.ok ? "status" : "alert"}>{said.line}</p>{/if}
+    {#if !into}<p class="hint">Open a course to pick cards for its topics.</p>{:else if topics.length === 0}<p class="hint">{into.name} has no topics yet to add a card to.</p>{/if}
     <ul class="cards" aria-label="Tutors cards">
       {#each matches as entry (keyOf(entry))}
         <li class="card">
@@ -126,17 +111,13 @@
           <span class="title">{entry.card.title}</span>
           {#if entry.card.summary}<span class="summary">{entry.card.summary}</span>{/if}
           <span class="where">{cardWhere(entry)}</span>
-          {#if into?.cards && topics.length > 0}
-            <span class="add">
-              <select
-                aria-label={`Topic for ${entry.card.title}`}
-                value={chosen[keyOf(entry)] ?? topics[0].path}
-                onchange={(event) => (chosen = { ...chosen, [keyOf(entry)]: (event.currentTarget as HTMLSelectElement).value })}
-              >
-                {#each topics as topic (topic.path)}<option value={topic.path}>{topic.title}</option>{/each}
-              </select>
-              <button class="quiet" aria-label={`Add ${entry.card.title} to the chosen topic`} disabled={adding !== null} onclick={() => add(entry)}>Add</button>
-            </span>
+          {#if into?.cards && topics.length > 0 && entry.kind !== "course"}
+            <button
+              class="quiet pick"
+              aria-pressed={isPicked(entry)}
+              aria-label={`Pick ${entry.card.title} for ${into.name}`}
+              onclick={() => (picks = pickCard(picks, entry, topics))}>{isPicked(entry) ? "Picked" : "Pick"}</button
+            >
           {/if}
         </li>
       {/each}
@@ -238,10 +219,15 @@
     font-size: var(--font-caption);
     color: var(--ui-muted);
   }
-  .add {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--space-2);
+  .pick {
+    justify-self: start;
+  }
+  .pick[aria-pressed="true"] {
+    background: var(--ui-raised);
+    font-weight: var(--weight-medium);
+  }
+  .pick[aria-pressed="true"]::before {
+    content: "✓ ";
   }
   .quiet {
     font: inherit;
