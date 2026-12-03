@@ -316,7 +316,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         let topics: string[] = [];
         Given("Your library with {string} open", async () => {
           topics = (await topicsOf()).map((topic) => topic.title);
-          page = readFileSync("src/ui/components/Library.svelte", "utf8");
+          page = readFileSync("src/ui/components/Library.svelte", "utf8").replace(/\r\n/g, "\n");
         });
         Then("the cards picked for it shall be shown on the left, beside the library", () => {
           expect(page).toContain(
