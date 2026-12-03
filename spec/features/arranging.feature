@@ -98,7 +98,7 @@ Feature: Arranging a course
     Scenario: Week 2 dropped above week 1
       Given a course whose first week has the lectures "talk-01-html" and "talk-02-css"
       When the lecturer drops "topic-02" before "topic-01" and accepts the plan
-      Then the plan shall read 'Put the weeks in the course in a new order'
+      Then the plan shall read 'Put the topics in the course in a new order'
       And "topic-01/topic.md" shall read "# Week 2\n"
 
     Scenario: The first lecture dropped below the second
@@ -119,14 +119,14 @@ Feature: Arranging a course
     Scenario: Week 2 dropped on week 1 goes beside it, not inside
       Given a course whose first week has the lectures "talk-01-html" and "talk-02-css"
       When the lecturer drops "topic-02" into "topic-01" and accepts the plan
-      Then the plan shall read 'Put the weeks in the course in a new order'
+      Then the plan shall read 'Put the topics in the course in a new order'
       And the course shall have "topic-02/topic.md"
       And the course shall have no "topic-01/topic-02/topic.md"
 
     Scenario: Week 2 dropped on a lecture in week 1 goes beside week 1
       Given a course whose first week has the lectures "talk-01-html" and "talk-02-css"
       When the lecturer drops "topic-02" into "topic-01/talk-01-html" and accepts the plan
-      Then the plan shall read 'Put the weeks in the course in a new order'
+      Then the plan shall read 'Put the topics in the course in a new order'
       And the course shall have no "topic-01/talk-01-html/topic-02/topic.md"
 
   @stu-0146 @ears-event

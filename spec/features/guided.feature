@@ -49,7 +49,7 @@ Feature: Guided building
     Scenario: Two PDFs at once
       Given a new course of 2 weeks, each with a lecture and a lab
       When the lecturer uploads "a.pdf" and "b.pdf" to the lecture of week 1
-      Then nothing is planned, and Studio says "Choose one PDF. A talk shows one set of slides; to show another deck, add another lecture to the week."
+      Then nothing is planned, and Studio says "Choose one PDF. A talk shows one set of slides; to show another deck, add another lecture to the topic."
 
   @stu-0344 @ears-event
   Rule: When a lecturer uploads content to a lab, the Studio shall make each Markdown page a step, in the order of their names and in place of steps that still hold starter text, and keep every other file where the steps' links find it.
@@ -112,13 +112,13 @@ Feature: Guided building
     Scenario: A new course starts the guide at week 1
       Given a new course of 2 weeks, each with a lecture and a lab
       When the guide starts
-      Then the guide is at "What is week 1 about?"
+      Then the guide is at "What is topic 1 about?"
       And the guide has 6 steps to do and 0 done
 
     Scenario: A course from a template starts with every lecture still to do
       Given a new course of 2 weeks from the "lecture-lab" template
       When the guide starts
-      Then the guide is at "What is week 1 about?"
+      Then the guide is at "What is topic 1 about?"
       And the guide has 0 steps done
 
   @stu-0349 @ears-ubiquitous
@@ -126,7 +126,7 @@ Feature: Guided building
 
     Scenario: The track through a two-week course
       Given a new course of 2 weeks, each with a lecture and a lab
-      Then the guide's steps are "What is week 1 about?, Week 1 lecture, Week 1 lab, What is week 2 about?, Week 2 lecture, Week 2 lab, Check your course"
+      Then the guide's steps are "What is topic 1 about?, Week 1 lecture, Week 1 lab, What is topic 2 about?, Week 2 lecture, Week 2 lab, Check your course"
 
     Scenario: A reference course's weeks, with their items in sections
       Given a new course from the "web-dev-2" reference course
@@ -152,10 +152,10 @@ Feature: Guided building
       And the lecturer uploads "slides.pdf" to the lecture of week 1 and accepts it
       And the guide starts
       And the lecturer skips the step
-      Then the guide is at "What is week 2 about?"
+      Then the guide is at "What is topic 2 about?"
       When the lecturer skips to the end
       Then the guide ends at "Check your course"
-      And the steps still to do are "Week 1 lab, What is week 2 about?, Week 2 lecture, Week 2 lab"
+      And the steps still to do are "Week 1 lab, What is topic 2 about?, Week 2 lecture, Week 2 lab"
 
   @stu-0352 @ears-event
   Rule: When a lecturer goes back to the guide on a course, the Studio shall start it at the first step not done.

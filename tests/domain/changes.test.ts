@@ -15,12 +15,12 @@ const tree = (weeks: CourseFolder[]) => folder("", "course", "Web Development", 
 const week1 = folder("topic-01", "topic", "Week 1", [folder("topic-01/talk-1", "talk", "Intro")]);
 
 describe("what changed since the last publish", () => {
-  it("names topics as weeks and leaves out built output and Studio's own folders", () => {
+  it("names topics as topics and leaves out built output and Studio's own folders", () => {
     expect(itemsOf(tree([week1, folder("topic-02", "topic", "Forms"), folder("json", null, null)]))).toEqual({
       "": "The course page",
       "topic-01": "Week 1",
       "topic-01/talk-1": 'Talk "Intro"',
-      "topic-02": 'Week "Forms"',
+      "topic-02": 'Topic "Forms"',
     });
     expect(isPublishedFile("json/tutors.json")).toBe(false);
     expect(isPublishedFile(".tutors-bin/x.md")).toBe(false);
@@ -40,10 +40,10 @@ describe("what changed since the last publish", () => {
     items: itemsOf(tree([week1])),
   };
 
-  it("reports a new week once, not each item in it", () => {
+  it("reports a new topic once, not each item in it", () => {
     const now = { ...before.digest, "topic-02/topic.md": "d", "topic-02/talk-2/talk.md": "e" };
     const items = itemsOf(tree([week1, folder("topic-02", "topic", "Forms", [folder("topic-02/talk-2", "talk", "Inputs")])]));
-    expect(changesSince(before, now, items)).toEqual({ added: ['Week "Forms"'], rewritten: [], removed: [] });
+    expect(changesSince(before, now, items)).toEqual({ added: ['Topic "Forms"'], rewritten: [], removed: [] });
   });
 
   it("reports a rewritten talk and a changed course page", () => {

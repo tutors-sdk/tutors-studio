@@ -13,7 +13,7 @@ interface Topic extends GuideAnswer {
 const topics: readonly Topic[] = [
   {
     words: ["add", "slide", "slides", "upload", "drop", "pdf", "powerpoint", "material", "file", "files"],
-    text: "Choose a week in the contents, then drop your slides, notes or links onto it. Studio shows you what it will add before anything changes.",
+    text: "Choose a topic in the contents, then drop your slides, notes or links onto it. Studio shows you what it will add before anything changes.",
     action: null,
   },
   {
@@ -23,12 +23,12 @@ const topics: readonly Topic[] = [
   },
   {
     words: ["quiz", "question", "questions", "test"],
-    text: "Open a week and choose Add a quiz. You write the questions and answers in a form, and Studio does the rest.",
+    text: "Open a topic and choose Add a quiz. You write the questions and answers in a form, and Studio does the rest.",
     action: null,
   },
   {
     words: ["fix", "wrong", "problem", "problems", "error", "errors", "missing", "red"],
-    text: "Anything that needs sorting out is listed on its week, and all together under Check and publish. Studio always shows a fix before making it.",
+    text: "Anything that needs sorting out is listed on its topic, and all together under Check and publish. Studio always shows a fix before making it.",
     action: { label: "See them all", goes: "check" },
   },
   {

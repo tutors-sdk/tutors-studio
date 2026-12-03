@@ -70,7 +70,7 @@
         <ul class="tray">
           {#each result.load.tray as file (file.path)}<li><strong>{file.path}</strong> {file.message}</li>{/each}
         </ul>
-        <p class="hint">They stay in your folder. Drop them on a week once the course is made.</p>
+        <p class="hint">They stay in your folder. Drop them on a topic once the course is made.</p>
       </details>
     {/if}
 

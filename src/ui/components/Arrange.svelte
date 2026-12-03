@@ -32,7 +32,7 @@
 </script>
 
 <section class="arrange" aria-labelledby="arrange-title">
-  <h3 id="arrange-title">Change this {item.kind === "topic" ? "week" : "item"}</h3>
+  <h3 id="arrange-title">Change this {item.kind === "topic" ? "topic" : "item"}</h3>
   <form onsubmit={retitle}>
     <label>
       New title

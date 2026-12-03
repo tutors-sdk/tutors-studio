@@ -25,6 +25,12 @@ import {
   type StarterTopic,
 } from "../../src/domain/starter-course.ts";
 
+import { plainKinds } from "../../src/domain/plain-names.ts";
+import { cardWord } from "../../src/domain/card-page.ts";
+import { courseStanding } from "../../src/domain/course-map.ts";
+import { guideSteps, guideWords } from "../../src/domain/guided.ts";
+import { moments } from "../../src/application/companion/moments.ts";
+
 const feature = await loadFeature("spec/features/starter.feature");
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -263,6 +269,18 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
         expect(words.length).toBeGreaterThan(20);
         expect(words.filter((line) => /week/i.test(line))).toEqual([]);
       });
+    });
+  });
+
+  Rule("The Studio shall call a topic a topic, never a week, wherever it names one to the lecturer outside dates and calendars.", ({ RuleScenario }) => {
+    RuleScenario("The course home, the add form, a card, the guide and the helper", ({ Then, And }) => {
+      Then("the word for a topic folder shall be {string}", (_, word: string) => expect(plainKinds.find((plain) => plain.kind === "topic")?.word).toBe(word));
+      And("a topic's card shall be called {string}", (_, word: string) => expect(cardWord("topic")).toBe(word));
+      And("the course home shall say {string}", (_, line: string) => expect(courseStanding(0, { a: "written", b: "empty", c: "not-written" }).line).toBe(line));
+      And("the guide shall ask {string}", (_, heading: string) =>
+        expect(guideWords(guideSteps([{ path: "topic-01", title: "Topic 1", named: false, items: [] }])[0]).heading).toBe(heading),
+      );
+      And("the helper shall say {string} when a course is made", (_, words: string) => expect(moments.find((moment) => moment.id === "created")?.say({} as never)).toBe(words));
     });
   });
 });

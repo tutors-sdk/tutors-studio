@@ -62,7 +62,7 @@
   const resourceTints = ["topic", "talk", "lab", "video", "web", "notebook", "quiz"];
   const tintOf = (kind: string | null) => (resourceTints.includes(kind ?? "") ? `var(--ui-resource-${kind})` : "var(--ui-raised)");
   const needsFixing = (item: MapNode): boolean => item.status === "error" || item.children.some(needsFixing);
-  const itemsLabel = $derived(node.path === "" ? "Your weeks" : node.excluded ? "In here, but students won't see it yet" : "What students will see");
+  const itemsLabel = $derived(node.path === "" ? "Your topics" : node.excluded ? "In here, but students won't see it yet" : "What students will see");
 
   /** What to call a folder; inside an unpublished week there's no title, and its raw name is for Advanced mode. */
   const nameOf = (item: MapNode) => item.title ?? (showFileNames || !item.excluded || item.unpublished ? item.name : (labelFor(item.kind) ?? "Untitled"));
@@ -141,7 +141,7 @@
     });
     if (path === "") void reading.details().then((found) => (details = found));
   });
-  const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "week" : (labelFor(item.kind) ?? "item").toLowerCase());
+  const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "topic" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
   const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);
   /** A page or file in this folder, to the bin through a plan (STU-0367); not on the course home, whose files are the course's own settings. */
@@ -182,7 +182,7 @@
     {/key}
   {/if}
   {#if node.excluded && !node.unpublished}
-    <p>This sits inside something that won't be published, so students won't see it either. Sort out the week it's in first.</p>
+    <p>This sits inside something that won't be published, so students won't see it either. Sort out the topic it's in first.</p>
   {:else if shownFindings.length > 0}
     <h3 class="to-fix">{mustFix === 0 ? "Worth a look" : mustFix === 1 ? "1 thing to sort out" : `${mustFix} things to sort out`}</h3>
     {#key node.path}<FindingList findings={shownFindings} pending={pending !== null} {showFileNames} {onFix} {assistant} />{/key}
@@ -347,7 +347,7 @@
     {@const reading = arrange.term}
     {#key node.path}
       <ReleaseDate
-        kindWord={node.kind === "topic" ? "week" : "unit"}
+        kindWord={node.kind === "topic" ? "topic" : "unit"}
         release={term?.hidden.find((place) => place.path === node.path)?.release ?? null}
         onSave={(date) => arrange.onPropose(reading.planRelease(node.path, date))}
       />

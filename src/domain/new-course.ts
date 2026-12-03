@@ -120,4 +120,4 @@ export function checkAnswers(answers: CourseAnswers): AnswerProblem[] {
 
 /** What Studio says as a new course opens: a starter course's topics are cards (ADR 0079); a shaped course's weeks are ready. */
 export const createdNotice = (answers: Pick<CourseAnswers, "starter">, name: string): string =>
-  answers.starter !== undefined ? STARTER.created(name) : `Created ${name}. Each week's topic is ready for its material.`;
+  answers.starter !== undefined ? STARTER.created(name) : `Created ${name}. Each topic is ready for its material.`;

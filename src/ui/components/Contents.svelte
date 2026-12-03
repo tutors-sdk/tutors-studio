@@ -70,7 +70,7 @@
   const isOpen = (path: string) => selected !== null && (selected === path || selected.startsWith(`${path}/`));
 </script>
 
-<nav aria-label="Weeks in this course">
+<nav aria-label="Topics in this course">
   <ul>
     <li>
       <button class="entry" aria-current={selected === "" ? "page" : undefined} onclick={() => onSelect("")}><span class="title">Course home</span></button>

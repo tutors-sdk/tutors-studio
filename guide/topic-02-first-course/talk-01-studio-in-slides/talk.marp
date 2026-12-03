@@ -30,7 +30,7 @@ Every new course already passes Tutors' checks.
 
 ## Add material
 
-- **Add to this week**: a lecture, lab, reading, link or video, by name
+- **Add to this topic**: a lecture, lab, reading, link or video, by name
 - **Drop files** on a week: PDFs become lectures, zips become downloads
 - **Write** pages the way you would in a word processor
 
@@ -65,4 +65,4 @@ Every change is a plan you accept.
 
 It is a `talk.marp` file beside `talk.md`. Tutors shows it as slides.
 
-In Studio: **Add to this week → Lecture, written as slides**.
+In Studio: **Add to this topic → Lecture, written as slides**.

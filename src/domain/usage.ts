@@ -11,7 +11,7 @@ export const countedEvents: Readonly<Record<string, string>> = {
   "plan.applied": "Changes accepted",
   "handoff.pushed": "Changes sent with Git",
   "assistant.drafted": "Lab drafts from the assistant",
-  "assistant.suggested": "Week suggestions from the assistant",
+  "assistant.suggested": "Topic suggestions from the assistant",
 };
 
 /** Counts by event name. */

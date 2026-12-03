@@ -101,9 +101,9 @@ describe("the guide (STU-0349 to STU-0351)", () => {
   it("asks what week 1 is about, and names it with the lecturer's title", async () => {
     const shown = props(0);
     render(Guide, shown);
-    expect(screen.getByRole("heading", { name: "What is week 1 about?" })).toBeTruthy();
-    expect(screen.getByText(/Week 1 · 0 of 3 done/)).toBeTruthy();
-    await fireEvent.input(screen.getByLabelText("Week 1 title"), { target: { value: "Arrays and loops" } });
+    expect(screen.getByRole("heading", { name: "What is topic 1 about?" })).toBeTruthy();
+    expect(screen.getByText(/Topic 1 · 0 of 3 done/)).toBeTruthy();
+    await fireEvent.input(screen.getByLabelText("Topic 1 title"), { target: { value: "Arrays and loops" } });
     await fireEvent.click(screen.getByRole("button", { name: "Use this title" }));
     expect(shown.onTitle).toHaveBeenCalledWith("Arrays and loops");
     await fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
@@ -116,7 +116,7 @@ describe("the guide (STU-0349 to STU-0351)", () => {
     render(Guide, shown);
     expect(screen.getByRole("heading", { name: "Check your course" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
-    await fireEvent.click(screen.getByRole("button", { name: "Week 1: Week 1 lab" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Topic 1: Week 1 lab" }));
     expect(shown.onGoTo).toHaveBeenCalledWith(steps[2]);
     await fireEvent.click(screen.getByRole("button", { name: "Check the course" }));
     expect(shown.onCheck).toHaveBeenCalled();

@@ -98,7 +98,7 @@
   {/if}
 
   <label for="quiz-heading">Title</label>
-  <input id="quiz-heading" bind:value={heading} placeholder={opened.page === null ? `${where} check` : "Week one check"} />
+  <input id="quiz-heading" bind:value={heading} placeholder={opened.page === null ? `${where} check` : "Topic check"} />
   <label for="quiz-intro">Introduction <span class="optional">(optional)</span></label>
   <textarea id="quiz-intro" rows="2" bind:value={introduction} placeholder="Try these before the lab."></textarea>
   <label class="check"><input type="checkbox" bind:checked={timed} /> Time each question</label>

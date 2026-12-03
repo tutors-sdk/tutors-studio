@@ -230,7 +230,7 @@ describe("the library screen with a course open (ADR 0070)", () => {
     const shelf = createLibrary({ library: memoryLibrary({ "/old": files }), rules: courseRules, settings: new MemorySettings({ libraryFolders: ["/old"] }) });
     render(Library, { library: { ...screenOf(["/old"]), shelf }, onOpen: vi.fn(), onClose: vi.fn() });
     await fireEvent.click(await screen.findByRole("button", { name: "Pick from Old Module" }));
-    const items = screen.getByRole("list", { name: "Weeks and items in Old Module" });
+    const items = screen.getByRole("list", { name: "Topics and items in Old Module" });
     expect(items.textContent).toContain("1 problem to fix");
     expect(screen.queryByRole("button", { name: "Pick topic-01 from Old Module" })).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: "Pick Loose reading from Old Module" }));

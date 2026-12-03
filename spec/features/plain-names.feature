@@ -72,7 +72,7 @@ Feature: Adding to a course in the lecturer's own words
       When the lecturer adds a "Link" called "Docs" at "docs.python.org" to "topic-01"
       Then Studio shall still say "starting with https://"
       When the lecturer adds a "Lab" called "Grid" to the course
-      Then Studio shall say at last "A lab goes in a week"
+      Then Studio shall say at last "A lab goes in a topic"
       And nothing shall have been written to the course
 
   @stu-0068 @ears-event
