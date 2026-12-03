@@ -19,7 +19,7 @@ Studio runs the same rules as Tutors itself, from the `@tutors/course-rules` pac
 
 ## 2. Nothing changes until you say so
 
-Every change first appears under **Before anything changes**, with a plain summary such as "Studio will make Week 3 a week students see. Everything in it stays." Nothing is written until you press the button there. The one exception is dropping files on a week, which goes straight in and gives you **Put it back**.
+Every change first appears under **Before anything changes**, with a plain summary such as: Studio will make “Week 3” a topic students see. Everything in it stays. Nothing is written until you press the button there. The one exception is dropping files on a topic, which goes straight in and gives you **Put it back**.
 
 ```mermaid
 flowchart LR
@@ -40,6 +40,6 @@ A plan is applied whole or not at all. If a file is open in another app part-way
 
 ![The helper speaking up on a course with one thing to fix](img/helper.png)
 
-The paper note in the corner is the helper. It speaks up at a few moments: when a course with problems opens (with **Show me**), when a new course is ready, when everything checks out (with **Publish**), and when you open an empty week. It never speaks while you're typing or dragging, and **Not now** puts it away. Click it to ask a question. With no AI agent chosen, it answers from Studio's own guide.
+The paper note in the corner is the helper. It speaks up at a few moments: when a course with problems opens (with **Show me**), when a new course is ready, when everything checks out (with **Publish**), and when you open an empty topic. It never speaks while you're typing or dragging, and **Not now** puts it away. Click it to ask a question. With no AI agent chosen, it answers from Studio's own guide.
 
 **Hide helper** puts it away until you bring it back under **Settings → Helper**.

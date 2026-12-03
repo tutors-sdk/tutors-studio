@@ -109,10 +109,152 @@ async function scrollTo(page: Page, text: string | RegExp): Promise<void> {
   await page.waitForTimeout(300);
 }
 
+/** Picks the first icon the words find, for the card the picker names ("the course", "topic 2"). */
+async function pickIcon(page: Page, what: string, words: string): Promise<void> {
+  await page.getByRole("button", { name: `Choose an icon for ${what}`, exact: true }).click();
+  const grid = page.getByRole("group", { name: `Icons for ${what}` });
+  await grid.getByLabel("Find an icon").fill(words);
+  await page.waitForTimeout(200);
+  await grid.getByRole("button").first().click();
+}
+
+const TOPICS = [
+  { title: "Getting started", summary: "Tools and a first program", icon: "laptop" },
+  { title: "Variables and types", summary: "Naming and keeping values", icon: "database" },
+  { title: "Loops", summary: "Doing things again and again", icon: "data line" },
+];
+
+/**
+ * The starter wizard (STU-0478) for Programming Fundamentals, filled in up to `step` (1 to 4): the course card
+ * with an icon, three topics as cards, slides, a lab sheet and a link in the first topic, then the check.
+ */
+async function starter(page: Page, url: string, step: number, look = ""): Promise<void> {
+  await start(page, url);
+  await quietHelper(page);
+  await button(page, "Start a new course").click();
+  await page.locator("#starter-name").fill("Programming Fundamentals");
+  await page.locator("#starter-lecturer").fill("A. Lecturer");
+  if (step === 1) {
+    await page.getByRole("button", { name: "Choose an icon for the course", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Icons for the course" })
+      .getByLabel("Find an icon")
+      .fill(look || "code");
+    await page.waitForTimeout(300);
+    return;
+  }
+  await pickIcon(page, "the course", "code");
+  await button(page, "Next").click();
+  for (const [t, topic] of TOPICS.entries()) {
+    await page.getByLabel(`Topic title ${t + 1}`, { exact: true }).fill(topic.title);
+    await page.getByLabel(`One line on its card, topic ${t + 1}`, { exact: true }).fill(topic.summary);
+    await pickIcon(page, `topic ${t + 1}`, topic.icon);
+  }
+  await page.waitForTimeout(300);
+  if (step === 2) return;
+  await button(page, "Next").click();
+  const first = page.getByRole("region", { name: TOPICS[0].title });
+  await first.getByLabel("Title, slides 1 in topic 1").fill("Welcome and setup");
+  const pdfs = first.locator('input[type=file][accept=".pdf,application/pdf"]');
+  await pdfs.first().setInputFiles(pdf("01-welcome.pdf"));
+  await first.getByRole("button", { name: "+ Lab sheet (PDF)" }).click();
+  await first.getByLabel("Title, lab sheet 2 in topic 1").fill("Install Python");
+  await pdfs.nth(1).setInputFiles(pdf("lab-01-install.pdf"));
+  await first.getByRole("button", { name: "+ Link" }).click();
+  await first.getByLabel("Title, link 3 in topic 1").fill("Python documentation");
+  await first.getByLabel("Web address, topic 1").fill("https://docs.python.org/3/");
+  await page.locator("#wizard-step").evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(300);
+  if (step === 3) return;
+  await button(page, "Next").click();
+  await page.waitForTimeout(400);
+  await page.locator("#wizard-step").evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(300);
+  if (step === 4) return;
+  await button(page, "Create course").click();
+  await page.getByText("Created Programming Fundamentals").first().waitFor();
+  await page.waitForTimeout(500);
+  await quietHelper(page);
+}
+
 /** Every screenshot: where it goes in the guide, and how to reach the screen from a fresh preview. */
 const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => Promise<void> }> = {
+  "starter-course": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-course.png",
+    take: (page, url) => starter(page, url, 1),
+  },
+  "starter-topics": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-topics.png",
+    take: (page, url) => starter(page, url, 2),
+  },
+  "starter-items": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-items.png",
+    take: (page, url) => starter(page, url, 3),
+  },
+  "starter-check": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-check.png",
+    take: (page, url) => starter(page, url, 4),
+  },
+  "starter-home": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-home.png",
+    take: (page, url) => starter(page, url, 5),
+  },
+  "starter-topic": {
+    file: "topic-02-first-course/book-01-first-course/img/starter-topic.png",
+    take: async (page, url) => {
+      await starter(page, url, 5);
+      await page
+        .getByRole("button", { name: /^Getting started/ })
+        .first()
+        .click();
+      await page.waitForTimeout(500);
+    },
+  },
+  "card-icon": {
+    file: "topic-03-add-and-write/book-01-adding-material/img/card-icon.png",
+    take: async (page, url) => {
+      await starter(page, url, 5);
+      await page
+        .getByRole("button", { name: /^Loops/ })
+        .first()
+        .click();
+      await page.waitForTimeout(300);
+      await button(page, "Choose an icon").first().click();
+      await page.getByLabel("Find an icon").first().fill("puzzle");
+      await page.waitForTimeout(300);
+      await scrollTo(page, "Card picture");
+    },
+  },
+  "tutors-cards": {
+    file: "topic-03-add-and-write/book-01-adding-material/img/tutors-cards.png",
+    take: async (page, url) => {
+      await starter(page, url, 5);
+      await page
+        .getByRole("button", { name: /^Getting started/ })
+        .first()
+        .click();
+      await page.waitForTimeout(300);
+      await page.getByText("Add a card from Tutors", { exact: true }).click();
+      await page.getByLabel("Search Tutors cards by name").fill("install python");
+      await page.getByLabel("Card size").selectOption("step");
+      await page.waitForTimeout(500);
+      await scrollTo(page, "Add a card from Tutors");
+    },
+  },
+  "library-cards": {
+    file: "topic-05-term-and-library/note-02-library/img/library-cards.png",
+    take: async (page, url) => {
+      await starter(page, url, 5);
+      await button(page, "Your library").first().click();
+      await page.getByText("Tutors cards", { exact: true }).first().waitFor();
+      await page.getByLabel("Search Tutors cards by name").fill("developer operations");
+      await page.getByLabel("Card size").selectOption("course");
+      await scrollTo(page, "Tutors cards");
+      await page.waitForTimeout(500);
+    },
+  },
   "new-course": {
-    file: "topic-02-first-course/book-01-first-course/img/new-course.png",
+    file: "topic-02-first-course/book-02-more-ways/img/new-course.png",
     take: async (page, url) => {
       await start(page, url);
       await quietHelper(page);
@@ -123,7 +265,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "guided-week": {
-    file: "topic-02-first-course/book-01-first-course/img/guided-week.png",
+    file: "topic-02-first-course/book-02-more-ways/img/guided-week.png",
     take: guided,
   },
   "guided-lab": {
@@ -155,7 +297,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "reference-course": {
-    file: "topic-02-first-course/book-01-first-course/img/reference-course.png",
+    file: "topic-02-first-course/book-02-more-ways/img/reference-course.png",
     take: async (page, url) => {
       await start(page, url);
       await quietHelper(page);
@@ -168,19 +310,19 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     },
   },
   "course-home": {
-    file: "topic-02-first-course/book-01-first-course/img/course-home.png",
+    file: "topic-02-first-course/book-02-more-ways/img/course-home.png",
     take: webDev,
   },
-  week: {
-    file: "topic-03-add-and-write/book-01-adding-material/img/week.png",
+  topic: {
+    file: "topic-03-add-and-write/book-01-adding-material/img/topic.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
       await page.waitForTimeout(400);
     },
   },
-  "add-to-week": {
-    file: "topic-03-add-and-write/book-01-adding-material/img/add-to-week.png",
+  "add-to-topic": {
+    file: "topic-03-add-and-write/book-01-adding-material/img/add-to-topic.png",
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
@@ -263,7 +405,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     file: "topic-04-arrange-and-publish/note-01-arranging/img/make-visible.png",
     take: async (page, url) => {
       await SHOTS["not-published"].take(page, url);
-      await page.getByRole("button", { name: /^Make it a week/ }).click();
+      await page.getByRole("button", { name: /^Make it a topic/ }).click();
       await page.getByRole("button", { name: "Make it visible" }).waitFor();
       await page.waitForTimeout(300);
     },

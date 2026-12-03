@@ -20,18 +20,18 @@ paginate: true
 
 ## Start a course
 
-1. **Start a new course**
-2. Name it, and say who teaches it
-3. Start from a reference course, a template, or your own week
-
-Every new course already passes Tutors' checks.
+1. **Start a new course**: name it, and say who teaches it
+2. Add its **topics**, as cards with a picture or an icon
+3. Put in your **slides and lab sheets** as PDFs, and links
+4. **Check and create**: the course as Tutors will show it
 
 ---
 
 ## Add material
 
 - **Add to this topic**: a lecture, lab, reading, link or video, by name
-- **Drop files** on a week: PDFs become lectures, zips become downloads
+- **Drop files** on a topic: PDFs become lectures, zips become downloads
+- **Add a card from Tutors**: link to any course, topic, lab or step on Tutors
 - **Write** pages the way you would in a word processor
 
 ---
