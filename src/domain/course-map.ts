@@ -144,7 +144,7 @@ export function courseStanding(errors: number, states: Readonly<Record<string, W
   const toWrite = all.filter((state) => state !== "written").length;
   if (errors > 0) return { line: `${errors} ${errors === 1 ? "thing" : "things"} to fix before publishing`, publishNext: false };
   if (toWrite === 0) return { line: "Everything checks out.", publishNext: true };
-  const weeks = toWrite === 1 ? "week" : "weeks";
+  const weeks = toWrite === 1 ? "topic" : "topics";
   return { line: `Everything checks out. ${toWrite} of ${all.length} ${weeks} still to write.`, publishNext: toWrite < all.length };
 }
 

@@ -17,3 +17,4 @@ A new lecturer's first way to make a course (ADR 0079), modelled on tutors-sdk's
 | STU-0488 | ubiquitous | The Studio shall show every card in the starter wizard with its picture, its icon, or the usual icon for its kind, as Tutors shows it.                                              |
 | STU-0489 | ubiquitous | The Studio shall make a starter course that checks with no errors once each set of slides has its PDF.                                                                              |
 | STU-0490 | ubiquitous | The Studio shall speak of topics, never weeks, in the starter wizard.                                                                                                               |
+| STU-0491 | ubiquitous | The Studio shall call a topic a topic, never a week, wherever it names one to the lecturer outside dates and calendars.                                                             |

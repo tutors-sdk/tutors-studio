@@ -32,7 +32,7 @@ export const emptyQuiz = (heading = ""): QuizForm => ({ heading, introduction: "
  * students see, an existing quiz by its own heading. Never a folder's name.
  */
 export const quizPlace = (node: { kind: string | null; title: string | null }, heading = ""): string =>
-  node.kind === "quiz" && heading.trim() !== "" ? heading : (node.title ?? (node.kind === "quiz" ? "this quiz" : "this week"));
+  node.kind === "quiz" && heading.trim() !== "" ? heading : (node.title ?? (node.kind === "quiz" ? "this quiz" : "this topic"));
 
 export const newQuestion = (): QuizFormQuestion => ({ kind: "multiple-choice", text: "", answers: ["", ""], right: 0 });
 

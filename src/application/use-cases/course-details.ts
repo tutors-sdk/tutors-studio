@@ -85,7 +85,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       }
       if (wanted.start !== null && wanted.start !== now.start) {
         if (!isDate(wanted.start)) return { ok: false, message: `"${wanted.start}" is not a date. Give the day teaching starts, such as 2027-01-25.` };
-        if (now.weeks === 0) return { ok: false, message: "This course has no weeks to date yet. Add a week first." };
+        if (now.weeks === 0) return { ok: false, message: "This course has no topics to date yet. Add a topic first." };
         ops.push({ op: "write", path: CALENDAR, content: encode(rules.calendar(title || now.title, now.weeks, wanted.start)) });
         said.push(`date its ${now.weeks === 1 ? "week" : `${now.weeks} weeks`} from ${wanted.start}`);
       }

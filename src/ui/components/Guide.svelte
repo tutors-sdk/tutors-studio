@@ -25,8 +25,8 @@
     void step;
     title = "";
   });
-  const where = $derived(step.do === "check" ? "The end" : `Week ${step.weekNumber}`);
-  const what = (item: GuideStep) => (item.do === "fill" ? `Week ${item.weekNumber}: ${guideWords(item).heading}` : guideWords(item).heading);
+  const where = $derived(step.do === "check" ? "The end" : `Topic ${step.weekNumber}`);
+  const what = (item: GuideStep) => (item.do === "fill" ? `Topic ${item.weekNumber}: ${guideWords(item).heading}` : guideWords(item).heading);
   function named(event: SubmitEvent) {
     event.preventDefault();
     if (title.trim() !== "") onTitle(title.trim());
@@ -43,7 +43,7 @@
 
   {#if step.do === "name-week"}
     <form class="title" onsubmit={named}>
-      <label for="week-title" class="sr-only">Week {step.weekNumber} title</label>
+      <label for="week-title" class="sr-only">Topic {step.weekNumber} title</label>
       <input id="week-title" bind:value={title} placeholder={step.week.title} />
       <button type="submit" class="primary" disabled={title.trim() === ""}>Use this title</button>
     </form>

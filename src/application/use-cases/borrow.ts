@@ -20,11 +20,11 @@ const CREDITS = /^note-\d+-borrowed/;
  * library; writes nothing.
  */
 export async function planBorrow(deps: Omit<ComposeDeps, "rules">, course: FileSystemPort, picks: readonly BorrowPick[]): Promise<BorrowPlan> {
-  if (picks.length === 0) return { ok: false, problems: ["Pick at least one unit, week or item from your library."] };
+  if (picks.length === 0) return { ok: false, problems: ["Pick at least one unit, topic or item from your library."] };
   const held = picks.find((pick) => !lendable(pick.item));
   if (held) return { ok: false, problems: [heldBack(held.item, held.course.title)] };
   const wrong = picks.find((pick) => !borrowable(pick.item) || (pick.into === AT_THE_END && pick.item.kind !== "topic" && pick.item.kind !== "unit"));
-  if (wrong) return { ok: false, problems: [borrowable(wrong.item) ? `Choose a week for ${wrong.item.title}.` : `${wrong.item.title} can't be copied on its own.`] };
+  if (wrong) return { ok: false, problems: [borrowable(wrong.item) ? `Choose a topic for ${wrong.item.title}.` : `${wrong.item.title} can't be copied on its own.`] };
 
   const files = new Map<string, Uint8Array>();
   const listed = new Map<string, string[]>();

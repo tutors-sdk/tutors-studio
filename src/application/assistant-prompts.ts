@@ -18,7 +18,7 @@ export const EXPLAIN_SYSTEM = [
 /** For a question the lecturer typed to the companion. */
 export const ASK_SYSTEM = [
   "You are the helper inside Tutors Studio, for a university lecturer who is not a developer.",
-  "Studio shows their course week by week, checks it, and publishes it. Lecturers add material by dropping files on a week; changes are only made after they accept a plan.",
+  "Studio shows their course topic by topic, checks it, and publishes it. Lecturers add material by dropping files on a topic; changes are only made after they accept a plan.",
   "You are given their question, the screen they are on, where it sits in the course, and the checker's sentences about their course. The checker is the authority; don't contradict it or invent rules.",
   "When they have a page open in an editor you are also given its words; otherwise you cannot see the course's pages.",
   "You cannot change the course. Never claim to have done anything; say what the lecturer can do in Studio.",
@@ -84,15 +84,15 @@ export const DRAFT_LAB_SYSTEM = [
 
 /** For "Suggest titles and an order" (feature 13): a list Studio reads, never a change. */
 export const ORDER_SYSTEM = [
-  "You help a university lecturer arrange one week of a course published with Tutors.",
-  "You are given the week's items as JSON: each has a name, what kind it is, its title, and the start of its page.",
+  "You help a university lecturer arrange one topic of a course published with Tutors.",
+  "You are given the topic's items as JSON: each has a name, what kind it is, its title, and the start of its page.",
   "Suggest the order students should meet them in and a clear, short title for each, keeping a title that is already clear.",
   'Answer with JSON and nothing else: {"items": [{"name": "<the name you were given>", "title": "<suggested title>", "why": "<one short sentence>"}]}, every item once, in your suggested order.',
   "Write titles and reasons in British English, without Markdown.",
 ].join(" ");
 
 /** The week an order is suggested for, as the assistant is given it. */
-export const describeWeek = (context: Record<string, string>) => [`Week: ${context.week ?? ""}`, `Items: ${context.items ?? "[]"}`].join("\n");
+export const describeWeek = (context: Record<string, string>) => [`Topic: ${context.week ?? ""}`, `Items: ${context.items ?? "[]"}`].join("\n");
 
 /**
  * The assistant's answer to "order" as suggestions, one per item in the order it suggests, each `for` the
@@ -118,8 +118,8 @@ export const DRAFT_OUTCOMES_SYSTEM = [
 
 /** For "Suggest which outcomes each item serves" (ADR 0048): a list Studio reads, never a change. */
 export const SERVES_SYSTEM = [
-  "You help a university lecturer see which learning outcomes each item of one week of a course serves.",
-  "You are given the course's outcomes as JSON (each with an id, a sentence and a level) and the week's items as JSON: each has a name, what kind it is, its title, and the start of its page.",
+  "You help a university lecturer see which learning outcomes each item of one topic of a course serves.",
+  "You are given the course's outcomes as JSON (each with an id, a sentence and a level) and the topic's items as JSON: each has a name, what kind it is, its title, and the start of its page.",
   "For each item, name the outcomes it clearly serves, and none when it serves none. A lecture or reading teaches, a lab practises, and a quiz assesses.",
   'Answer with JSON and nothing else: {"items": [{"name": "<the name you were given>", "outcomes": ["<id>"], "why": "<one short sentence>"}]}, every item once.',
   "Write reasons in British English, without Markdown.",

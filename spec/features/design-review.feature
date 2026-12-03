@@ -10,12 +10,12 @@ Feature: What the design review changed
 
     Scenario: A new course with nothing written
       Given a course with no errors and 8 weeks, none written
-      Then the line under its title says "Everything checks out. 8 of 8 weeks still to write."
+      Then the line under its title says "Everything checks out. 8 of 8 topics still to write."
       And Check and publish does not lead
 
     Scenario: A course with a week written
       Given a course with no errors and 8 weeks, 1 written
-      Then the line under its title says "Everything checks out. 7 of 8 weeks still to write."
+      Then the line under its title says "Everything checks out. 7 of 8 topics still to write."
       And Check and publish leads
 
     Scenario: A course with errors
@@ -56,6 +56,6 @@ Feature: What the design review changed
   Rule: When the lecturer opens Settings, an editor, the quiz designer, Check and publish or Changes, the companion shall put away what it was saying.
 
     Scenario: Opening an editor while the helper speaks
-      Given the companion is saying "Your weeks are ready. Choose one and drop your slides onto it."
+      Given the companion is saying "Your topics are ready. Choose one and drop your slides onto it."
       When the lecturer opens another screen
       Then the companion says nothing

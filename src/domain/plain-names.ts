@@ -31,7 +31,7 @@ export const plainKinds: readonly PlainKind[] = [
   { word: "Link", also: ["Website", "Web link"], kind: "web", goesIn: "week", address: "web" },
   { word: "Code repository", also: ["Repository", "Repo", "GitHub"], kind: "github", goesIn: "week", address: "github" },
   { word: "Video link", also: ["Video", "YouTube", "Recording"], kind: "panelvideo", goesIn: "week", address: "video" },
-  { word: "Week", also: ["Topic", "Module"], kind: "topic", goesIn: "course", address: "none" },
+  { word: "Topic", also: ["Week", "Module"], kind: "topic", goesIn: "course", address: "none" },
   { word: "Section", also: ["Unit", "Part", "Block"], kind: "unit", goesIn: "course", address: "none" },
 ];
 
@@ -67,9 +67,9 @@ export function plainFiles(plain: PlainKind, title: string, address: string): { 
   const heading = `# ${title}\n`;
   switch (plain.kind) {
     case "topic":
-      return [{ path: "topic.md", content: `${heading}\nWhat students learn this week.\n` }];
+      return [{ path: "topic.md", content: `${heading}\nWhat students learn in this topic.\n` }];
     case "unit":
-      return [{ path: "unit.md", content: `${heading}\nThe weeks this section groups.\n` }];
+      return [{ path: "unit.md", content: `${heading}\nThe topics this section groups.\n` }];
     case "panelvideo":
       return [
         { path: "panelvideo.md", content: heading },

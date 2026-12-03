@@ -40,7 +40,7 @@ export const WELCOME = {
   work: {
     heading: "How do you like to work?",
     simple: "Keep it simple",
-    simpleAbout: "Studio talks about weeks, talks and labs, and keeps file names and technical settings out of the way.",
+    simpleAbout: "Studio talks about topics, talks and labs, and keeps file names and technical settings out of the way.",
     power: "I'm a power user",
     powerAbout: "Turns on Advanced mode: a markdown editor, file names, technical settings and the command line. For people comfortable with technology.",
   },

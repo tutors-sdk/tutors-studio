@@ -79,7 +79,7 @@ describe("stepAction", () => {
 });
 
 describe("arrangeSummary", () => {
-  it("calls topics weeks", () => {
-    expect(arrangeSummary(course, { action: "reorder", folder: "", order: ["topic-02", "topic-01"] })).toBe("Put the weeks in the course in a new order");
+  it("calls topics topics", () => {
+    expect(arrangeSummary(course, { action: "reorder", folder: "", order: ["topic-02", "topic-01"] })).toBe("Put the topics in the course in a new order");
   });
 });

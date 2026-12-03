@@ -94,7 +94,7 @@ export const downloadLabel = (name: string) =>
 
 /** Studio's words for attaching a file; these are about the editor, not a rule. */
 export const attachWords = {
-  notHere: "Files can be attached to notes and lab steps. To show a PDF as its own card, drop it on the week instead.",
+  notHere: "Files can be attached to notes and lab steps. To show a PDF as its own card, drop it on the topic instead.",
   empty: (name: string) => `"${name}" is empty, so there is nothing to attach.`,
 } as const;
 

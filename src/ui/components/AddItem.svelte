@@ -51,7 +51,7 @@
   </div>
 {:else}
   <form class="add" onsubmit={propose} aria-labelledby="add-heading">
-    <h3 id="add-heading">{scope === "week" ? "Add to this week" : "Add a week"}</h3>
+    <h3 id="add-heading">{scope === "week" ? "Add to this topic" : "Add a topic"}</h3>
     <div class="fields">
       {#if words.length > 1}
         <label>
@@ -63,7 +63,7 @@
       {/if}
       <label>
         Title students see
-        <input bind:value={title} placeholder={scope === "week" ? "CSS grid" : "Week 5: Layout"} />
+        <input bind:value={title} placeholder={scope === "week" ? "CSS grid" : "Layout"} />
       </label>
       {#if needsAddress}
         <label>
@@ -78,7 +78,7 @@
     </div>
     {#if proposal && !proposal.ok}<p class="problem" role="alert">{proposal.message}</p>{/if}
     <div class="actions">
-      <button class="quiet" type="submit">Add {scope === "week" ? `the ${chosen.word.toLowerCase()}` : "the week"}</button>
+      <button class="quiet" type="submit">Add {scope === "week" ? `the ${chosen.word.toLowerCase()}` : "the topic"}</button>
       {#if showFileNames}<span class="hint">Tutors reads it as a {chosen.kind}- folder.</span>{/if}
     </div>
   </form>

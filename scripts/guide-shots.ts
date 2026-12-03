@@ -184,7 +184,7 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
     take: async (page, url) => {
       await webDev(page, url);
       await weekOne(page);
-      await scrollTo(page, "Add to this week");
+      await scrollTo(page, "Add to this topic");
     },
   },
   dropped: {

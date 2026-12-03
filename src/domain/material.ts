@@ -44,7 +44,7 @@ export function trayReason(file: TrayFile): string {
     case "unknown-kind":
       return "Studio can't tell what kind of material this is. Tutors shows PDFs as talks, Markdown and Word files as notes, zips as downloads and link files as web links.";
     case "no-week":
-      return "Nothing in its name says which week it is for. Drop it on its week's topic in the course map.";
+      return "Nothing in its name says which week it is for. Drop it on its topic in the course map.";
     case "no-topic":
       return `Its name says week ${file.week}, but the course has no topic for that week yet.`;
   }

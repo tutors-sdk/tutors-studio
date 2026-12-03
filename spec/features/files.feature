@@ -77,7 +77,7 @@ Feature: Files in a course
     Scenario: A PDF attached to a week's page
       Given a course with a week "topic-01"
       When the lecturer attaches "Slides.pdf" to "topic-01/topic.md"
-      Then Studio shall say "To show a PDF as its own card, drop it on the week instead."
+      Then Studio shall say "To show a PDF as its own card, drop it on the topic instead."
 
   @stu-0160 @ears-event
   Rule: When a lecturer attaches a file Tutors doesn't publish, the Studio shall save it zipped, so students can download it.

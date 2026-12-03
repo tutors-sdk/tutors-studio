@@ -258,7 +258,7 @@
   }
   const coursePlace = $derived(folders && { home: prefs.home, choose: () => folders.choose(WHERE_WORDS.chooser) });
   const createLoaded = async (answers: LoadAnswers) =>
-    loading && opens(await loading.create(answers), (name) => `Created ${name} from your material. Check each week, then drop in anything Studio left out.`);
+    loading && opens(await loading.create(answers), (name) => `Created ${name} from your material. Check each topic, then drop in anything Studio left out.`);
   async function create(answers: CourseAnswers, guide: boolean, elsewhere?: string) {
     const reason = await opens(await newCourse.create(answers, elsewhere), (name) => createdNotice(answers, name), "course-created");
     // A course made in guided mode opens at the guide's first step (STU-0348).
@@ -270,7 +270,7 @@
   /** The Studio guide (STU-0357, STU-0358): the one made before, or a new one, opened with what it is for. */
   const openStudioGuide = async () => studioGuide && (recentList.notice = (await opens(await studioGuide.open(), () => GUIDE_NOTICE)) ?? "");
   const rollOver = async (answers: { name: string; start: string | null }) =>
-    opens(await course?.rollOver?.(answers), (name) => `Created ${name} from last year's course. Its weeks are all visible; give any a release date to hide it until then.`);
+    opens(await course?.rollOver?.(answers), (name) => `Created ${name} from last year's course. Its topics are all visible; give any a release date to hide it until then.`);
 
   async function openQuiz(folder: string) {
     if (course === null || selectedNode === null) return;
