@@ -36,6 +36,11 @@ import { nodeInsideTutors } from "./adapters/local-tutors/node/node-inside-tutor
 import { createLiveTutors } from "./application/use-cases/live-tutors.ts";
 import { BUILD_FOLDER } from "./domain/publish.ts";
 import { nodeLibrary } from "./adapters/library/node/node-library.ts";
+import { httpTutorsCards } from "./adapters/tutors-cards/http/http-tutors-cards.ts";
+import { fileTutorsCards } from "./adapters/tutors-cards/node/node-tutors-cards.ts";
+import { runCards } from "./adapters/cli/headless/cards.ts";
+import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
+import { TUTORS_CARDS_URL } from "./domain/tutors-cards.ts";
 import { MemorySecrets } from "./adapters/secrets/memory/memory-secrets.ts";
 import { nodeRegistry } from "./adapters/registry/node/node-registry.ts";
 import { DRIVE_TOKEN, googleDrive } from "./adapters/registry/google-drive/google-drive.ts";
@@ -46,7 +51,7 @@ import { gitPublish } from "./adapters/publish/git/git-publish.ts";
 import { createHandOff } from "./application/use-cases/hand-off.ts";
 
 /**
- * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|picture <folder> <file>|picture-off <folder>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
+ * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|picture <folder> <file>|picture-off <folder>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless cards [--from <file>] [--find "<words>" [--add <course> <topic>]]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
  * without a window. Same use cases as the app, over node:fs, so any journey can be replayed from a
  * terminal or CI.
  */
@@ -70,6 +75,13 @@ if (args[0] === "compose") {
 } else if (args[0] === "share") {
   const today = () => new Date().toISOString().slice(0, 10);
   process.exitCode = await runShare({ library, registry, rules: courseRules, newId, today }, args.slice(1), print);
+} else if (args[0] === "cards") {
+  // The Tutors cards harvest (ADR 0080): the harness's published file, or --from a file or another address.
+  const at = args.indexOf("--from");
+  const from = at < 0 ? TUTORS_CARDS_URL : (args[at + 1] ?? "");
+  const port = /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
+  const rest = at < 0 ? args.slice(1) : args.slice(1).filter((_, i) => i !== at - 1 && i !== at);
+  process.exitCode = await runCards({ cards: tutorsCardUseCases({ cards: port, rules: courseRules, newId }), course: (folder) => new NodeFileSystem(folder) }, rest, print);
 } else if (args[0] === "library") {
   process.exitCode = await runLibrary({ library, rules: courseRules }, args.slice(1), print);
 } else if (args[0] === "templates") {

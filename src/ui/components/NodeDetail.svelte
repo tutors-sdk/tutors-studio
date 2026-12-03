@@ -5,6 +5,7 @@
   import DropZone from "./DropZone.svelte";
   import AddItem from "./AddItem.svelte";
   import WeekLibraryPanel from "./WeekLibrary.svelte";
+  import TutorsCardsPanel from "./TutorsCards.svelte";
   import MakeVisible from "./MakeVisible.svelte";
   import type { DroppedFile } from "../../domain/material.ts";
   import { removable, stepAction, type ArrangeAction, type DropPlace } from "../../domain/arrange.ts";
@@ -287,6 +288,12 @@
   {#if library && arrange && node.kind === "topic" && !node.excluded}
     {#key node.path}
       <WeekLibraryPanel {library} week={node.path} name={heading} />
+    {/key}
+  {/if}
+
+  {#if library?.cards && arrange && node.kind === "topic" && !node.excluded}
+    {#key node.path}
+      <TutorsCardsPanel cards={library.cards} apply={library.apply} topic={node.path} name={heading} />
     {/key}
   {/if}
 

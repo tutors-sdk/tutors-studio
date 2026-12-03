@@ -24,6 +24,8 @@ import type { Plan } from "../domain/plan.ts";
 import type { ComposePick } from "../domain/compose.ts";
 import type { BorrowPick } from "../domain/borrow.ts";
 import type { BorrowPlan } from "../application/use-cases/borrow.ts";
+import type { CardPlan } from "../application/use-cases/tutors-cards.ts";
+import type { CardEntry, CardsRead } from "../domain/tutors-cards.ts";
 import type { RecentCourse } from "../application/use-cases/recent-courses.ts";
 import type { UsagePort } from "../application/ports/usage.ts";
 import type { CommandLinePort } from "../application/ports/command-line.ts";
@@ -49,6 +51,8 @@ export type OpenedCourse = {
   agent?: AgentDesk;
   /** The plan that copies library picks into this course (ADR 0070); absent where there is no library. */
   borrow?: (picks: BorrowPick[]) => Promise<BorrowPlan>;
+  /** The plan that puts a Tutors card into a topic of this course as a link (ADR 0080); absent where there are no cards. */
+  cards?: (topic: string, entry: CardEntry) => Promise<CardPlan>;
 };
 
 /** The course open while the library is: where picks can be copied into, through a plan the lecturer accepts (ADR 0070). */
@@ -63,6 +67,8 @@ export type LibraryInto = {
 /** The Library screen: the folders and what is in them, and a new course made from picks in them. */
 export type LibraryScreen = {
   shelf: LibraryShelf;
+  /** The Tutors cards harvested from catalogue.tutors.dev (ADR 0080), read the first time they are wanted. */
+  tutorsCards?: () => Promise<CardsRead>;
   /** Builds the ready courses and lists them on Tutors' home page in the Tutors window (ADR 0068); absent where Studio can't. */
   tutors?: (courses: readonly LibraryCourse[], watch: LibraryTutorsWatch) => Promise<LibraryShown>;
   /** The plan for a composed course, to read before accepting it; nothing is written. */

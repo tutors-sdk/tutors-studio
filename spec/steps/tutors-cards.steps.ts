@@ -1,0 +1,182 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
+import { expect } from "vitest";
+import { NodeFileSystem, nodeCourseFolder } from "../../src/adapters/fs/node/node-fs.ts";
+import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-adapter.ts";
+import { runHeadlessNew } from "../../src/adapters/cli/headless/headless.ts";
+import { runCards } from "../../src/adapters/cli/headless/cards.ts";
+import { fileTutorsCards } from "../../src/adapters/tutors-cards/node/node-tutors-cards.ts";
+import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
+import { tutorsCardUseCases, type TutorsCardUseCases } from "../../src/application/use-cases/tutors-cards.ts";
+import type { TutorsCardsPort } from "../../src/application/ports/tutors-cards.ts";
+
+const feature = await loadFeature("spec/features/tutors-cards.feature");
+
+/** A course Studio makes (weeks of a lecture and a lab), at `at`. */
+async function newCourse(name: string, weeks: number, at: string) {
+  const scratch = mkdtempSync(join(tmpdir(), "studio-tutors-cards-new-"));
+  let n = 0;
+  await runHeadlessNew(
+    (p) => ({ rules: courseRules, newId: () => `plan-${++n}`, makeFolder: nodeCourseFolder(p) }),
+    [scratch, "--name", name, "--weeks", String(weeks)],
+    () => {},
+  );
+  mkdirSync(dirname(at), { recursive: true });
+  renameSync(join(scratch, readdirSync(scratch)[0]), at);
+  rmSync(scratch, { recursive: true, force: true });
+}
+
+describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
+  let dir: string;
+  let file: string;
+  let port: TutorsCardsPort;
+  let cards: TutorsCardUseCases;
+  let lines: string[];
+  let found: string[];
+  let added = "";
+  let page = "";
+  let online = true;
+
+  AfterEachScenario(() => rmSync(dir, { recursive: true, force: true }));
+
+  const course = () => join(dir, "mobile");
+  const run = async (...args: string[]) => {
+    lines = [];
+    let n = 0;
+    cards ??= tutorsCardUseCases({ cards: port, rules: courseRules, newId: () => `plan-${++n}` });
+    const code = await runCards({ cards, course: (folder) => new NodeFileSystem(folder) }, args, (line) => lines.push(line));
+    found = lines.filter((line) => /^(Course|Topic): /.test(line)).map((line) => line.replace(/ \(https:[^)]*\)\..*$/, ""));
+    return code;
+  };
+  const asks = async () => void (await run());
+  const searches = async (_: unknown, words: string) => void (await run("--find", words));
+  const adds = async (_: unknown, words: string, topic: string) => {
+    await run("--find", words, "--add", course(), topic);
+    added = lines.find((line) => line.startsWith("Plan: "))?.replace(/^.* as (\S+)\.$/, "$1") ?? "";
+  };
+  const prints = (_: unknown, line: string) => expect(lines).toContain(line);
+  const SEARCHES = "the lecturer searches the Tutors cards for {string}";
+  const ADDS = "the lecturer adds the first Tutors card for {string} to {string} of {string}";
+  const card = () => readFileSync(join(course(), added, "web.md"), "utf8");
+
+  Background(({ Given, And }) => {
+    Given("the Tutors cards harvested from the catalogue", () => {
+      dir = mkdtempSync(join(tmpdir(), "studio-tutors-cards-"));
+      file = join(dir, "catalogue-cards.json");
+      writeFileSync(file, SAMPLE_TUTORS_CARDS);
+      online = true;
+      const fromFile = fileTutorsCards(file);
+      port = { read: () => (online ? fromFile.read() : Promise.reject(new Error("Studio couldn't reach the Tutors cards. Check this computer is online, then try again."))) };
+      cards = undefined as unknown as TutorsCardUseCases;
+      added = "";
+    });
+    And("a course of my own, {string}, with {int} weeks", (_, name: string, weeks: number) => newCourse(name, weeks, course()));
+  });
+
+  Rule(
+    "While a topic of an open course is shown, the Studio shall offer Add a card from Tutors on the topic, which searches the course and topic cards harvested from the Tutors catalogue by name.",
+    ({ RuleScenario }) => {
+      RuleScenario("A topic's page offers the Tutors cards", ({ Given, Then }) => {
+        Given("the page of a topic of an open course", () => {
+          const detail = readFileSync("src/ui/components/NodeDetail.svelte", "utf8");
+          expect(detail).toContain(`{#if library?.cards && arrange && node.kind === "topic" && !node.excluded}`);
+          expect(detail).toContain(`<TutorsCardsPanel cards={library.cards} apply={library.apply} topic={node.path} name={heading} />`);
+          expect(readFileSync("src/ui/week-library.ts", "utf8")).toContain("cards: { read: library.tutorsCards, plan: course.cards }");
+          expect(readFileSync("src/main.ts", "utf8")).toContain("cards: cardsInto(fs),");
+          page = readFileSync("src/ui/components/TutorsCards.svelte", "utf8");
+        });
+        Then("it shall offer {string} on a topic that students will see", (_, words: string) => expect(page).toContain(`onclick={show}>${words}</button>`));
+      });
+      RuleScenario("The cards are counted", ({ When, Then }) => {
+        When("the lecturer asks for the Tutors cards", asks);
+        Then("the command shall print {string}", prints);
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer types words into the Tutors card search, the Studio shall list the course and topic cards whose title or course has a word starting with each word typed, titles that start with the words first, at most 25.",
+    ({ RuleScenario }) => {
+      RuleScenario("A topic found by the start of its words", ({ When, Then, And }) => {
+        When(SEARCHES, searches);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+        And("the command shall print {string}", prints);
+      });
+      RuleScenario("A course's own card comes before its topics", ({ When, Then, And }) => {
+        When(SEARCHES, searches);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+        And("the command shall print {string}", prints);
+      });
+      RuleScenario("Nothing called that", ({ When, Then }) => {
+        When(SEARCHES, searches);
+        Then("the command shall say no Tutors card is called {string}", (_, words: string) =>
+          expect(lines).toContain(`No Tutors card is called "${words}". Try fewer or shorter words.`),
+        );
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer presses Add to this topic on a Tutors card, the Studio shall add a link to that topic whose card has the card's title and summary and whose address is the card's page on Tutors, and save it at once.",
+    ({ RuleScenario }) => {
+      RuleScenario("A topic card added to week 1", ({ When, Then, And }) => {
+        When(ADDS, adds);
+        Then("{string} shall hold a link at {string} to {string}", (_, _course: string, at: string, link: string) => {
+          expect(added).toBe(at);
+          expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
+        });
+        And("its card shall read {string} then {string}", (_, title: string, summary: string) => expect(card()).toBe(`${title}\n\n${summary}\n`));
+      });
+      RuleScenario("A card only goes into a topic", ({ When, Then }) => {
+        When(ADDS, adds);
+        Then("the command shall print {string}", prints);
+      });
+    },
+  );
+
+  Rule(
+    "The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address, and say for each card whether its course names a licence.",
+    ({ RuleScenario }) => {
+      RuleScenario("A course card added keeps its icon and nothing else", ({ When, Then, And }) => {
+        When(ADDS, adds);
+        Then("the link's folder shall hold only {string} and {string}", (_, a: string, b: string) => expect(readdirSync(join(course(), added)).sort()).toEqual([a, b]));
+        And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
+      });
+      RuleScenario("A card whose course names a licence says which", ({ When, Then }) => {
+        When(SEARCHES, searches);
+        Then("the command shall print {string}", prints);
+      });
+      RuleScenario("A card whose course names none is link only", ({ When, Then }) => {
+        When(SEARCHES, searches);
+        Then("the command shall print {string}", prints);
+      });
+    },
+  );
+
+  Rule(
+    "If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.",
+    ({ RuleScenario }) => {
+      RuleScenario("Offline, then online", ({ Given, When, Then, And }) => {
+        Given("the Tutors cards can't be reached", () => {
+          online = false;
+        });
+        When("the lecturer asks for the Tutors cards", async () => expect(await run()).toBe(1));
+        Then("the command shall print {string}", prints);
+        And("the cards shall be read once the lecturer tries again online", async () => {
+          online = true;
+          expect(await run()).toBe(0);
+        });
+      });
+    },
+  );
+
+  Rule("If the Tutors cards file is not a card catalogue, then the Studio shall say it can't read it and show no cards.", ({ RuleScenario }) => {
+    RuleScenario("Some other JSON", ({ Given, When, Then }) => {
+      Given("a cards file that is some other JSON", () => writeFileSync(file, JSON.stringify({ schema: "something-else" })));
+      When("the lecturer asks for the Tutors cards", asks);
+      Then("the command shall print {string}", prints);
+    });
+  });
+});

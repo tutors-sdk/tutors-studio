@@ -1,0 +1,85 @@
+Feature: Adding a card from Tutors to a topic
+  As a lecturer working on a topic of my course
+  I want to find courses and topics other lecturers publish on Tutors, and add one to my topic
+  So that students can open good material that already exists, without my copying anyone's work
+
+  Scenarios drive the headless `cards` command over a course folder on disk and a cards file in the harness's
+  tutors-card-catalogue/1 shape, through the same use cases the topic's Add a card from Tutors calls (ADR 0080).
+  The panel itself is driven in tests/ui/tutors-cards.test.ts.
+
+  Background:
+    Given the Tutors cards harvested from the catalogue
+    And a course of my own, "Mobile", with 2 weeks
+
+  @stu-0500 @ears-state
+  Rule: While a topic of an open course is shown, the Studio shall offer Add a card from Tutors on the topic, which searches the course and topic cards harvested from the Tutors catalogue by name.
+
+    Scenario: A topic's page offers the Tutors cards
+      Given the page of a topic of an open course
+      Then it shall offer "Add a card from Tutors" on a topic that students will see
+
+    Scenario: The cards are counted
+      When the lecturer asks for the Tutors cards
+      Then the command shall print "2 course cards and 3 topic cards, harvested 2026-12-01 from catalogue.tutors.dev."
+
+  @stu-0501 @ears-event
+  Rule: When the lecturer types words into the Tutors card search, the Studio shall list the course and topic cards whose title or course has a word starting with each word typed, titles that start with the words first, at most 25.
+
+    Scenario: A topic found by the start of its words
+      When the lecturer searches the Tutors cards for "java"
+      Then the first card shall be "Topic: JavaScript basics, from Full Stack Web Development"
+      And the command shall print "1 card."
+
+    Scenario: A course's own card comes before its topics
+      When the lecturer searches the Tutors cards for "full stack"
+      Then the first card shall be "Course: Full Stack Web Development"
+      And the command shall print "3 cards."
+
+    Scenario: Nothing called that
+      When the lecturer searches the Tutors cards for "zebra"
+      Then the command shall say no Tutors card is called "zebra"
+
+  @stu-0502 @ears-event
+  Rule: When the lecturer presses Add to this topic on a Tutors card, the Studio shall add a link to that topic whose card has the card's title and summary and whose address is the card's page on Tutors, and save it at once.
+
+    Scenario: A topic card added to week 1
+      When the lecturer adds the first Tutors card for "git" to "unit-1/topic-01" of "Mobile"
+      Then "Mobile" shall hold a link at "unit-1/topic-01/web-01-git-and-github" to "https://tutors.dev/topic/full-stack-web/unit-1/topic-01"
+      And its card shall read "# Git and GitHub" then "Version control from the first day. From Full Stack Web Development on Tutors."
+
+    Scenario: A card only goes into a topic
+      When the lecturer adds the first Tutors card for "git" to "" of "Mobile"
+      Then the command shall print "A Tutors card goes in a topic. Open the topic and add it there."
+
+  @stu-0503 @ears-ubiquitous
+  Rule: The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address, and say for each card whether its course names a licence.
+
+    Scenario: A course card added keeps its icon and nothing else
+      When the lecturer adds the first Tutors card for "full stack" to "unit-1/topic-02" of "Mobile"
+      Then the link's folder shall hold only "web.md" and "weburl"
+      And its card shall start with the icon "fluent:globe-24"
+
+    Scenario: A card whose course names a licence says which
+      When the lecturer searches the Tutors cards for "sql"
+      Then the command shall print "Topic: SQL queries, from Introduction to Databases (https://tutors.dev/topic/intro-databases/topic-01). Licence CC-BY-4.0."
+
+    Scenario: A card whose course names none is link only
+      When the lecturer searches the Tutors cards for "git"
+      Then the command shall print "Topic: Git and GitHub, from Full Stack Web Development (https://tutors.dev/topic/full-stack-web/unit-1/topic-01). Link only: the course names no licence."
+
+  @stu-0504 @ears-unwanted
+  Rule: If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.
+
+    Scenario: Offline, then online
+      Given the Tutors cards can't be reached
+      When the lecturer asks for the Tutors cards
+      Then the command shall print "Studio couldn't reach the Tutors cards. Check this computer is online, then try again."
+      And the cards shall be read once the lecturer tries again online
+
+  @stu-0505 @ears-unwanted
+  Rule: If the Tutors cards file is not a card catalogue, then the Studio shall say it can't read it and show no cards.
+
+    Scenario: Some other JSON
+      Given a cards file that is some other JSON
+      When the lecturer asks for the Tutors cards
+      Then the command shall print "The Tutors cards file isn't a card catalogue (tutors-card-catalogue/1)."

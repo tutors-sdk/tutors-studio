@@ -18,6 +18,8 @@ export const weekLibraryOf = (library: LibraryScreen | undefined, course: Opened
         look: (progress) => library.shelf.search({ progress: (next) => progress(libraryProgressLine(next)) }),
         plan: course.borrow,
         apply: (plan) => session.apply(plan),
+        // The Tutors cards (ADR 0080), offered on a topic of a course that can take them.
+        ...(library.tutorsCards && course.cards ? { cards: { read: library.tutorsCards, plan: course.cards } } : {}),
       }
     : undefined;
 
