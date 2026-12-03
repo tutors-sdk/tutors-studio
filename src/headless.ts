@@ -36,11 +36,11 @@ import { nodeInsideTutors } from "./adapters/local-tutors/node/node-inside-tutor
 import { createLiveTutors } from "./application/use-cases/live-tutors.ts";
 import { BUILD_FOLDER } from "./domain/publish.ts";
 import { nodeLibrary } from "./adapters/library/node/node-library.ts";
+import { bundledTutorsCards } from "./adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
 import { httpTutorsCards } from "./adapters/tutors-cards/http/http-tutors-cards.ts";
 import { fileTutorsCards } from "./adapters/tutors-cards/node/node-tutors-cards.ts";
 import { runCards } from "./adapters/cli/headless/cards.ts";
 import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
-import { TUTORS_CARDS_URL } from "./domain/tutors-cards.ts";
 import { MemorySecrets } from "./adapters/secrets/memory/memory-secrets.ts";
 import { nodeRegistry } from "./adapters/registry/node/node-registry.ts";
 import { DRIVE_TOKEN, googleDrive } from "./adapters/registry/google-drive/google-drive.ts";
@@ -76,10 +76,10 @@ if (args[0] === "compose") {
   const today = () => new Date().toISOString().slice(0, 10);
   process.exitCode = await runShare({ library, registry, rules: courseRules, newId, today }, args.slice(1), print);
 } else if (args[0] === "cards") {
-  // The Tutors cards harvest (ADR 0080): the harness's published file, or --from a file or another address.
+  // The Tutors cards Studio carries (ADR 0080, STU-0508), or --from a file or an address such as the harness's latest.
   const at = args.indexOf("--from");
-  const from = at < 0 ? TUTORS_CARDS_URL : (args[at + 1] ?? "");
-  const port = /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
+  const from = at < 0 ? null : (args[at + 1] ?? "");
+  const port = from === null ? bundledTutorsCards : /^https:\/\//.test(from) ? httpTutorsCards(from) : fileTutorsCards(from);
   const rest = at < 0 ? args.slice(1) : args.slice(1).filter((_, i) => i !== at - 1 && i !== at);
   process.exitCode = await runCards({ cards: tutorsCardUseCases({ cards: port, rules: courseRules, newId }), course: (folder) => new NodeFileSystem(folder) }, rest, print);
 } else if (args[0] === "library") {

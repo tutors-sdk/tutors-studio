@@ -2,6 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
+import { bundleCards } from "../../scripts/bundle.ts";
+import { BUNDLED_CARDS, bundledTutorsCards } from "../../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
 import { expect } from "vitest";
 import { NodeFileSystem, nodeCourseFolder } from "../../src/adapters/fs/node/node-fs.ts";
 import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-adapter.ts";
@@ -12,7 +14,7 @@ import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/samp
 import { tutorsCardUseCases, type TutorsCardUseCases } from "../../src/application/use-cases/tutors-cards.ts";
 import type { TutorsCardsPort } from "../../src/application/ports/tutors-cards.ts";
 import { buildCourseMap } from "../../src/domain/course-map.ts";
-import { cardIndex, cardTopics, readTutorsCards, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import { cardIndex, cardTopics, readTutorsCards, TUTORS_CARDS_URL, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 
 const feature = await loadFeature("spec/features/tutors-cards.feature");
 
@@ -151,7 +153,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   });
 
   Rule(
-    "If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.",
+    "If the Studio can't read the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.",
     ({ RuleScenario }) => {
       RuleScenario("Offline, then online", ({ Given, When, Then, And }) => {
         Given("the Tutors cards can't be reached", () => {
@@ -214,6 +216,66 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
         Then("{string} shall hold a link at {string} to {string}", (_, _course: string, at: string, link: string) => {
           expect(added).toBe(at);
           expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
+        });
+      });
+    },
+  );
+
+  Rule("The Studio shall carry the Tutors cards harvested from the Tutors catalogue inside itself, so a lecturer searches and adds them with no network.", ({ RuleScenario }) => {
+    RuleScenario("The cards inside Studio", ({ When, Then, And }) => {
+      let carried: string;
+      When("the lecturer asks for the Tutors cards Studio carries", async () => {
+        carried = await bundledTutorsCards.read();
+      });
+      Then("they shall be a card catalogue of more than {int} courses", (_, most: number) => {
+        const got = readTutorsCards(carried);
+        expect(got.ok && got.cards.courses.length).toBeGreaterThan(most);
+      });
+      And("the window, the browser preview and the command line shall all read them from inside Studio", () => {
+        const main = readFileSync("src/main.ts", "utf8");
+        expect(main).toContain("cards: bundledTutorsCards,");
+        expect(main).not.toContain("httpTutorsCards");
+        expect(readFileSync("src/headless.ts", "utf8")).toContain("from === null ? bundledTutorsCards");
+        expect(readFileSync("src-tauri/tauri.conf.json", "utf8")).not.toContain("raw.githubusercontent.com");
+      });
+    });
+    RuleScenario("A newer harvest carried inside Studio", ({ Given, When, Then, And }) => {
+      let root: string;
+      let harvest: string;
+      Given("a newer harvest of {int} courses", (_, courses: number) => {
+        root = join(dir, "studio");
+        mkdirSync(dirname(join(root, BUNDLED_CARDS)), { recursive: true });
+        harvest = join(dir, "newer.json");
+        writeFileSync(harvest, SAMPLE_TUTORS_CARDS);
+        expect((readTutorsCards(SAMPLE_TUTORS_CARDS) as { ok: true; cards: TutorsCards }).cards.courses).toHaveLength(courses);
+      });
+      When("it is carried inside Studio", async () => expect(await bundleCards(harvest, root)).toEqual({ courses: 2, changed: true }));
+      Then("Studio shall carry {int} course cards", (_, courses: number) => {
+        const got = readTutorsCards(readFileSync(join(root, BUNDLED_CARDS), "utf8"));
+        expect(got.ok && got.cards.courses.length).toBe(courses);
+      });
+      And("a file that isn't a card catalogue shall be refused, leaving the cards Studio carries as they were", async () => {
+        writeFileSync(harvest, JSON.stringify({ schema: "something-else" }));
+        await expect(bundleCards(harvest, root)).rejects.toThrow("isn't a card catalogue");
+        expect(readFileSync(join(root, BUNDLED_CARDS), "utf8")).toBe(SAMPLE_TUTORS_CARDS);
+      });
+    });
+  });
+
+  Rule(
+    "When the release harness has harvested Tutors cards that differ from the ones the Studio carries, the Studio's cards bot shall open a pull request that carries the new harvest inside the Studio.",
+    ({ RuleScenario }) => {
+      RuleScenario("The cards bot after each weekly harvest", ({ Given, Then, And }) => {
+        let bot: string;
+        Given("the cards bot", () => {
+          bot = readFileSync(".github/workflows/cards-bot.yml", "utf8");
+        });
+        Then("it shall run on Mondays after the harness's harvest", () => expect(bot).toContain('cron: "17 8 * * 1"'));
+        And("it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed", () => {
+          expect(bot).toContain("pnpm bundle cards\n");
+          expect(bot).toContain("if: steps.cards.outputs.changed == 'true'");
+          expect(bot).toContain("gh pr create --base main");
+          expect(TUTORS_CARDS_URL).toBe("https://raw.githubusercontent.com/tutors-sdk/tutors-release-harness/cards/catalogue-cards.json");
         });
       });
     },

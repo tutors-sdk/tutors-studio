@@ -58,11 +58,9 @@ import { planBorrow, type BorrowPlan } from "./application/use-cases/borrow.ts";
 import type { CardPlan } from "./application/use-cases/tutors-cards.ts";
 import { memoryRegistry } from "./adapters/registry/memory/memory-registry.ts";
 import { memoryLibrary } from "./adapters/library/memory/memory-library.ts";
-import { httpTutorsCards } from "./adapters/tutors-cards/http/http-tutors-cards.ts";
-import { memoryTutorsCards } from "./adapters/tutors-cards/memory/memory-tutors-cards.ts";
-import { SAMPLE_TUTORS_CARDS } from "./adapters/tutors-cards/memory/sample-cards.ts";
+import { bundledTutorsCards } from "./adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
 import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
-import { TUTORS_CARDS_URL, type CardEntry } from "./domain/tutors-cards.ts";
+import type { CardEntry } from "./domain/tutors-cards.ts";
 import { MemorySettings } from "./adapters/settings/memory/memory-settings.ts";
 import { createRecentCourses } from "./application/use-cases/recent-courses.ts";
 import { createUpdates } from "./application/use-cases/updates.ts";
@@ -147,9 +145,9 @@ type OpenedCourse = {
 /** Library picks copied into this course, as a plan the lecturer accepts (ADR 0070). */
 const borrowInto = (course: FileSystemPort) => (picks: BorrowPick[]) => planBorrow(composeDeps, course, picks);
 
-// The Tutors cards (ADR 0080): the harness's weekly harvest of catalogue.tutors.dev; in a plain browser, a sample.
+// The Tutors cards (ADR 0080): the harness's harvest of catalogue.tutors.dev, carried inside Studio (STU-0508).
 const tutorsCards = tutorsCardUseCases({
-  cards: inTauri ? httpTutorsCards(TUTORS_CARDS_URL) : memoryTutorsCards(SAMPLE_TUTORS_CARDS),
+  cards: bundledTutorsCards,
   rules: courseRules,
   newId: () => crypto.randomUUID(),
 });

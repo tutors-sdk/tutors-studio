@@ -64,7 +64,7 @@ Feature: Adding a card from Tutors to a topic
       Then the command shall print "Topic: SQL queries, from Introduction to Databases (https://tutors.dev/topic/intro-databases/topic-01)"
 
   @stu-0504 @ears-unwanted
-  Rule: If the Studio can't reach the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.
+  Rule: If the Studio can't read the Tutors cards, then the Studio shall say so where the cards are searched, add nothing, and read them again when the lecturer tries again.
 
     Scenario: Offline, then online
       Given the Tutors cards can't be reached
@@ -99,3 +99,24 @@ Feature: Adding a card from Tutors to a topic
       When the lecturer adds the first Tutors card for "sql" to "unit-1/topic-02" of "Mobile"
       Then "Mobile" shall hold a link at "unit-1/topic-02/web-01-sql-queries" to "https://tutors.dev/topic/intro-databases/topic-01"
 
+  @stu-0508 @ears-ubiquitous
+  Rule: The Studio shall carry the Tutors cards harvested from the Tutors catalogue inside itself, so a lecturer searches and adds them with no network.
+
+    Scenario: The cards inside Studio
+      When the lecturer asks for the Tutors cards Studio carries
+      Then they shall be a card catalogue of more than 300 courses
+      And the window, the browser preview and the command line shall all read them from inside Studio
+
+    Scenario: A newer harvest carried inside Studio
+      Given a newer harvest of 2 courses
+      When it is carried inside Studio
+      Then Studio shall carry 2 course cards
+      And a file that isn't a card catalogue shall be refused, leaving the cards Studio carries as they were
+
+  @stu-0509 @ears-event
+  Rule: When the release harness has harvested Tutors cards that differ from the ones the Studio carries, the Studio's cards bot shall open a pull request that carries the new harvest inside the Studio.
+
+    Scenario: The cards bot after each weekly harvest
+      Given the cards bot
+      Then it shall run on Mondays after the harness's harvest
+      And it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed
