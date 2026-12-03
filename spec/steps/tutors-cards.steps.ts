@@ -277,7 +277,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       RuleScenario("The cards bot after each weekly harvest", ({ Given, Then, And }) => {
         let bot: string;
         Given("the cards bot", () => {
-          bot = readFileSync(".github/workflows/cards-bot.yml", "utf8");
+          bot = readFileSync(".github/workflows/cards-bot.yml", "utf8").replace(/\r\n/g, "\n");
         });
         Then("it shall run on Mondays after the harness's harvest", () => expect(bot).toContain('cron: "17 8 * * 1"'));
         And("it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed", () => {
