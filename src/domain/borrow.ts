@@ -40,7 +40,7 @@ export const BORROW_NOTICE =
 export function borrowPlaces(map: MapNode, kind: string): BorrowPlace[] {
   const places: BorrowPlace[] = [];
   if (kind === "unit" || kind === "topic")
-    places.push({ folder: AT_THE_END, label: kind === "unit" ? "A new unit at the end of the course" : "A new week at the end of the course" });
+    places.push({ folder: AT_THE_END, label: kind === "unit" ? "A new unit at the end of the course" : "A new topic at the end of the course" });
   if (kind === "unit") return places;
   const sides: BorrowPlace[] = [];
   const walk = (node: MapNode, within: string) => {
@@ -48,7 +48,7 @@ export function borrowPlaces(map: MapNode, kind: string): BorrowPlace[] {
       if (child.excluded) continue;
       const title = child.title ?? child.name;
       if (child.kind === "unit") {
-        if (kind === "topic") places.push({ folder: child.path, label: `${title}, as its next week` });
+        if (kind === "topic") places.push({ folder: child.path, label: `${title}, as its next topic` });
         walk(child, title);
       } else if (child.kind === "topic") places.push({ folder: child.path, label: within === "" ? title : `${within}: ${title}` });
       // The module's own unit holds items, not weeks; it comes last.

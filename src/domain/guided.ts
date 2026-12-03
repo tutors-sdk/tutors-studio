@@ -59,13 +59,13 @@ export const uploadFor = (kind: string | null): UploadAsk | null => (kind === nu
 /** Studio's words for an upload it can't take; these are about uploading, not a rule. */
 export const uploadWords = {
   nothing: "Choose a file to upload.",
-  notHere: "This item doesn't take an upload. Drop material on its week instead.",
-  onePdf: "Choose one PDF. A talk shows one set of slides; to show another deck, add another lecture to the week.",
+  notHere: "This item doesn't take an upload. Drop material on its topic instead.",
+  onePdf: "Choose one PDF. A talk shows one set of slides; to show another deck, add another lecture to the topic.",
   notPdf: (name: string) => `"${name}" isn't a PDF. Save your slides as a PDF (File, then Save as or Export) and upload that.`,
   oneFile: "Choose one file. An archive's card downloads one zip.",
   empty: (name: string) => `"${name}" is empty, so there is nothing to upload.`,
   readingWritten: "This reading already has your writing, so Studio won't write over it. Open it to change it, or upload a PDF or Word file to attach to it.",
-  twoPages: "Choose one Markdown page for a reading. Add another reading to the week for the next one.",
+  twoPages: "Choose one Markdown page for a reading. Add another reading to the topic for the next one.",
 } as const;
 
 /** One item on the guide's track. */
@@ -132,8 +132,9 @@ export function guideProgress(steps: readonly GuideStep[]): { done: number; of: 
 /** The guide's heading and sentence for a step, in a lecturer's words. */
 export function guideWords(step: GuideStep): { heading: string; line: string } {
   if (step.do === "check")
-    return { heading: "Check your course", line: "Every week has been through. Check the course to see what Tutors will show, and what is left to sort out." };
-  if (step.do === "name-week") return { heading: `What is week ${step.weekNumber} about?`, line: "Give the week a title students will recognise. You can change it at any time." };
+    return { heading: "Check your course", line: "Every topic has been through. Check the course to see what Tutors will show, and what is left to sort out." };
+  if (step.do === "name-week")
+    return { heading: `What is topic ${step.weekNumber} about?`, line: "Give the topic a title students will recognise. You can change it at any time." };
   const what =
     step.item.kind === "lab"
       ? "Add the lab's content: its steps as Markdown pages, with any pictures, handouts and starter code."

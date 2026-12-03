@@ -1,3 +1,5 @@
+import { toBase64 } from "./plan.ts";
+
 /**
  * A course's details and its cards' pictures, as Tutors reads them (STU-0104 to STU-0108): the title is the
  * first line of course.md, the credits a line in properties.yaml, the dates calendar.yaml, and a card shows
@@ -14,8 +16,34 @@ export interface CourseDetails {
   weeks: number;
 }
 
-/** What a card shows: a picture in its folder (by name, never drawn), an icon set in its settings, or the kind's usual icon. */
-export type CardPicture = { kind: "picture"; name: string } | { kind: "icon" } | { kind: "usual" };
+/**
+ * What a card shows: a picture in its folder, an icon set in its settings, or the kind's usual icon. A picture carries
+ * the image to draw when Studio read it (STU-0492), and an icon its Iconify name when its settings give one.
+ */
+export type CardPicture = { kind: "picture"; name: string; image?: string } | { kind: "icon"; icon?: string } | { kind: "usual" };
+
+/** The largest picture Studio draws on a card in the course map; a larger one is named, not drawn. */
+export const DRAWN_PICTURE_BYTES = 2_000_000;
+
+/** A picture's bytes as an image the screen can draw. */
+export function pictureImage(name: string, bytes: Uint8Array): string {
+  const extension = extensionOf(name);
+  const type = extension === "svg" ? "image/svg+xml" : extension === "jpg" ? "image/jpeg" : `image/${extension}`;
+  return `data:${type};base64,${toBase64(bytes)}`;
+}
+
+/** The Iconify name under a card's `icon:` setting ("fluent-color:code-24"), or null when it gives none. */
+export function iconNameOf(yaml: string): string | null {
+  const lines = yaml.split(/\r?\n/);
+  const at = lines.findIndex((line) => /^icon:/.test(line));
+  if (at === -1) return null;
+  for (const line of lines.slice(at + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    const type = /^\s+type:\s*["']?([^"'\s]+)["']?\s*$/.exec(line);
+    if (type) return type[1];
+  }
+  return null;
+}
 
 /** The kinds of file a card can show as its picture. */
 export const PICTURE_TYPES = ["png", "jpg", "jpeg", "gif", "svg"] as const;
@@ -108,4 +136,16 @@ export function pageWithoutIcon(markdown: string): string {
   const rest = markdown.slice(match[0].length);
   const front = withoutIcon(match[1]).trim();
   return front === "" ? rest.replace(/^\r?\n/, "") : `---\n${front}\n---\n${rest}`;
+}
+
+/** properties.yaml with the course's icon set to `icon`, in place of any icon it had (STU-0493). */
+export const yamlWithIcon = (yaml: string, icon: string): string => `icon:\n  type: "${icon}"\n${withoutIcon(yaml).replace(/^\n+/, "\n")}`;
+
+/** A card's page with its icon set to `icon` in its settings, kept with any other settings it has (STU-0493). */
+export function pageWithIcon(markdown: string, icon: string): string {
+  const match = FRONT.exec(markdown);
+  const setting = `icon:\n  type: "${icon}"`;
+  if (match === null) return `---\n${setting}\n---\n\n${markdown}`;
+  const front = withoutIcon(match[1]).trim();
+  return `---\n${setting}${front === "" ? "" : `\n${front}`}\n---\n${markdown.slice(match[0].length)}`;
 }

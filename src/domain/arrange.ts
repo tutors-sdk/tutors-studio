@@ -43,7 +43,7 @@ export function arrangeSummary(root: CourseFolder, action: ArrangeAction): strin
     case "reorder": {
       const kind = findFolder(root, action.folder === "" ? action.order[0] : `${action.folder}/${action.order[0]}`)?.kind ?? null;
       // A lecturer knows a topic as a week, as every other screen calls it.
-      const label = kind === "topic" ? "week" : (labelFor(kind) ?? "item").toLowerCase();
+      const label = kind === "topic" ? "topic" : (labelFor(kind) ?? "item").toLowerCase();
       return `Put the ${label}s in ${called(root, action.folder)} in a new order`;
     }
     case "move":

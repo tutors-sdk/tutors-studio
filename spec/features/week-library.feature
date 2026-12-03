@@ -59,7 +59,7 @@ Feature: Adding from my library inside a week
     Scenario: From a new course to one of mine, and back
       Given the lecturer picked week 2 and the week 1 lab of "Web Development" for a new course
       When the lecturer chooses "Mobile" in Add picks to
-      Then week 2 shall go in "A new week at the end of the course" and the lab in "Weeks 1–2: Week 1"
+      Then week 2 shall go in "A new topic at the end of the course" and the lab in "Weeks 1–2: Week 1"
       And the lecturer chooses "A new course" in Add picks to
       And week 2 shall go in week 1 of the new course and the lab in week 1
 

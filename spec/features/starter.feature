@@ -134,3 +134,13 @@ Feature: Starting a course in the wizard
 
     Scenario: Every word on the wizard
       Then no word the wizard says shall mention a week
+
+  @stu-0491 @ears-ubiquitous
+  Rule: The Studio shall call a topic a topic, never a week, wherever it names one to the lecturer outside dates and calendars.
+
+    Scenario: The course home, the add form, a card, the guide and the helper
+      Then the word for a topic folder shall be "Topic"
+      And a topic's card shall be called "topic"
+      And the course home shall say "Everything checks out. 2 of 3 topics still to write."
+      And the guide shall ask "What is topic 1 about?"
+      And the helper shall say "Your topics are ready. Choose one and drop your slides onto it." when a course is made

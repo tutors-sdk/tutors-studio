@@ -79,7 +79,7 @@ export function proposalUseCases(deps: { fs: FileSystemPort; rules: CourseRulesP
     /** The titles and order the assistant suggests for a week's items, as one plan: titles first, then the order. */
     async planWeekSuggestion(week: string): Promise<ArrangePlan> {
       const folder = findFolder(await rules.buildTree(fs), week);
-      if (folder === undefined || folder.kind !== "topic") return refuse(`Studio can't find the week "${week}" in this course.`);
+      if (folder === undefined || folder.kind !== "topic") return refuse(`Studio can't find the topic "${week}" in this course.`);
       const items = folder.children.filter((child) => child.kind !== null);
       if (items.length === 0) return refuse(proposalWords.nothingToOrder);
       const shown = await Promise.all(items.map(async (item) => ({ name: item.name, kind: labelFor(item.kind), title: item.title ?? item.name, page: await pageStart(item) })));
@@ -147,7 +147,7 @@ export function proposalUseCases(deps: { fs: FileSystemPort; rules: CourseRulesP
     /** Which outcomes the assistant suggests each item in a week serves, as one plan of one line per item (STU-0195). */
     async planServesSuggestion(week: string): Promise<ArrangePlan> {
       const folder = findFolder(await rules.buildTree(fs), week);
-      if (folder === undefined || folder.kind !== "topic") return refuse(`Studio can't find the week "${week}" in this course.`);
+      if (folder === undefined || folder.kind !== "topic") return refuse(`Studio can't find the topic "${week}" in this course.`);
       const outcomes = (await fs.exists(OUTCOMES_FILE)) ? parseOutcomes(decode(await fs.read(OUTCOMES_FILE))) : [];
       if (outcomes.length === 0) return refuse(proposalWords.noOutcomesYet);
       const items = folder.children.filter((child) => child.kind !== null && rules.descriptorOf(child) !== undefined);

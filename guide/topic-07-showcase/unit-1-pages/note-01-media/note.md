@@ -51,6 +51,6 @@ Any lecture, lab or week gets a video button on its card when its folder holds a
 x09E7b2ESE8?start=106&286
 ```
 
-**A video lecture**, in the next section of this week, is a lecture card that's only a video. In Studio: **Add to this week → Video link**.
+**A video lecture**, in the next section of this week, is a lecture card that's only a video. In Studio: **Add to this topic → Video link**.
 
 Other hosts work too: `heanet=<id>` for HEAnet, and `panopto=<server>|<id>` for Panopto.

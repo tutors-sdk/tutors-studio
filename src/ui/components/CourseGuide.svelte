@@ -54,7 +54,7 @@
   />
 {:else if home}
   <p class="offer">
-    New to Studio? <button class="link" onclick={() => void guide.start().then(follow)}>Guide me through the course, week by week</button>
+    New to Studio? <button class="link" onclick={() => void guide.start().then(follow)}>Guide me through the course, topic by topic</button>
   </p>
 {/if}
 

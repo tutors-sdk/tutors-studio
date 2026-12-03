@@ -239,7 +239,7 @@
         {/if}
         <div class="row">
           <label for="commit-message">What changed</label>
-          <input id="commit-message" bind:value={message} placeholder="Week 3 slides" disabled={!ready} />
+          <input id="commit-message" bind:value={message} placeholder="Topic 3 slides" disabled={!ready} />
         </div>
         {#if !advanced && setupNeeded}<p class="help">{words.willAddSetup}</p>{/if}
         <div class="actions">

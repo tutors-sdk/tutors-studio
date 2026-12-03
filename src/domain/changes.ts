@@ -42,7 +42,7 @@ export function itemsOf(root: CourseFolder): Record<string, string> {
     else if (folder.kind !== null) {
       const title = folder.title ?? titleFromFolder(folder.name);
       // A week already called "Week 3" is named as it is, not "Week "Week 3"".
-      items[folder.path] = folder.kind === "topic" && /^week\b/i.test(title) ? title : `${folder.kind === "topic" ? "Week" : labelFor(folder.kind)} "${title}"`;
+      items[folder.path] = folder.kind === "topic" && /^week\b/i.test(title) ? title : `${folder.kind === "topic" ? "Topic" : labelFor(folder.kind)} "${title}"`;
     }
     folder.children.forEach(walk);
   };

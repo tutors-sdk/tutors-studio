@@ -46,7 +46,7 @@
 <section class="mine" aria-labelledby="my-files-title">
   <h2 id="my-files-title">My files</h2>
   {#if folder === null}
-    <p class="hint">Keep your own slides, notes and labs beside the course, and drag them onto a week.</p>
+    <p class="hint">Keep your own slides, notes and labs beside the course, and drag them onto a topic.</p>
     <button class="quiet" onclick={pick}>Choose your folder…</button>
   {:else}
     <p class="where">
@@ -67,7 +67,7 @@
         </li>
       {/each}
     </ul>
-    <p class="hint">Drag a file or folder onto a week. Studio copies it in and never changes your folder.</p>
+    <p class="hint">Drag a file or folder onto a topic. Studio copies it in and never changes your folder.</p>
   {/if}
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 </section>

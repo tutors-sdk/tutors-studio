@@ -291,10 +291,10 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
           ok: false,
           message:
             plain.goesIn === "week"
-              ? `A ${plain.word.toLowerCase()} goes in a week. Open the week and add it there.`
+              ? `A ${plain.word.toLowerCase()} goes in a topic. Open the topic and add it there.`
               : plain.kind === "unit"
-                ? "A section goes at the top of the course, and holds weeks."
-                : "A week goes in the course or in a unit, not inside another week.",
+                ? "A section goes at the top of the course, and holds topics."
+                : "A topic goes in the course or in a unit, not inside another topic.",
         };
       const problem = plainProblem(plain, title, address);
       if (problem !== null) return { ok: false, message: problem };

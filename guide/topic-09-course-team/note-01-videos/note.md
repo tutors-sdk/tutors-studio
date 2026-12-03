@@ -1,6 +1,6 @@
 # Videos to record
 
-This week is listed under `ignore` in the course's `properties.yaml`, so Tutors hides it. Typing the PIN set by `ignorepin` shows it. In Studio, **Change this week → Hide from students** does the hiding.
+This week is listed under `ignore` in the course's `properties.yaml`, so Tutors hides it. Typing the PIN set by `ignorepin` shows it. In Studio, **Change this topic → Hide from students** does the hiding.
 
 Each video slot in the guide is marked on its page with a 🎬 note and an HTML comment, `<!-- VIDEO: name -->`, that students never see.
 

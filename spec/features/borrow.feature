@@ -14,7 +14,7 @@ Feature: Adding library material to a course I have
   Rule: While a course is open, the Studio shall let the lecturer pick units, weeks and items from ready library courses and choose where each goes in that course: a new week or unit at its end, a unit's next week, a week, or the module's own unit.
 
     Scenario: Where a week can go, and where a lab can go
-      Then a week can go in "A new week at the end of the course", "Weeks 1–2, as its next week", "Weeks 1–2: Week 1" and "Weeks 1–2: Week 2"
+      Then a week can go in "A new topic at the end of the course", "Weeks 1–2, as its next topic", "Weeks 1–2: Week 1" and "Weeks 1–2: Week 2"
       And a lab can go in "Weeks 1–2: Week 1", "Weeks 1–2: Week 2" and the module's own unit
       And a unit can go only in "A new unit at the end of the course"
 

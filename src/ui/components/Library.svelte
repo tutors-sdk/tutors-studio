@@ -182,7 +182,7 @@
 </script>
 
 {#snippet itemList(course: LibraryCourse)}
-  <ul class="items" aria-label={`Weeks and items in ${course.title}`}>
+  <ul class="items" aria-label={`Topics and items in ${course.title}`}>
     {#each course.items.filter(into ? borrowable : pickable) as item (item.path)}
       <li class:week={item.kind === "topic"}>
         <span>{labelFor(item.kind)}: {item.title}</span>
@@ -304,7 +304,7 @@
       {/if}
       {#if fixing.length > 0}
         <h2 id="fixing-title">Needs fixing ({fixing.length})</h2>
-        <p class="hint">Each has problems to fix, but you can still pick its weeks, lectures and labs that have none. Open one, and Check shows what to fix.</p>
+        <p class="hint">Each has problems to fix, but you can still pick its topics, lectures and labs that have none. Open one, and Check shows what to fix.</p>
         <ul class="courses" aria-labelledby="fixing-title">
           {#each fixing as course (folderOf(course))}
             <li id={`course-${folderOf(course)}`}>
@@ -338,7 +338,7 @@
     {#if into && borrowed.length > 0}
       <Borrow bind:picks={borrowed} {into} onRemove={(index) => (borrowed = borrowed.filter((_, at) => at !== index))} onDone={onClose} />
     {:else if into && lends}
-      <p class="hint">To add to {into.name}, press Pick from it on a course and pick its units, weeks, lectures and labs.</p>
+      <p class="hint">To add to {into.name}, press Pick from it on a course and pick its units, topics, lectures and labs.</p>
     {:else if picks.length > 0}
       <Compose bind:picks preview={screen.preview} onCreate={create} onRemove={(index) => (picks = picks.filter((_, at) => at !== index))} />
     {:else if lends}

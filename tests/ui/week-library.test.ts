@@ -69,12 +69,12 @@ describe("Add from your library on a week (STU-0445 to STU-0448)", () => {
     render(NodeDetail, { ...base, node: week, arrange: planned, library });
     await fireEvent.click(screen.getByRole("button", { name: "Add from your library" }));
     const search = await screen.findByLabelText("Search your library by name");
-    expect(screen.getByText("3 weeks and items in 1 course.")).toBeTruthy();
+    expect(screen.getByText("3 topics and items in 1 course.")).toBeTruthy();
     await fireEvent.input(search, { target: { value: "git set" } });
     expect(screen.getByText("Lab: Git setup")).toBeTruthy();
     expect(screen.getByText("Git basics, Web Development")).toBeTruthy();
     expect(screen.getByText("1 match.")).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Add Git setup from Web Development to this week" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Add Git setup from Web Development to this topic" }));
     expect(library.plan).toHaveBeenCalledWith([
       { course: { library: "Teaching", path: "web-dev", title: "Web Development", entry: undefined }, item: webDev.items[1], into: "topic-02" },
     ]);

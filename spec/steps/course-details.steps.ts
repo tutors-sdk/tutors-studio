@@ -110,18 +110,48 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("The Studio shall name a card's picture by its file name and never draw it.", ({ RuleScenario }) => {
-    RuleScenario("What each card shows", ({ Given, Then, And }) => {
-      Given(given, course);
-      Then("the card for {string} shall show the picture {string}", async (_, folder: string, name: string) => {
-        expect(await authoring().cardPicture(folder)).toEqual({ kind: "picture", name });
+  Rule(
+    "The Studio shall draw each card in the course with the picture, icon or usual icon Tutors shows on it, on its list and beside the picture's file name.",
+    ({ RuleScenario }) => {
+      RuleScenario("What each card shows", ({ Given, Then, And }) => {
+        Given(given, course);
+        Then("the card for {string} shall draw the picture {string}", async (_, folder: string, name: string) => {
+          expect(await authoring().cardPicture(folder)).toEqual({ kind: "picture", name, image: `data:image/png;base64,${btoa("PNG")}` });
+        });
+        And("the card for {string} shall show the icon {string}", async (_, folder: string, icon: string) => {
+          expect(await authoring().cardPicture(folder)).toEqual({ kind: "icon", icon });
+        });
+        And("the card for {string} shall show the usual icon", async (_, folder: string) => {
+          expect(await authoring().cardPicture(folder)).toEqual({ kind: "usual" });
+        });
+        And("the list in {string} shall show the usual icon for {string}", async (_, folder: string, item: string) => {
+          expect((await authoring().cardPictures(folder))[item]).toEqual({ kind: "usual" });
+        });
       });
-      And("the card for {string} shall show its icon", async (_, folder: string) => {
-        expect(await authoring().cardPicture(folder)).toEqual({ kind: "icon" });
+    },
+  );
+
+  Rule(
+    "When a lecturer chooses an icon for a card, the Studio shall show a plan that writes the icon's Iconify name into the card's settings and moves any picture in its folder to the bin.",
+    ({ RuleScenario }) => {
+      const chooseIcon = async (folder: string, icon: string) => {
+        lines = [];
+        await runHeadless(authoring(), "icon", (line) => lines.push(line), `${folder} ${icon}`);
+      };
+      const beginsWithIcon = (_: unknown, path: string, icon: string) =>
+        expect(fs.snapshot()[path]).toMatch(path.endsWith(".yaml") ? new RegExp(`^icon:\\n  type: "${icon}"\\n`) : new RegExp(`^---\\nicon:\\n  type: "${icon}"\\n---\\n`));
+      RuleScenario("An icon for week 1, which had a picture", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer chooses the icon {string} for {string}", (_, icon: string, folder: string) => chooseIcon(folder, icon));
+        Then("the command shall print {string}", printed);
+        And("{string} shall begin with the icon {string}", beginsWithIcon);
+        And("the course shall have {string}", has);
       });
-      And("the card for {string} shall show the usual icon", async (_, folder: string) => {
-        expect(await authoring().cardPicture(folder)).toEqual({ kind: "usual" });
+      RuleScenario("An icon for the course", ({ Given, When, Then }) => {
+        Given(given, course);
+        When("the lecturer chooses the icon {string} for the course", (_, icon: string) => chooseIcon("", icon));
+        Then("{string} shall begin with the icon {string}", beginsWithIcon);
       });
-    });
-  });
+    },
+  );
 });

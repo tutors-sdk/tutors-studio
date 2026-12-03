@@ -60,7 +60,9 @@
     <button class="toggle" aria-expanded={open} onclick={show}>Add from your library</button>
   </h3>
   {#if open}
-    <p class="hint">Search the courses in your library by name, and add a lecture, a lab or a whole week's material to {name}. Studio copies it in; the original stays as it is.</p>
+    <p class="hint">
+      Search the courses in your library by name, and add a lecture, a lab or a whole topic's material to {name}. Studio copies it in; the original stays as it is.
+    </p>
     {#if folders === null}
       <p class="status" role="status">Reading your library…</p>
     {:else if folders.length === 0}
@@ -74,7 +76,7 @@
         <input type="search" bind:value={typed} placeholder="git, css grid, week 3 lab" autocomplete="off" />
       </label>
       <p class="status" role="status" aria-live="polite">
-        {typed.trim() === "" ? `${index.length} weeks and items in ${courses} course${courses === 1 ? "" : "s"}.` : foundCount(matches.length, typed)}
+        {typed.trim() === "" ? `${index.length} topics and items in ${courses} course${courses === 1 ? "" : "s"}.` : foundCount(matches.length, typed)}
       </p>
       {#if said}<p class={said.ok ? "status" : "problem"} role={said.ok ? "status" : "alert"}>{said.line}</p>{/if}
       {#if matches.length > 0}
@@ -82,8 +84,8 @@
           {#each matches as entry (`${entry.course.library}/${entry.course.path}:${entry.item.path}`)}
             <li>
               <span class="name">{foundLine(entry)}<span class="where">{foundWhere(entry)}</span></span>
-              <button class="quiet" aria-label={`Add ${entry.item.title} from ${entry.course.title} to this week`} disabled={adding !== null} onclick={() => add(entry)}
-                >Add to this week</button
+              <button class="quiet" aria-label={`Add ${entry.item.title} from ${entry.course.title} to this topic`} disabled={adding !== null} onclick={() => add(entry)}
+                >Add to this topic</button
               >
             </li>
           {/each}

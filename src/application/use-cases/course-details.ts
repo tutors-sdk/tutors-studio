@@ -2,16 +2,21 @@ import { findFolder } from "../../domain/arrange.ts";
 import type { CourseFolder } from "../../domain/course-map.ts";
 import {
   creditsOf,
+  DRAWN_PICTURE_BYTES,
   frontMatterOf,
   hasIcon,
+  iconNameOf,
   isDate,
   isPicture,
   notAPicture,
+  pageWithIcon,
   pageWithoutIcon,
+  pictureImage,
   pictureName,
   startOf,
   withCredits,
   withoutIcon,
+  yamlWithIcon,
   type CardPicture,
   type CourseDetails,
 } from "../../domain/course-details.ts";
@@ -40,15 +45,31 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
   /** Where a folder's icon is set: properties.yaml for the course, else its card's page. */
   const settingsOf = (folder: CourseFolder) => (folder.path === "" ? PROPERTIES : rules.descriptorOf(folder));
 
-  async function cardPicture(path: string): Promise<CardPicture> {
-    const folder = findFolder(await rules.buildTree(fs), path);
-    if (folder === undefined) return { kind: "usual" };
+  /** What a folder's card shows, with the picture's image to draw (STU-0492) and the icon's name when its settings give one. */
+  async function pictureOf(folder: CourseFolder): Promise<CardPicture> {
     const picture = folder.files.find((file) => isPicture(file.name));
-    if (picture !== undefined) return { kind: "picture", name: picture.name };
+    if (picture !== undefined) {
+      const bytes = await fs.read(picture.path);
+      return bytes.length <= DRAWN_PICTURE_BYTES ? { kind: "picture", name: picture.name, image: pictureImage(picture.name, bytes) } : { kind: "picture", name: picture.name };
+    }
     const settings = settingsOf(folder);
     const text = settings === undefined ? null : await readText(settings);
-    if (text !== null && hasIcon(folder.path === "" ? text : frontMatterOf(text))) return { kind: "icon" };
+    const yaml = text === null ? "" : folder.path === "" ? text : frontMatterOf(text);
+    if (hasIcon(yaml)) return { kind: "icon", ...(iconNameOf(yaml) === null ? {} : { icon: iconNameOf(yaml)! }) };
     return { kind: "usual" };
+  }
+
+  async function cardPicture(path: string): Promise<CardPicture> {
+    const folder = findFolder(await rules.buildTree(fs), path);
+    return folder === undefined ? { kind: "usual" } : pictureOf(folder);
+  }
+
+  /** What the card of each folder inside `path` shows, by its path, read from one reading of the course (STU-0492). */
+  async function cardPictures(path: string): Promise<Record<string, CardPicture>> {
+    const folder = findFolder(await rules.buildTree(fs), path);
+    if (folder === undefined) return {};
+    const children = folder.children.filter((child) => child.kind !== null);
+    return Object.fromEntries(await Promise.all(children.map(async (child) => [child.path, await pictureOf(child)] as const)));
   }
 
   async function courseDetails(): Promise<CourseDetails> {
@@ -65,6 +86,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
   return {
     courseDetails,
     cardPicture,
+    cardPictures,
 
     /** The plan that gives the course a new title, credits or start date; only what differs is written. */
     async planDetails(wanted: { title: string; credits: string; start: string | null }): Promise<ArrangePlan> {
@@ -85,7 +107,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       }
       if (wanted.start !== null && wanted.start !== now.start) {
         if (!isDate(wanted.start)) return { ok: false, message: `"${wanted.start}" is not a date. Give the day teaching starts, such as 2027-01-25.` };
-        if (now.weeks === 0) return { ok: false, message: "This course has no weeks to date yet. Add a week first." };
+        if (now.weeks === 0) return { ok: false, message: "This course has no topics to date yet. Add a topic first." };
         ops.push({ op: "write", path: CALENDAR, content: encode(rules.calendar(title || now.title, now.weeks, wanted.start)) });
         said.push(`date its ${now.weeks === 1 ? "week" : `${now.weeks} weeks`} from ${wanted.start}`);
       }
@@ -120,6 +142,31 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       }
       const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
       return { ok: true, plan: { id: deps.newId(), summary: `Show ${name} on the card for ${where}`, ops }, notes: [], select: path };
+    },
+
+    /**
+     * The plan that shows an icon on a card (STU-0493): the icon's name written into the card's settings (or
+     * properties.yaml for the course), and any picture in the folder moved to the bin, since Tutors shows one or the other.
+     */
+    async planIcon(path: string, icon: string): Promise<ArrangePlan> {
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*:[a-z0-9]+(-[a-z0-9]+)*$/.test(icon)) return { ok: false, message: `"${icon}" isn't an icon Tutors can show. Choose one from the icons.` };
+      const folder = findFolder(await rules.buildTree(fs), path);
+      if (folder === undefined || (path !== "" && folder.kind === null)) return { ok: false, message: `Studio can't find "${path}" in this course.` };
+      const settings = settingsOf(folder);
+      if (settings === undefined) return { ok: false, message: `Studio can't find the card page for "${folder.title ?? folder.name}".` };
+      const ops: FileOp[] = [];
+      const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
+      for (const old of folder.files.filter((candidate) => isPicture(candidate.name))) {
+        const to = binName(old.name, binned);
+        binned.add(to);
+        ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
+      }
+      const text = (await readText(settings)) ?? "";
+      const withIcon = path === "" ? yamlWithIcon(text, icon) : pageWithIcon(text, icon);
+      if (withIcon !== text) ops.push({ op: "write", path: settings, content: encode(withIcon) });
+      if (ops.length === 0) return { ok: false, message: ALREADY };
+      const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
+      return { ok: true, plan: { id: deps.newId(), summary: `Show an icon on the card for ${where}`, ops }, notes: [], select: path };
     },
 
     /**

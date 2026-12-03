@@ -106,7 +106,7 @@
                     }
                   }}
                 >
-                  <option value="">Choose a week</option>
+                  <option value="">Choose a topic</option>
                   {#each weeks as week (week.path)}<option value={week.path}>{week.title}</option>{/each}
                 </select>
               </label>
@@ -137,7 +137,7 @@
     <p>
       {#if working}Reading the files…
       {:else if scope === "topic"}Drop slides, notes, labs or links here to add them to {where}.
-      {:else}Drop your existing material here. Studio sorts it into weeks using the week number in each name.{/if}
+      {:else}Drop your existing material here. Studio sorts it into topics using the week or topic number in each name.{/if}
     </p>
     <button class="quiet" onclick={() => picker?.click()}>Choose material</button>
     <input bind:this={picker} type="file" multiple hidden onchange={chose} />

@@ -25,7 +25,7 @@ What to do when something doesn't work.
 
 ## Adding files
 
-**Some dropped files went to "Left in the tray".** Nothing in their name says which week they're for, or the week doesn't exist yet. Use **Choose a week** beside each.
+**Some dropped files went to "Left in the tray".** Nothing in their name says which week they're for, or the week doesn't exist yet. Use **Choose a topic** beside each.
 
 **A file I dropped is flagged as something students won't see.** Tutors doesn't publish that kind (an Excel or Keynote file, say). Studio kept it in the week's working files. Export it to PDF, or zip it, and drop that.
 

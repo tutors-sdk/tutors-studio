@@ -17,7 +17,7 @@ Every change here shows **Before anything changes** first. Nothing moves until y
 - **Drag an item onto a week in the contents** to move it into that week.
 - From the keyboard, **Earlier** and **Later** swap an item with its neighbour.
 
-## Change this week, or this item
+## Change this topic, or this item
 
 | Action                 | What happens                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------- |
@@ -34,7 +34,7 @@ Everything Studio shows you can be removed, and every removal goes to the bin in
 
 | What                                         | Where its Remove is                                                              |
 | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| A week, a section or an item                 | **Remove to the bin** under **Change this week** or **Change this item**         |
+| A week, a section or an item                 | **Remove to the bin** under **Change this topic** or **Change this item**        |
 | A folder Tutors leaves out, or doesn't know  | **Remove to the bin** under **Don't need this folder?**                          |
 | A page, a PDF, a picture or any other file   | **Remove** beside it, in the list of the item's pages and files                  |
 | A card's picture or icon                     | **Use the usual icon** under **Card picture**                                    |

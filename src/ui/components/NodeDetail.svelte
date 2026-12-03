@@ -13,6 +13,7 @@
   import Arrange from "./Arrange.svelte";
   import RemoveFolder from "./RemoveFolder.svelte";
   import CardPictureRow from "./CardPicture.svelte";
+  import CardThumb from "./CardThumb.svelte";
   import CourseDetailsForm from "./CourseDetails.svelte";
   import OutcomesForm from "./Outcomes.svelte";
   import ItemOutcomes from "./ItemOutcomes.svelte";
@@ -63,7 +64,7 @@
   const resourceTints = ["topic", "talk", "lab", "video", "web", "notebook", "quiz"];
   const tintOf = (kind: string | null) => (resourceTints.includes(kind ?? "") ? `var(--ui-resource-${kind})` : "var(--ui-raised)");
   const needsFixing = (item: MapNode): boolean => item.status === "error" || item.children.some(needsFixing);
-  const itemsLabel = $derived(node.path === "" ? "Your weeks" : node.excluded ? "In here, but students won't see it yet" : "What students will see");
+  const itemsLabel = $derived(node.path === "" ? "Your topics" : node.excluded ? "In here, but students won't see it yet" : "What students will see");
 
   /** What to call a folder; inside an unpublished week there's no title, and its raw name is for Advanced mode. */
   const nameOf = (item: MapNode) => item.title ?? (showFileNames || !item.excluded || item.unpublished ? item.name : (labelFor(item.kind) ?? "Untitled"));
@@ -98,6 +99,8 @@
   });
   // The card picture and course details, read again whenever the course is (a new map is a new reading).
   let picture = $state<CardPicture | null>(null);
+  /** The cards on this folder's list, by path, drawn as Tutors shows them (STU-0492). */
+  let thumbs = $state<Record<string, CardPicture>>({});
   let details = $state<CourseDetails | null>(null);
   let labSteps = $state<LabStep[] | null>(null);
   let outcomeList = $state<Outcome[]>([]);
@@ -116,6 +119,7 @@
     const reading = arrange;
     void reading?.root;
     picture = null;
+    thumbs = {};
     labSteps = null;
     tagged = null;
     coverageMap = null;
@@ -140,10 +144,12 @@
     void reading.cardPicture(path).then((found) => {
       if (node.path === path) picture = found;
     });
+    void reading.cardPictures?.(path).then((found) => node.path === path && (thumbs = found));
     if (path === "") void reading.details().then((found) => (details = found));
   });
-  const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "week" : (labelFor(item.kind) ?? "item").toLowerCase());
+  const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "topic" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
+  const chooseIcon = $derived(arrange?.planIcon ? (icon: string) => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon)) : undefined);
   const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);
   /** A page or file in this folder, to the bin through a plan (STU-0367); not on the course home, whose files are the course's own settings. */
   const removeFile = $derived(arrange && node.path !== "" ? (path: string) => arrange?.onArrange({ action: "remove", item: path }) : undefined);
@@ -183,7 +189,7 @@
     {/key}
   {/if}
   {#if node.excluded && !node.unpublished}
-    <p>This sits inside something that won't be published, so students won't see it either. Sort out the week it's in first.</p>
+    <p>This sits inside something that won't be published, so students won't see it either. Sort out the topic it's in first.</p>
   {:else if shownFindings.length > 0}
     <h3 class="to-fix">{mustFix === 0 ? "Worth a look" : mustFix === 1 ? "1 thing to sort out" : `${mustFix} things to sort out`}</h3>
     {#key node.path}<FindingList findings={shownFindings} pending={pending !== null} {showFileNames} {onFix} {assistant} />{/key}
@@ -221,6 +227,7 @@
           ondrop={drop}
         >
           <button class="item" draggable={arrangeable(item)} ondragstart={(event) => startDrag(event, item.path)} ondragend={endDrag} onclick={() => onSelect(item.path)}>
+            {#if !item.excluded}<CardThumb picture={thumbs[item.path] ?? null} kind={item.kind} />{/if}
             <span class="type" style:background={item.excluded ? "var(--ui-raised)" : tintOf(item.kind)}>{item.label ?? "Hidden"}</span>
             <span class="item-title">{nameOf(item)}</span>
             {#if item.kind === "topic"}
@@ -239,7 +246,7 @@
       {/each}
     </ul>
     {#if arrange && node.children.some(arrangeable)}<p class="hint">
-        Drag an item above or below another to put it there, or onto a week in the contents to move it into that week.
+        Drag an item above or below another to put it there, or onto a topic in the contents to move it into that topic.
       </p>{/if}
     {#if assistant && arrange?.planWeekSuggestion && node.kind === "topic" && !node.excluded && node.children.some(arrangeable)}
       {@const planWeekSuggestion = arrange.planWeekSuggestion}
@@ -314,7 +321,7 @@
   {#if arrange && arrangeable(node)}
     {#key node.path}
       <Arrange item={{ path: node.path, title: heading, kind: node.kind }} {hidden} places={arrange.places} onArrange={arrange.onArrange}>
-        <CardPictureRow {picture} kindWord={kindWord(node)} onChoose={choosePicture} onRemove={removePicture} />
+        <CardPictureRow {picture} kind={node.kind} kindWord={kindWord(node)} onChoose={choosePicture} onIcon={chooseIcon} onRemove={removePicture} />
       </Arrange>
     {/key}
   {:else if arrange && removable(node.path)}
@@ -354,7 +361,7 @@
     {@const reading = arrange.term}
     {#key node.path}
       <ReleaseDate
-        kindWord={node.kind === "topic" ? "week" : "unit"}
+        kindWord={node.kind === "topic" ? "topic" : "unit"}
         release={term?.hidden.find((place) => place.path === node.path)?.release ?? null}
         onSave={(date) => arrange.onPropose(reading.planRelease(node.path, date))}
       />
@@ -372,7 +379,7 @@
         suggest={assistant && outcomes.draft ? { name: assistant.name, asking, onSuggest: (description) => outcomes.draft && askFor(outcomes.draft(description)) } : undefined}
       />
     {/if}
-    <div class="course-picture"><CardPictureRow {picture} kindWord="course" onChoose={choosePicture} onRemove={removePicture} /></div>
+    <div class="course-picture"><CardPictureRow {picture} kind="course" kindWord="course" onChoose={choosePicture} onIcon={chooseIcon} onRemove={removePicture} /></div>
     {#if onRollOver}<RollOver courseName={details.title} {onRollOver} />{/if}
   {/if}
 
