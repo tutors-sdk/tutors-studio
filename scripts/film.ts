@@ -74,6 +74,7 @@ async function walkthrough(page: Page, url: string): Promise<void> {
 
   await caption(page, captions[1]);
   await page.getByRole("button", { name: "Start a new course" }).click();
+  await page.getByRole("button", { name: "More ways to start a course" }).click();
   await pause(page, 1200);
   await typeSlowly(page, "#name", "Web Development II");
   await pause(page, 1500);

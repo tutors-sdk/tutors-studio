@@ -43,6 +43,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     window = await openStudio();
     await choosesFolder(window, parent);
     await press(window, "Start a new course");
+    // New course opens on the starter wizard (STU-0478); these journeys start from a reference course or template.
+    await press(window, "More ways to start a course");
     await (await window.$("#name")).setValue(name);
     await press(window, "Continue");
     await (await window.$(choice(template))).click();
