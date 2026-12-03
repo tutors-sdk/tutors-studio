@@ -22,7 +22,7 @@ A course's `tutors.json` holds its writing: each learning object's markdown body
 
 ## Consequences
 
-- Studio's installer grows by the courses' writing, about the size of their `tutors.json` files before compression, loaded only when a card is added.
+- Studio carries the writing of all 351 courses on 2026-12-03: 56 MB in 351 files (12 MB compressed), each loaded only when one of its cards is added.
 - Adding a card needs the network for its pictures and PDFs; offline, its writing still goes in and each file left out is named.
 - A copied card is the lecturer's to change. It no longer follows the original; Borrowed material keeps the credit.
 - Licences remain for later (ADR 0080). The harvest still records any licence a course names.
