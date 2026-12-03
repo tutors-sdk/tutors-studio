@@ -52,13 +52,13 @@ async function violations(): Promise<string[]> {
   return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
-describe("Add a card from Tutors on a topic (STU-0500 to STU-0504)", () => {
+describe("Add a card from Tutors on a topic (STU-0500 to STU-0504, STU-0510)", () => {
   it("searches the Tutors cards by name and adds one to the topic as a link at once", async () => {
     const library = withCards(vi.fn(async () => ({ ok: true as const, cards: sample })));
     render(NodeDetail, { ...base, node: week, arrange: arrange(), library });
     await fireEvent.click(screen.getByRole("button", { name: "Add a card from Tutors" }));
     const search = await screen.findByLabelText("Search Tutors cards by name");
-    expect(screen.getByText("2 courses and 3 topics on Tutors.")).toBeTruthy();
+    expect(screen.getByText("2 courses, 3 topics, 2 talks, labs and notes, and 2 lab steps on Tutors.")).toBeTruthy();
     await fireEvent.input(search, { target: { value: "git" } });
     expect(screen.getByText("Git and GitHub")).toBeTruthy();
     expect(screen.getByText("Topic from Full Stack Web Development")).toBeTruthy();
@@ -104,7 +104,13 @@ describe("Tutors cards in Your library (STU-0506, STU-0507)", () => {
     await screen.findByLabelText("Search Tutors cards by name");
     const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector(".title")?.textContent);
     expect(titles()).toEqual(["Full Stack Web Development", "Introduction to Databases"]);
+    // Granularity (STU-0510, STU-0511): a size chosen shows only cards of that size.
+    await fireEvent.change(screen.getByRole("combobox", { name: "Card size" }), { target: { value: "step" } });
+    expect(titles()).toEqual(["Set up Postgres", "Inner joins"]);
+    expect(screen.getAllByText("Lab step in Joins in practice, Introduction to Databases")).toHaveLength(2);
     await fireEvent.input(screen.getByLabelText("Search Tutors cards by name"), { target: { value: "sql" } });
+    expect(titles()).toEqual(["Set up Postgres", "Inner joins"]);
+    await fireEvent.change(screen.getByRole("combobox", { name: "Card size" }), { target: { value: "topic" } });
     expect(titles()).toEqual(["SQL queries"]);
     expect(screen.getByRole("combobox", { name: "Topic for SQL queries" })).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Add SQL queries to the chosen topic" }));

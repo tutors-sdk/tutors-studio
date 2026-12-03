@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { MapNode } from "../../src/domain/course-map.ts";
-import { cardTopics, cardIndex, cardLinkFiles, cardsCount, findCards, readTutorsCards, reuseLine, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import {
+  cardCounts,
+  cardCountsLine,
+  cardLine,
+  cardTopics,
+  cardIndex,
+  cardLinkFiles,
+  cardsCount,
+  cardWhere,
+  findCards,
+  readTutorsCards,
+  reuseLine,
+  typeName,
+  type TutorsCards,
+} from "../../src/domain/tutors-cards.ts";
 
 const harvest = (courses: unknown[]) => JSON.stringify({ schema: "tutors-card-catalogue/1", harvestedAt: "2026-12-03T06:23:00Z", courses });
 const course = (over: Record<string, unknown> = {}) => ({
@@ -104,5 +118,61 @@ describe("the topics a card can go into (STU-0507)", () => {
       { path: "unit-1/topic-01", title: "Week 1" },
       { path: "unit-1/topic-02", title: "topic-02" },
     ]);
+  });
+});
+
+describe("cards at every size (STU-0510, STU-0511)", () => {
+  const items = [
+    {
+      id: "lab",
+      type: "lab",
+      path: "topic-01/lab",
+      title: "Branching",
+      summary: "",
+      img: null,
+      icon: null,
+      link: "https://tutors.dev/lab/web/topic-01/lab",
+      steps: [
+        { id: "01", title: "Merge", link: "https://tutors.dev/lab/web/topic-01/lab/01" },
+        { id: "02", title: "Off Tutors", link: "https://example.com/x" },
+      ],
+    },
+    { id: "pv", type: "panelvideo", path: "topic-01/pv", title: "Demo", summary: "Watch it.", img: null, icon: null, link: "https://tutors.dev/video/web/topic-01/pv", steps: [] },
+    { id: "w", type: "web", path: "topic-01/w", title: "Elsewhere", link: "https://github.com/x" },
+  ];
+  const cards = read(harvest([course({ topics: [{ ...course().topics[0], items }] })]));
+  const index = cardIndex(cards);
+
+  it("reads a topic's items and a lab's steps with a tutors.dev page; a harvest from before them has none", () => {
+    expect(index.map((entry) => cardLine(entry))).toEqual([
+      "Course: Web Development",
+      "Topic: Git, from Web Development",
+      "Lab: Branching, from Git in Web Development",
+      "Lab step: Merge, from Branching in Web Development",
+      "Video: Demo, from Git in Web Development",
+    ]);
+    expect(read(harvest([course()])).courses[0].topics[0].items).toEqual([]);
+  });
+
+  it("counts each size and finds only the size chosen", () => {
+    expect(cardCountsLine(cardCounts(index))).toBe("1 courses, 1 topics, 2 talks, labs and notes, and 1 lab steps");
+    expect(findCards(index, "git").map((entry) => entry.kind)).toEqual(["topic", "item", "item", "step"]);
+    expect(findCards(index, "git", undefined, "step").map((entry) => entry.card.title)).toEqual(["Merge"]);
+    expect(findCards(index, "lab").map((entry) => entry.card.title)).toEqual(["Branching"]);
+  });
+
+  it("names where each card comes from, and a step's link credits its lab with the lab's icon", () => {
+    expect(index.map(cardWhere)).toEqual([
+      "Course by SETU",
+      "Topic from Web Development",
+      "Lab in Git, Web Development",
+      "Lab step in Branching, Web Development",
+      "Video in Git, Web Development",
+    ]);
+    expect(typeName("paneltalk")).toBe("Talk");
+    expect(typeName("")).toBe("Item");
+    const step = index[3];
+    expect(cardLinkFiles(step)[0].content).toBe("# Merge\n\nA step of Branching in Web Development on Tutors.\n");
+    expect(cardLinkFiles(index[4])[0].content).toBe("# Demo\n\nWatch it. A video from Git in Web Development on Tutors.\n");
   });
 });

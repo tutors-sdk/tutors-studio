@@ -6,7 +6,7 @@ export const SAMPLE_TUTORS_CARDS = JSON.stringify({
   schema: "tutors-card-catalogue/1",
   source: "https://catalogue.tutors.dev",
   harvestedAt: "2026-12-01T06:23:00.000Z",
-  harness: { version: "1.64.0" },
+  harness: { version: "1.65.0" },
   courses: [
     {
       id: "full-stack-web",
@@ -62,6 +62,33 @@ export const SAMPLE_TUTORS_CARDS = JSON.stringify({
           img: null,
           icon: null,
           link: "https://tutors.dev/topic/intro-databases/topic-01",
+          items: [
+            {
+              id: "talk-1",
+              type: "talk",
+              path: "topic-01/talk-1",
+              title: "Relational design",
+              summary: "Tables, keys and normal forms.",
+              img: null,
+              icon: null,
+              link: "https://tutors.dev/talk/intro-databases/topic-01/talk-1",
+              steps: [],
+            },
+            {
+              id: "joins-lab",
+              type: "lab",
+              path: "topic-01/joins-lab",
+              title: "Joins in practice",
+              summary: "Query a small shop's orders.",
+              img: null,
+              icon: { type: "fluent:beaker-24" },
+              link: "https://tutors.dev/lab/intro-databases/topic-01/joins-lab",
+              steps: [
+                { id: "00", title: "Set up Postgres", link: "https://tutors.dev/lab/intro-databases/topic-01/joins-lab/00" },
+                { id: "01", title: "Inner joins", link: "https://tutors.dev/lab/intro-databases/topic-01/joins-lab/01" },
+              ],
+            },
+          ],
         },
       ],
     },

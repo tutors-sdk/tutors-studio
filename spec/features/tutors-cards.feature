@@ -20,7 +20,7 @@ Feature: Adding a card from Tutors to a topic
 
     Scenario: The cards are counted
       When the lecturer asks for the Tutors cards
-      Then the command shall print "2 course cards and 3 topic cards, harvested 2026-12-01 from catalogue.tutors.dev."
+      Then the command shall print "2 courses, 3 topics, 2 talks, labs and notes, and 2 lab steps, harvested 2026-12-01 from catalogue.tutors.dev."
 
   @stu-0501 @ears-event
   Rule: When the lecturer types words into the Tutors card search, the Studio shall list the course and topic cards whose title or course has a word starting with each word typed, titles that start with the words first, at most 25.
@@ -120,3 +120,46 @@ Feature: Adding a card from Tutors to a topic
       Given the cards bot
       Then it shall run on Mondays after the harness's harvest
       And it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed
+
+  @stu-0510 @ears-event
+  Rule: When the lecturer chooses a card size in the Tutors cards, the Studio shall show only cards of that size: whole courses, topics, the talks, labs and notes in a topic, or single lab steps.
+
+    Scenario: Cards come in four sizes
+      Given the Tutors cards on a topic's page and in Your library
+      Then each shall offer a card size of "Courses", "Topics", "Talks, labs and notes" or "Lab steps"
+
+    Scenario: Only lab steps
+      When the lecturer searches the "step" Tutors cards for "joins"
+      Then the first card shall be "Lab step: Inner joins, from Joins in practice in Introduction to Databases"
+      And the command shall print "2 cards."
+
+    Scenario: Only topics
+      When the lecturer searches the "topic" Tutors cards for "sql"
+      Then the first card shall be "Topic: SQL queries, from Introduction to Databases"
+      And the command shall print "1 card."
+
+  @stu-0511 @ears-ubiquitous
+  Rule: The Studio shall offer as Tutors cards each talk, lab, note and other part of a topic that has a page of its own on Tutors, and each step of a lab, each named with the topic or lab and the course it comes from.
+
+    Scenario: A lab found before its steps
+      When the lecturer searches the Tutors cards for "joins"
+      Then the first card shall be "Lab: Joins in practice, from SQL queries in Introduction to Databases"
+      And the command shall print "Lab step: Inner joins, from Joins in practice in Introduction to Databases (https://tutors.dev/lab/intro-databases/topic-01/joins-lab/01)"
+
+    Scenario: A talk found by its name
+      When the lecturer searches the Tutors cards for "relational"
+      Then the first card shall be "Talk: Relational design, from SQL queries in Introduction to Databases"
+
+  @stu-0512 @ears-event
+  Rule: When the lecturer adds a talk, lab, note or lab step card to a topic, the Studio shall add a link to that page on Tutors whose card says what it is and the course it comes from, and save it at once.
+
+    Scenario: A lab step added to a topic
+      When the lecturer adds the first "step" Tutors card for "inner joins" to "unit-1/topic-01" of "Mobile"
+      Then "Mobile" shall hold a link at "unit-1/topic-01/web-01-inner-joins" to "https://tutors.dev/lab/intro-databases/topic-01/joins-lab/01"
+      And its card shall end with "# Inner joins" then "A step of Joins in practice in Introduction to Databases on Tutors."
+      And its card shall start with the icon "fluent:beaker-24"
+
+    Scenario: A talk added to a topic
+      When the lecturer adds the first "item" Tutors card for "relational" to "unit-1/topic-02" of "Mobile"
+      Then "Mobile" shall hold a link at "unit-1/topic-02/web-01-relational-design" to "https://tutors.dev/talk/intro-databases/topic-01/talk-1"
+      And its card shall end with "# Relational design" then "Tables, keys and normal forms. A talk from SQL queries in Introduction to Databases on Tutors."

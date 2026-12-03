@@ -1,5 +1,16 @@
 <script lang="ts">
-  import { cardIndex, cardsCount, findCards, type CardEntry, type TutorsCards } from "../../domain/tutors-cards.ts";
+  import {
+    CARD_SIZES,
+    cardCounts,
+    cardCountsLine,
+    cardIndex,
+    cardsCount,
+    cardWhere,
+    findCards,
+    type CardEntry,
+    type CardSize,
+    type TutorsCards,
+  } from "../../domain/tutors-cards.ts";
   import type { Plan } from "../../domain/plan.ts";
   import type { TopicCards } from "./node-detail-props.ts";
 
@@ -21,8 +32,11 @@
   let typed = $state("");
   let adding = $state<string | null>(null);
   let said = $state<{ ok: boolean; line: string } | null>(null);
+  /** The card size the lecturer searches at (STU-0510); "" for any size. */
+  let size = $state<CardSize | "">("");
   const index = $derived(harvest === null ? [] : cardIndex(harvest));
-  const matches = $derived(findCards(index, typed));
+  const counts = $derived(cardCountsLine(cardCounts(index)));
+  const matches = $derived(findCards(index, typed, undefined, size === "" ? null : size));
   const keyOf = (entry: CardEntry) => entry.card.link;
 
   async function read() {
@@ -69,7 +83,8 @@
   </h3>
   {#if open}
     <p class="hint">
-      Courses and topics other lecturers publish on Tutors, as cards. Adding one puts a link to it in {name}: Studio copies its title and summary, and nothing else of the course.
+      Courses, topics, talks, labs and lab steps other lecturers publish on Tutors, as cards. Adding one puts a link to it in {name}: Studio copies its title and summary, and
+      nothing else of the course.
     </p>
     {#if reading}
       <p class="status" role="status">Reading the Tutors cards…</p>
@@ -81,8 +96,15 @@
         Search Tutors cards by name
         <input type="search" bind:value={typed} placeholder="git, javascript, databases" autocomplete="off" />
       </label>
+      <label>
+        Card size
+        <select bind:value={size}>
+          <option value="">Any size</option>
+          {#each CARD_SIZES as choice (choice.size)}<option value={choice.size}>{choice.label}</option>{/each}
+        </select>
+      </label>
       <p class="status" role="status" aria-live="polite">
-        {typed.trim() === "" ? `${harvest.courses.length} courses and ${index.length - harvest.courses.length} topics on Tutors.` : cardsCount(matches.length, typed)}
+        {typed.trim() === "" ? `${counts} on Tutors.` : cardsCount(matches.length, typed)}
       </p>
       {#if said}<p class={said.ok ? "status" : "problem"} role={said.ok ? "status" : "alert"}>{said.line}</p>{/if}
       {#if matches.length > 0}
@@ -97,7 +119,7 @@
               <span class="words">
                 <span class="title">{entry.card.title}</span>
                 {#if entry.card.summary}<span class="summary">{entry.card.summary}</span>{/if}
-                <span class="where">{entry.kind === "course" ? `Course${entry.course.credits ? ` by ${entry.course.credits}` : ""}` : `Topic from ${entry.course.title}`}</span>
+                <span class="where">{cardWhere(entry)}</span>
               </span>
               <button class="quiet" aria-label={`Add ${entry.card.title} to this topic`} disabled={adding !== null} onclick={() => add(entry)}>Add to this topic</button>
             </li>
@@ -156,7 +178,8 @@
     font-size: var(--font-label);
     color: var(--ui-ink);
   }
-  input {
+  input,
+  select {
     font: inherit;
     font-size: var(--font-control);
     min-height: 44px;

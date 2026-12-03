@@ -1,5 +1,18 @@
 <script lang="ts">
-  import { cardIndex, cardsCount, cardTopics, findCards, type CardEntry, type CardsRead, type TutorsCards } from "../../domain/tutors-cards.ts";
+  import {
+    CARD_SIZES,
+    cardCounts,
+    cardCountsLine,
+    cardIndex,
+    cardsCount,
+    cardTopics,
+    cardWhere,
+    findCards,
+    type CardEntry,
+    type CardSize,
+    type CardsRead,
+    type TutorsCards,
+  } from "../../domain/tutors-cards.ts";
   import type { LibraryInto } from "../app-props.ts";
 
   interface Props {
@@ -10,7 +23,7 @@
   }
   let { read, into }: Props = $props();
 
-  /** How many cards the shelf shows before anything is typed: the busiest courses' own cards. */
+  /** How many cards the shelf shows before anything is typed: the busiest courses' cards of the size chosen. */
   const SHOWN_FIRST = 12;
 
   let harvest = $state<TutorsCards | null>(null);
@@ -19,8 +32,15 @@
   let typed = $state("");
   let adding = $state<string | null>(null);
   let said = $state<{ ok: boolean; line: string } | null>(null);
+  /** The card size the lecturer browses at (STU-0510); "" for any size, which starts with whole courses. */
+  let size = $state<CardSize | "">("");
   const index = $derived(harvest === null ? [] : cardIndex(harvest));
-  const matches = $derived(typed.trim() === "" ? index.filter((entry) => entry.kind === "course").slice(0, SHOWN_FIRST) : findCards(index, typed));
+  const counts = $derived(cardCountsLine(cardCounts(index)));
+  const matches = $derived(
+    typed.trim() === ""
+      ? index.filter((entry) => entry.kind === (size === "" ? "course" : size)).slice(0, SHOWN_FIRST)
+      : findCards(index, typed, undefined, size === "" ? null : size),
+  );
   const topics = $derived(into ? cardTopics(into.map) : []);
   /** The topic each card goes into, by the card's link: the first topic until the lecturer chooses another. */
   let chosen = $state<Record<string, string>>({});
@@ -68,7 +88,8 @@
 <section class="shelf" aria-labelledby="tutors-cards-shelf-title">
   <h2 id="tutors-cards-shelf-title">Tutors cards</h2>
   <p class="hint">
-    Courses and topics lecturers publish on Tutors, gathered each week from the Tutors catalogue. A card goes into a topic of your course as a link that students open on Tutors.
+    Courses, topics, talks, labs and lab steps lecturers publish on Tutors, gathered from the Tutors catalogue. Choose the size you want: a whole course, a topic, one talk or lab,
+    or a single lab step. A card goes into a topic of your course as a link that students open on Tutors.
   </p>
   {#if reading}
     <p class="status" role="status">Reading the Tutors cards…</p>
@@ -76,14 +97,21 @@
     <p class="problem" role="alert">{problem}</p>
     <button class="quiet" onclick={load}>Try again</button>
   {:else if harvest !== null}
-    <label class="search">
-      Search Tutors cards by name
-      <input type="search" bind:value={typed} placeholder="git, javascript, databases" autocomplete="off" />
-    </label>
+    <div class="filters">
+      <label class="search">
+        Search Tutors cards by name
+        <input type="search" bind:value={typed} placeholder="git, javascript, databases" autocomplete="off" />
+      </label>
+      <label class="search">
+        Card size
+        <select bind:value={size}>
+          <option value="">Any size</option>
+          {#each CARD_SIZES as choice (choice.size)}<option value={choice.size}>{choice.label}</option>{/each}
+        </select>
+      </label>
+    </div>
     <p class="status" role="status" aria-live="polite">
-      {typed.trim() === ""
-        ? `${harvest.courses.length} courses and ${index.length - harvest.courses.length} topics. The most visited courses first; search to find topics.`
-        : cardsCount(matches.length, typed)}
+      {typed.trim() === "" ? `${counts}. The most visited courses first; search by name, or choose a card size.` : cardsCount(matches.length, typed)}
     </p>
     {#if !into}<p class="hint">Open a course to add cards to its topics.</p>{:else if topics.length === 0}<p class="hint">{into.name} has no topics yet to add a card to.</p>{/if}
     {#if said}<p class={said.ok ? "status" : "problem"} role={said.ok ? "status" : "alert"}>{said.line}</p>{/if}
@@ -97,7 +125,7 @@
           {/if}
           <span class="title">{entry.card.title}</span>
           {#if entry.card.summary}<span class="summary">{entry.card.summary}</span>{/if}
-          <span class="where">{entry.kind === "course" ? `Course${entry.course.credits ? ` by ${entry.course.credits}` : ""}` : `Topic from ${entry.course.title}`}</span>
+          <span class="where">{cardWhere(entry)}</span>
           {#if into?.cards && topics.length > 0}
             <span class="add">
               <select
@@ -135,6 +163,16 @@
   .problem {
     font-size: var(--font-label);
     color: var(--ui-danger);
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  @media (max-width: 40rem) {
+    .filters {
+      grid-template-columns: 1fr;
+    }
   }
   .search {
     display: grid;

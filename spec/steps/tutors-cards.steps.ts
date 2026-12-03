@@ -14,7 +14,7 @@ import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/samp
 import { tutorsCardUseCases, type TutorsCardUseCases } from "../../src/application/use-cases/tutors-cards.ts";
 import type { TutorsCardsPort } from "../../src/application/ports/tutors-cards.ts";
 import { buildCourseMap } from "../../src/domain/course-map.ts";
-import { cardIndex, cardTopics, readTutorsCards, TUTORS_CARDS_URL, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import { CARD_SIZES, cardIndex, cardTopics, readTutorsCards, TUTORS_CARDS_URL, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 
 const feature = await loadFeature("spec/features/tutors-cards.feature");
 
@@ -51,7 +51,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
     let n = 0;
     cards ??= tutorsCardUseCases({ cards: port, rules: courseRules, newId: () => `plan-${++n}` });
     const code = await runCards({ cards, course: (folder) => new NodeFileSystem(folder) }, args, (line) => lines.push(line));
-    found = lines.filter((line) => /^(Course|Topic): /.test(line)).map((line) => line.replace(/ \(https:[^)]*\)$/, ""));
+    found = lines.filter((line) => / \(https:[^)]*\)$/.test(line)).map((line) => line.replace(/ \(https:[^)]*\)$/, ""));
     return code;
   };
   const asks = async () => void (await run());
@@ -59,6 +59,15 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
   const adds = async (_: unknown, words: string, topic: string) => {
     await run("--find", words, "--add", course(), topic);
     added = lines.find((line) => line.startsWith("Plan: "))?.replace(/^.* as (\S+)\.$/, "$1") ?? "";
+  };
+  const sized = async (_: unknown, size: string, words: string) => void (await run("--find", words, "--size", size));
+  const addsSized = async (_: unknown, size: string, words: string, topic: string) => {
+    await run("--find", words, "--size", size, "--add", course(), topic);
+    added = lines.find((line) => line.startsWith("Plan: "))?.replace(/^.* as (\S+)\.$/, "$1") ?? "";
+  };
+  const holds = (_: unknown, _course: string, at: string, link: string) => {
+    expect(added).toBe(at);
+    expect(readFileSync(join(course(), at, "weburl"), "utf8").trim()).toBe(link);
   };
   const prints = (_: unknown, line: string) => expect(lines).toContain(line);
   const SEARCHES = "the lecturer searches the Tutors cards for {string}";
@@ -193,7 +202,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           const cards = (readTutorsCards(readFileSync(file, "utf8")) as { ok: true; cards: TutorsCards }).cards;
           const first = cardIndex(cards).find((entry) => entry.kind === "course");
           expect(first?.card.title).toBe(title);
-          expect(page).toContain('index.filter((entry) => entry.kind === "course")');
+          expect(page).toContain('index.filter((entry) => entry.kind === (size === "" ? "course" : size))');
         });
       });
     },
@@ -277,6 +286,70 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           expect(bot).toContain("gh pr create --base main");
           expect(TUTORS_CARDS_URL).toBe("https://raw.githubusercontent.com/tutors-sdk/tutors-release-harness/cards/catalogue-cards.json");
         });
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer chooses a card size in the Tutors cards, the Studio shall show only cards of that size: whole courses, topics, the talks, labs and notes in a topic, or single lab steps.",
+    ({ RuleScenario }) => {
+      RuleScenario("Cards come in four sizes", ({ Given, Then }) => {
+        let pages: string[] = [];
+        Given("the Tutors cards on a topic's page and in Your library", () => {
+          pages = ["src/ui/components/TutorsCards.svelte", "src/ui/components/TutorsCardShelf.svelte"].map((path) => readFileSync(path, "utf8"));
+        });
+        Then("each shall offer a card size of {string}, {string}, {string} or {string}", (_, a: string, b: string, c: string, d: string) => {
+          expect(CARD_SIZES.map((choice) => choice.label)).toEqual([a, b, c, d]);
+          for (const page of pages) {
+            expect(page).toContain("<select bind:value={size}>");
+            expect(page).toContain("{#each CARD_SIZES as choice (choice.size)}<option value={choice.size}>{choice.label}</option>{/each}");
+            expect(page).toContain('size === "" ? null : size');
+          }
+        });
+      });
+      RuleScenario("Only lab steps", ({ When, Then, And }) => {
+        When("the lecturer searches the {string} Tutors cards for {string}", sized);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+        And("the command shall print {string}", prints);
+      });
+      RuleScenario("Only topics", ({ When, Then, And }) => {
+        When("the lecturer searches the {string} Tutors cards for {string}", sized);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+        And("the command shall print {string}", prints);
+      });
+    },
+  );
+
+  Rule(
+    "The Studio shall offer as Tutors cards each talk, lab, note and other part of a topic that has a page of its own on Tutors, and each step of a lab, each named with the topic or lab and the course it comes from.",
+    ({ RuleScenario }) => {
+      RuleScenario("A lab found before its steps", ({ When, Then, And }) => {
+        When(SEARCHES, searches);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+        And("the command shall print {string}", prints);
+      });
+      RuleScenario("A talk found by its name", ({ When, Then }) => {
+        When(SEARCHES, searches);
+        Then("the first card shall be {string}", (_, line: string) => expect(found[0]).toBe(line));
+      });
+    },
+  );
+
+  Rule(
+    "When the lecturer adds a talk, lab, note or lab step card to a topic, the Studio shall add a link to that page on Tutors whose card says what it is and the course it comes from, and save it at once.",
+    ({ RuleScenario }) => {
+      const ADDS_SIZED = "the lecturer adds the first {string} Tutors card for {string} to {string} of {string}";
+      const ends = (_: unknown, title: string, summary: string) => expect(card().endsWith(`${title}\n\n${summary}\n`)).toBe(true);
+      RuleScenario("A lab step added to a topic", ({ When, Then, And }) => {
+        When(ADDS_SIZED, addsSized);
+        Then("{string} shall hold a link at {string} to {string}", holds);
+        And("its card shall end with {string} then {string}", ends);
+        And("its card shall start with the icon {string}", (_, icon: string) => expect(card().startsWith(`---\nicon:\n  type: ${icon}\n`)).toBe(true));
+      });
+      RuleScenario("A talk added to a topic", ({ When, Then, And }) => {
+        When(ADDS_SIZED, addsSized);
+        Then("{string} shall hold a link at {string} to {string}", holds);
+        And("its card shall end with {string} then {string}", ends);
       });
     },
   );
