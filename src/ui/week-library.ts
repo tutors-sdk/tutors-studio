@@ -18,6 +18,8 @@ export const weekLibraryOf = (library: LibraryScreen | undefined, course: Opened
         look: (progress) => library.shelf.search({ progress: (next) => progress(libraryProgressLine(next)) }),
         plan: course.borrow,
         apply: (plan) => session.apply(plan),
+        // The Tutors cards (ADR 0080), offered on a topic of a course that can take them.
+        ...(library.tutorsCards && course.cards ? { cards: { read: library.tutorsCards, plan: course.cards } } : {}),
       }
     : undefined;
 
@@ -35,7 +37,9 @@ export function libraryTargets(open: {
 }): { into?: LibraryInto; courses: NonNullable<LibraryProps["courses"]> } {
   const { course, session, view, courses, choose } = open;
   const into =
-    course?.borrow && session && view ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session.apply(plan) } : undefined;
+    course?.borrow && session && view
+      ? { name: view.map.title ?? course.name, map: view.map, plan: course.borrow, accept: (plan: Plan) => session.apply(plan), ...(course.cards ? { cards: course.cards } : {}) }
+      : undefined;
   return { into, courses: { list: courses, open: course && { path: course.key, name: view?.map.title ?? course.name }, choose } };
 }
 

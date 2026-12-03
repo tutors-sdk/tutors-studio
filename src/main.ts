@@ -55,8 +55,12 @@ import { googleDrive } from "./adapters/registry/google-drive/google-drive.ts";
 import type { LibraryScreen } from "./ui/app-props.ts";
 import type { BorrowPick } from "./domain/borrow.ts";
 import { planBorrow, type BorrowPlan } from "./application/use-cases/borrow.ts";
+import type { CardPlan } from "./application/use-cases/tutors-cards.ts";
 import { memoryRegistry } from "./adapters/registry/memory/memory-registry.ts";
 import { memoryLibrary } from "./adapters/library/memory/memory-library.ts";
+import { bundledTutorsCards } from "./adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
+import type { CardEntry } from "./domain/tutors-cards.ts";
 import { MemorySettings } from "./adapters/settings/memory/memory-settings.ts";
 import { createRecentCourses } from "./application/use-cases/recent-courses.ts";
 import { createUpdates } from "./application/use-cases/updates.ts";
@@ -135,10 +139,20 @@ type OpenedCourse = {
   rollOver?: (answers: RollOverAnswers) => Promise<OpenedCourse | { reason: string } | null>;
   agent?: AgentDesk;
   borrow?: (picks: BorrowPick[]) => Promise<BorrowPlan>;
+  cards?: (topic: string, entry: CardEntry) => Promise<CardPlan>;
 };
 
 /** Library picks copied into this course, as a plan the lecturer accepts (ADR 0070). */
 const borrowInto = (course: FileSystemPort) => (picks: BorrowPick[]) => planBorrow(composeDeps, course, picks);
+
+// The Tutors cards (ADR 0080): the harness's harvest of catalogue.tutors.dev, carried inside Studio (STU-0508).
+const tutorsCards = tutorsCardUseCases({
+  cards: bundledTutorsCards,
+  rules: courseRules,
+  newId: () => crypto.randomUUID(),
+});
+/** A Tutors card put into a topic of this course as a link, as a plan (ADR 0080). */
+const cardsInto = (course: FileSystemPort) => (topic: string, entry: CardEntry) => tutorsCards.plan(course, topic, entry);
 
 /** Next year's course from this one (STU-0199): made whole in Studio's home folder, then opened. */
 const rollOverFrom =
@@ -302,6 +316,7 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
       live: null,
       rollOver: rollOverFrom(sample),
       borrow: borrowInto(sample),
+      cards: cardsInto(sample),
     };
   }
   const { TauriFileSystem, openCourseRoot } = await import("./adapters/fs/tauri/tauri-fs.ts");
@@ -329,6 +344,7 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
     live: await liveFor(folder),
     rollOver: rollOverFrom(fs),
     borrow: borrowInto(fs),
+    cards: cardsInto(fs),
     agent: await agentFor(folder),
   };
 }
@@ -368,6 +384,7 @@ async function openedNew(name: string, fs: FileSystemPort, root: string | null):
     live: root === null ? null : await liveFor(root),
     rollOver: rollOverFrom(fs),
     borrow: borrowInto(fs),
+    cards: cardsInto(fs),
     ...(root === null ? {} : { agent: await agentFor(root) }),
   };
 }
@@ -439,6 +456,7 @@ const shareDeps = { ...composeDeps, registry: registryPort };
 // The library in Tutors (ADR 0068): ready library courses built from copies, listed on Tutors' home page.
 const libraryTutors = inTauri ? (await import("./adapters/local-tutors/tauri/tauri-library-tutors.ts")).tauriLibraryTutors : null;
 const library: LibraryScreen = {
+  tutorsCards: () => tutorsCards.read(),
   tutors: libraryTutors && appTutors ? (courses, watch) => showLibraryInTutors({ library: libraryTutors, tutors: appTutors }, courses, watch) : undefined,
   shelf: createLibrary({ library: libraryPort, rules: courseRules, settings: inTauri ? settings : new MemorySettings({ libraryFolders: ["Teaching"] }) }),
   async preview(answers, picks) {

@@ -18,12 +18,16 @@
 //                               "reader.commit", fetched into .cache/ first with no folder (ADR 0066)
 //   pnpm bundle guide           build the Studio guide (guide/) with the pinned generator into src-tauri/resources/guide,
 //                               the course the Tutors inside Studio lists on its home page (ADR 0078; needs Deno)
+//   pnpm bundle cards [file or URL]  carry the release harness's latest harvest of catalogue.tutors.dev inside Studio
+//                               (ADR 0080, STU-0508): checked as a card catalogue, then written over the bundled cards
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { build } from "esbuild";
+import { BUNDLED_CARDS } from "../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { readTutorsCards, TUTORS_CARDS_URL } from "../src/domain/tutors-cards.ts";
 
 /** A file the build downloads into the app, such as the static reader. */
 export interface BundlePart {
@@ -454,6 +458,27 @@ export async function installReader(bundle: Bundle, root = ".", get: typeof fetc
   return part.url;
 }
 
+/**
+ * Carries a harvest of the Tutors catalogue inside Studio (ADR 0080, STU-0508): the release harness's weekly file,
+ * or another file or address, written over the bundled cards as it came, once it reads as a card catalogue with
+ * courses in it. Returns how many course cards it holds, and whether the bundled cards changed.
+ */
+export async function bundleCards(from = TUTORS_CARDS_URL, root = ".", get: (url: string) => Promise<Response> = fetch): Promise<{ courses: number; changed: boolean }> {
+  let text: string;
+  if (/^https:\/\//.test(from)) {
+    const response = await get(from);
+    if (!response.ok) throw new Error(`Couldn't download the Tutors cards from ${from} (${response.status}).`);
+    text = await response.text();
+  } else text = readFileSync(from, "utf8");
+  const read = readTutorsCards(text);
+  if (!read.ok) throw new Error(`${from}: ${read.problem}`);
+  if (read.cards.courses.length === 0) throw new Error(`${from} holds no course cards, so Studio keeps the cards it carries.`);
+  const file = join(root, BUNDLED_CARDS);
+  const changed = !existsSync(file) || readFileSync(file, "utf8") !== text;
+  if (changed) writeFileSync(file, text);
+  return { courses: read.cards.courses.length, changed };
+}
+
 if (process.argv[1]?.endsWith("bundle.ts")) {
   const [command, flag, more] = process.argv.slice(2);
   try {
@@ -515,6 +540,9 @@ if (process.argv[1]?.endsWith("bundle.ts")) {
     } else if (command === "guide") {
       buildGuide(readBundle());
       console.log(`Built the Studio guide into ${GUIDE_BUILD}.`);
+    } else if (command === "cards") {
+      const { courses, changed } = await bundleCards(flag);
+      console.log(changed ? `Studio now carries ${courses} Tutors course cards in ${BUNDLED_CARDS}.` : `Studio already carries these ${courses} Tutors course cards.`);
     } else if (command === "bump") {
       // pnpm bundle bump --release <tutors-release.json URL or file>: from a release's own manifest (ADR 0069).
       // pnpm bundle bump <tag> <commit> <generator version> <tutors-lite version>: a release without one (ADR 0055).
@@ -532,7 +560,7 @@ if (process.argv[1]?.endsWith("bundle.ts")) {
       console.log(written.length === 0 ? "No parts to download." : `Downloaded and checked:\n${written.map((f) => `  ${f}`).join("\n")}`);
     } else {
       console.error(
-        "Usage: pnpm bundle pins [--check] | fetch | bump --release <tutors-release.json> | bump <tag> <commit> <generator> <tutors-lite> | cli | tools <tutors-mono-repo checkout> [target] | reader [<tutors-mono-repo checkout>] | guide",
+        "Usage: pnpm bundle pins [--check] | fetch | bump --release <tutors-release.json> | bump <tag> <commit> <generator> <tutors-lite> | cli | tools <tutors-mono-repo checkout> [target] | reader [<tutors-mono-repo checkout>] | guide | cards [<file or URL>]",
       );
       process.exit(2);
     }

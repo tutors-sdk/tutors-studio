@@ -1,0 +1,63 @@
+name: Cards bot
+
+# The release harness harvests catalogue.tutors.dev into Tutors cards each Monday at 06:23 UTC and publishes them on
+# its cards branch (ADR 0080). This carries that harvest inside Studio, `pnpm bundle cards`, and opens a pull request
+# when the cards changed (STU-0509). CI runs on it as on the manifest bot's (ADR 0055); merging it is a maintainer's
+# call, and the next Studio release carries it.
+#
+# A pull request opened with the workflow's own token doesn't start other workflows, so CI runs on it only when the
+# BUNDLE_BOT_TOKEN secret holds a token that may open pull requests here (ADR 0055).
+
+on:
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: cards-bot
+
+jobs:
+  cards:
+    name: Carry the latest Tutors cards inside Studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.BUNDLE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BUNDLE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Carry the harness's latest harvest
+        id: cards
+        run: |
+          pnpm bundle cards
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          echo "harvested=$(jq -r '.harvestedAt[0:10]' src/adapters/tutors-cards/bundled/catalogue-cards.json)" >> "$GITHUB_OUTPUT"
+          echo "courses=$(jq '.courses | length' src/adapters/tutors-cards/bundled/catalogue-cards.json)" >> "$GITHUB_OUTPUT"
+      - name: Open the pull request
+        if: steps.cards.outputs.changed == 'true'
+        env:
+          HARVESTED: ${{ steps.cards.outputs.harvested }}
+          COURSES: ${{ steps.cards.outputs.courses }}
+        run: |
+          branch="bot/tutors-cards-$HARVESTED"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "A pull request for the $HARVESTED cards is already open on $branch."
+            exit 0
+          fi
+          git config user.name "tutors-studio cards bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Carry the Tutors cards harvested $HARVESTED inside Studio"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Carry the Tutors cards harvested $HARVESTED inside Studio" --body "The release harness harvested catalogue.tutors.dev on $HARVESTED: $COURSES course cards with their topics. This carries that harvest inside Studio (\`pnpm bundle cards\`, ADR 0080, STU-0509), so the next Studio release offers these cards with no network. Opened by the cards bot."

@@ -77,5 +77,6 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0077](0077-a-welcome-on-first-install.md)                                      | A welcome on first install, AI assistance as one switch, and Netlify coming soon        | Accepted                       |
 | [0078](0078-the-studio-guide-in-tutors.md)                                      | The Studio guide on Tutors' home page                                                   | Accepted                       |
 | [0079](0079-a-starter-wizard-first.md)                                          | A starter wizard first: topics as cards, pictures and icons, PDFs up front              | Accepted                       |
+| [0080](0080-tutors-cards-from-the-catalogue.md)                                 | Tutors cards from the catalogue, added to a topic as a link                             | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.

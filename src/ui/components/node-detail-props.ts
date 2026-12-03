@@ -13,6 +13,16 @@ import type { LabChange, LabStep } from "../../domain/lab-steps.ts";
 import type { Library } from "../../domain/library.ts";
 import type { BorrowPick } from "../../domain/borrow.ts";
 import type { BorrowPlan } from "../../application/use-cases/borrow.ts";
+import type { CardPlan } from "../../application/use-cases/tutors-cards.ts";
+import type { CardEntry, CardsRead } from "../../domain/tutors-cards.ts";
+
+/** The Tutors cards (ADR 0080, STU-0500): searched from a topic, and added to it as a link. */
+export type TopicCards = {
+  /** The harvest, read the first time it is wanted. */
+  read: () => Promise<CardsRead>;
+  /** The plan that puts a card into a topic of the open course as a link. */
+  plan: (topic: string, entry: CardEntry) => Promise<CardPlan>;
+};
 
 /** The library, searched by name from inside a week (STU-0445 to STU-0448); what is found is copied in through a plan. */
 export type WeekLibrary = {
@@ -26,6 +36,8 @@ export type WeekLibrary = {
   plan: (picks: BorrowPick[]) => Promise<BorrowPlan>;
   /** Copies and saves it at once, as Changes records it (STU-0460); false when nothing changed. */
   apply: (plan: Plan) => Promise<boolean>;
+  /** The Tutors cards (ADR 0080); absent where Studio has none to offer. */
+  cards?: TopicCards;
 };
 
 /** Reordering, moving, renaming, hiding and removing (STU-0095 to STU-0103): each asks for a plan, shown before anything changes. */
