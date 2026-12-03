@@ -21,6 +21,8 @@
   import LibraryInTutors from "./LibraryInTutors.svelte";
   import Borrow from "./Borrow.svelte";
   import TutorsCardShelf from "./TutorsCardShelf.svelte";
+  import TutorsCardPicks from "./TutorsCardPicks.svelte";
+  import type { CardPick } from "../../domain/tutors-cards.ts";
   import { borrowable, borrowPlaces, firstPlace, repicked, type BorrowPick } from "../../domain/borrow.ts";
   import { untrack } from "svelte";
   import { addPicksTo } from "../week-library.ts";
@@ -51,6 +53,9 @@
     }
   }
   const shelf = $derived(screen.shelf);
+  /** The Tutors cards picked for the open course, shown on the left with the topic each is going to (STU-0513). */
+  let cardPicks = $state<CardPick[]>([]);
+  const showsPicks = $derived(into?.cards !== undefined && screen.tutorsCards !== undefined);
 
   let folders = $state<string[]>([]);
   let library = $state<Library | null>(null);
@@ -209,7 +214,8 @@
   </ul>
 {/snippet}
 
-<main class="start library">
+<main class="start library" class:with-picks={showsPicks}>
+  {#if showsPicks && into}<TutorsCardPicks {into} bind:picks={cardPicks} />{/if}
   <div class="panel">
     <h1>Your library</h1>
     <p>
@@ -326,7 +332,7 @@
         </ul>
       {/if}
     {/if}
-    {#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} />{/if}
+    {#if screen.tutorsCards}<TutorsCardShelf read={screen.tutorsCards} {into} bind:picks={cardPicks} />{/if}
     {#if pickTo.options.length > 1 && lends}
       <label class="target">
         Add picks to
@@ -358,6 +364,17 @@
     place-items: center;
     padding: var(--space-8);
     overflow-y: auto;
+  }
+  .with-picks {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 640px);
+    place-items: start;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+  @media (max-width: 860px) {
+    .with-picks {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .panel {
     width: min(640px, 100%);

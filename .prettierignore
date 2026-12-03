@@ -6,3 +6,4 @@ pnpm-lock.yaml
 vendor
 .claude
 src/adapters/tutors-cards/bundled/catalogue-cards.json
+src/adapters/tutors-content/bundled/content
