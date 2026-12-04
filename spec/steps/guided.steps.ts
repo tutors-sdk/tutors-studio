@@ -8,6 +8,7 @@ import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
 import type { ArrangePlan, AuthoringPort } from "../../src/application/ports/authoring.ts";
 import { firstOpen, guideProgress, guideSteps, guideWords, nextOpen, stillToDo, uploadFor, uploadWords, type GuideStep, type GuideWeek } from "../../src/domain/guided.ts";
 import type { DroppedFile } from "../../src/domain/material.ts";
+import { plainFiles, plainKind } from "../../src/domain/plain-names.ts";
 import type { FileOp } from "../../src/domain/plan.ts";
 
 const feature = await loadFeature("spec/features/guided.feature");
@@ -229,6 +230,22 @@ describeFeature(feature, ({ Rule }) => {
       Then("nothing is planned, and Studio says {string}", refused);
     });
   });
+
+  Rule(
+    "When a lecturer uploads a page to a reading they added in Studio and haven't written yet, the Studio shall make the page the reading, as it does for a reading a template started.",
+    ({ RuleScenario }) => {
+      RuleScenario("A reading just added", ({ Given, When, Then }) => {
+        Given("a course with a week holding a reading {string} added in Studio", (_, title: string) => {
+          const [page] = plainFiles(plainKind("Reading")!, title, "");
+          aWeekWith("note", title, page.content);
+        });
+        When("the lecturer uploads the page {string} to the reading", (_, name: string) => upload("topic-01/note-01", [file(name, "# Note 1\n\nThis is an example of a note.\n")]));
+        Then("the reading's page shall be the uploaded page", () =>
+          expect(decoder.decode(writes().find((op) => op.path === "topic-01/note-01/note.md")!.content)).toContain("This is an example of a note."),
+        );
+      });
+    },
+  );
 
   Rule("When a lecturer uploads a file to an archive, the Studio shall make it the archive's download, zipped when it is not a zip.", ({ RuleScenario }) => {
     const anArchive = (_: unknown, title: string) => aWeekWith("archive", title, "# TITLE\n\nStarter code for the week.\n");

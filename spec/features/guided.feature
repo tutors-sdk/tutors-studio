@@ -85,6 +85,14 @@ Feature: Guided building
       When the lecturer accepts the plan
       Then the reading shall have its material
 
+  @stu-0544 @ears-event
+  Rule: When a lecturer uploads a page to a reading they added in Studio and haven't written yet, the Studio shall make the page the reading, as it does for a reading a template started.
+
+    Scenario: A reading just added
+      Given a course with a week holding a reading "Note 1" added in Studio
+      When the lecturer uploads the page "note.md" to the reading
+      Then the reading's page shall be the uploaded page
+
   @stu-0346 @ears-unwanted
   Rule: If a lecturer uploads a page to a reading they have already written, then the Studio shall upload nothing and say why.
 
