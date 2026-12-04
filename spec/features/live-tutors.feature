@@ -129,6 +129,17 @@ Feature: Watching a course take shape in Tutors on this computer
       Given a course called "Tutors Starter" live in the Tutors inside Studio
       Then the reader's policy shall let scripts come only from the reader and "https://acrobatservices.adobe.com"
 
+  @stu-0539 @ears-state
+  Rule: While a course is live in Tutors on this computer, the Studio shall hear only changes to the course's files as changes, never a file opened or read, so its own reading of the course never keeps Tutors updating.
+
+    Scenario: Reading the course is not a change
+      Given a course called "Tutors Starter" live in the Tutors inside Studio
+      And Studio watching the course for changes
+      When Studio reads every file in the course
+      Then Studio shall hear no change
+      When the lecturer changes "course.md"
+      Then Studio shall hear a change
+
   @stu-0178 @ears-unwanted
   Rule: If a lecturer asks to see the course in the Tutors inside Studio and this copy of Studio carries no Tutors reader, then the Studio shall show nothing and say to install Studio again.
 

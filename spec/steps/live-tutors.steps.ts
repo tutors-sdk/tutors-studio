@@ -8,6 +8,7 @@ import { nodeLocalTutors } from "../../src/adapters/local-tutors/node/node-local
 import { nodeInsideTutors } from "../../src/adapters/local-tutors/node/node-inside-tutors.ts";
 import { READER_CSP, tutorsInUse } from "../../src/domain/live-tutors.ts";
 import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
+import { NodeFileSystem } from "../../src/adapters/fs/node/node-fs.ts";
 import { createLiveTutors } from "../../src/application/use-cases/live-tutors.ts";
 import { fakeBuild, fakeTutorsFolder, removeFolder, runningReader } from "../../tests/support/fake-tutors.ts";
 
@@ -334,6 +335,35 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
       });
     });
   });
+
+  Rule(
+    "While a course is live in Tutors on this computer, the Studio shall hear only changes to the course's files as changes, never a file opened or read, so its own reading of the course never keeps Tutors updating.",
+    ({ RuleScenario }) => {
+      RuleScenario("Reading the course is not a change", ({ Given, When, Then, And }) => {
+        let heard = 0;
+        let stop = () => {};
+        const files = () => new NodeFileSystem(course);
+        const settle = () => new Promise((done) => setTimeout(done, 300));
+        Given("a course called {string} live in the Tutors inside Studio", liveInside);
+        And("Studio watching the course for changes", async () => {
+          await settle();
+          stop = files().watch(() => (heard += 1));
+        });
+        When("Studio reads every file in the course", async () => {
+          const fs = files();
+          for (const entry of await fs.list("")) if (entry.kind === "file") await fs.read(entry.name);
+          await settle();
+        });
+        Then("Studio shall hear no change", () => expect(heard).toBe(0));
+        When("the lecturer changes {string}", async (_, path: string) => {
+          writeFileSync(join(course, path), "# Changed\n");
+          await settle();
+          stop();
+        });
+        Then("Studio shall hear a change", () => expect(heard).toBeGreaterThan(0));
+      });
+    },
+  );
 
   Rule(
     "If a lecturer asks to see the course in the Tutors inside Studio and this copy of Studio carries no Tutors reader, then the Studio shall show nothing and say to install Studio again.",
