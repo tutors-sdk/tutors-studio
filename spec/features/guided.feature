@@ -73,6 +73,14 @@ Feature: Guided building
       Then the lab of week 1 shall get the steps "02.Extras.md"
       And the plan shall move nothing to the bin
 
+  @stu-0549 @ears-event
+  Rule: When a lecturer uploads a lab page whose file already has a Tutors step name, the Studio shall keep that name in the step's file, numbered in place, since Tutors titles the lab by its first step's name.
+
+    Scenario: The tutors-starter's first lab
+      Given a new course of 2 weeks, each with a lecture and a lab
+      When the lecturer uploads "00.Lab-01.md" headed "Objectives" and "01.01.md" headed "Text" to the lab of week 1
+      Then the lab of week 1 shall get the steps "01.Lab-01.md" and "02.Text.md"
+
   @stu-0345 @ears-event
   Rule: When a lecturer uploads to a reading, the Studio shall make a Markdown page the reading and attach every other file with a link from it.
 

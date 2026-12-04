@@ -34,6 +34,16 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const stepFileFor = (number: number, title: string) => `${pad(number)}.${stepName(title)}.md`;
 
 /**
+ * The name a page's file already gives it as a Tutors step: "Lab-01" from "00.Lab-01.md"; null for any other file
+ * name or a bare number ("01.01.md"), whose step is named from its heading. Tutors titles a lab by its first step's
+ * name, so a name the lecturer chose stays (STU-0549).
+ */
+export function ownStepName(fileName: string): string | null {
+  const name = STEP.exec(fileName)?.[2];
+  return name && /[A-Za-z]/.test(name) ? name : null;
+}
+
+/**
  * The moves that give steps, in their new order, the numbers from `first` up, keeping each step's name.
  * Each move goes through a waiting name first when another step's current name is in its way, so no
  * step is written over.

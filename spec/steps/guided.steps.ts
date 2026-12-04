@@ -206,6 +206,27 @@ describeFeature(feature, ({ Rule }) => {
     },
   );
 
+  Rule(
+    "When a lecturer uploads a lab page whose file already has a Tutors step name, the Studio shall keep that name in the step's file, numbered in place, since Tutors titles the lab by its first step's name.",
+    ({ RuleScenario }) => {
+      RuleScenario("The tutors-starter's first lab", ({ Given, When, Then }) => {
+        Given("a new course of 2 weeks, each with a lecture and a lab", newCourse);
+        When(
+          "the lecturer uploads {string} headed {string} and {string} headed {string} to the lab of week {int}",
+          async (_, a: string, aTitle: string, b: string, bTitle: string, week: number) =>
+            upload(await labOf(week), [file(a, `# ${aTitle}\n\nDo this.\n`), file(b, `# ${bTitle}\n\nDo this.\n`)]),
+        );
+        Then("the lab of week {int} shall get the steps {string} and {string}", async (_, week: number, a: string, b: string) => {
+          const lab = await labOf(week);
+          const added = writes()
+            .map((op) => op.path)
+            .filter((path) => path.startsWith(`${lab}/`) && /^\d{2}\..+\.md$/.test(path.slice(lab.length + 1)));
+          expect(added.map((path) => path.slice(lab.length + 1))).toEqual([a, b]);
+        });
+      });
+    },
+  );
+
   Rule("When a lecturer uploads to a reading, the Studio shall make a Markdown page the reading and attach every other file with a link from it.", ({ RuleScenario }) => {
     RuleScenario("A reading page and a Word handout", ({ Given, When, Then, And }) => {
       const page = () => decoder.decode(writes().find((op) => op.path === "topic-01/note-01/note.md")!.content);
