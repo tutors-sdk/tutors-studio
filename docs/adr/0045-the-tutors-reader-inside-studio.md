@@ -33,3 +33,7 @@ The reader runs in the browser only, but its root load came from a server. tutor
 - The installer grows by the reader's static files, about 7 MB.
 - The reader is built from a pull request's commit until #605 merges and a release carries it. If that commit is squashed away, the manifest moves to the merged commit.
 - The "production is ahead" notice (later) compares this reader's `version.json` with tutors.dev's.
+
+## Amendment, 2026-12-04: slides and media (STU-0520, STU-0521)
+
+Both servers send each file with the type `SERVED_TYPES` in `src/domain/live-tutors.ts` gives its extension; a contract test holds the Rust table to it. Before this, `.mjs` went as `application/octet-stream`, so the reader's Browser reader refused its PDF worker and slides never showed, and WebKit could refuse a page's `.mp4`. `READER_CSP` now lets scripts come from `https://acrobatservices.adobe.com` as well as the reader, because the reader's default PDF viewer is Adobe's; every other outside script is still refused. Whether Adobe's viewer accepts the reader's client id on `127.0.0.1` depends on Adobe; the Browser reader works offline either way.

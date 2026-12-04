@@ -1,24 +1,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { extname, join, resolve, sep } from "node:path";
-
-const TYPES: Record<string, string> = {
-  ".json": "application/json",
-  ".html": "text/html",
-  ".md": "text/markdown",
-  ".pdf": "application/pdf",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".svg": "image/svg+xml",
-  ".zip": "application/zip",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".woff2": "font/woff2",
-  ".ico": "image/x-icon",
-  ".webmanifest": "application/manifest+json",
-};
+import { join, resolve, sep } from "node:path";
+import { servedType } from "../../../domain/live-tutors.ts";
 
 export interface FolderSite {
   /** Send `Access-Control-Allow-Origin: *`, as Netlify does for a course, so a reader elsewhere can read it. */
@@ -55,7 +38,7 @@ export async function serveFolder(folder: string, firstPort: number, site: Folde
         if (!inside(file) || site.fallback === undefined || !isFile(join(root, site.fallback))) return void response.writeHead(404).end();
         file = join(root, site.fallback);
       }
-      response.writeHead(200, { "Content-Type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream" });
+      response.writeHead(200, { "Content-Type": servedType(file) });
       if (request.method === "HEAD") return void response.end();
       createReadStream(file).pipe(response);
     });

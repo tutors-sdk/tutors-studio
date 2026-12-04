@@ -27,7 +27,7 @@ const INSIDE_READER_PORT: u16 = 8200;
 /// The page the reader inside Studio answers for any path that names no file (SvelteKit's static fallback).
 pub const READER_FALLBACK: &str = "200.html";
 /// The reader inside Studio's content security policy, word for word as READER_CSP in src/domain/live-tutors.ts.
-pub const READER_CSP: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: http://127.0.0.1:* https:; font-src 'self' data: https:; connect-src 'self' http://127.0.0.1:* https:; media-src 'self' http://127.0.0.1:* https:; frame-src 'self' http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'none'";
+pub const READER_CSP: &str = "default-src 'self'; script-src 'self' 'unsafe-inline' https://acrobatservices.adobe.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: http://127.0.0.1:* https:; font-src 'self' data: https:; connect-src 'self' http://127.0.0.1:* https:; media-src 'self' http://127.0.0.1:* https:; frame-src 'self' http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'none'";
 
 /// How a folder is served: the course (with the CORS header Netlify sets) or the reader (its fallback and CSP).
 #[derive(Clone, Copy)]
@@ -173,16 +173,35 @@ fn content_type(file: &Path) -> &'static str {
         Some("json") => "application/json",
         Some("html") => "text/html",
         Some("md") => "text/markdown",
+        Some("txt") => "text/plain",
+        Some("csv") => "text/csv",
+        Some("xml") => "application/xml",
         Some("pdf") => "application/pdf",
         Some("png") => "image/png",
-        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("jpg") => "image/jpeg",
+        Some("jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
         Some("svg") => "image/svg+xml",
+        Some("webp") => "image/webp",
+        Some("avif") => "image/avif",
+        Some("ico") => "image/x-icon",
         Some("zip") => "application/zip",
         Some("js") => "text/javascript",
+        Some("mjs") => "text/javascript",
+        Some("wasm") => "application/wasm",
         Some("css") => "text/css",
+        Some("woff") => "font/woff",
         Some("woff2") => "font/woff2",
-        Some("ico") => "image/x-icon",
+        Some("ttf") => "font/ttf",
+        Some("otf") => "font/otf",
+        Some("mp4") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("ogv") => "video/ogg",
+        Some("mp3") => "audio/mpeg",
+        Some("m4a") => "audio/mp4",
+        Some("ogg") => "audio/ogg",
+        Some("wav") => "audio/wav",
+        Some("vtt") => "text/vtt",
         Some("webmanifest") => "application/manifest+json",
         _ => "application/octet-stream",
     }
@@ -1050,6 +1069,8 @@ mod tests {
         std::fs::write(dir.path().join(READER_FALLBACK), "<html>reader</html>").unwrap();
         std::fs::create_dir_all(dir.path().join("_app")).unwrap();
         std::fs::write(dir.path().join("_app/start.js"), "export {}").unwrap();
+        std::fs::write(dir.path().join("pdf.worker.min.mjs"), "export {}").unwrap();
+        std::fs::write(dir.path().join("_app/film.mp4"), "mp4").unwrap();
         let server = serve_site(
             dir.path().canonicalize().unwrap(),
             INSIDE_READER_PORT,
@@ -1065,6 +1086,8 @@ mod tests {
         };
         let page = ask("GET /course/127.0.0.1:8190 HTTP/1.1\r\nHost: x\r\n\r\n");
         let script = ask("GET /_app/start.js HTTP/1.1\r\nHost: x\r\n\r\n");
+        let worker = ask("GET /pdf.worker.min.mjs HTTP/1.1\r\nHost: x\r\n\r\n");
+        let video = ask("GET /_app/film.mp4 HTTP/1.1\r\nHost: x\r\n\r\n");
         let post = ask("POST /api/x HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n");
         let outside = ask("GET /../secret HTTP/1.1\r\nHost: x\r\n\r\n");
         server.stop.store(true, Ordering::Relaxed);
@@ -1072,6 +1095,9 @@ mod tests {
         assert!(page.contains(&format!("Content-Security-Policy: {READER_CSP}")));
         assert!(!page.contains("Access-Control-Allow-Origin"));
         assert!(script.contains("Content-Type: text/javascript") && script.ends_with("export {}"));
+        // The PDF viewer's module worker and a page's video go with their own types (STU-0520).
+        assert!(worker.contains("Content-Type: text/javascript"));
+        assert!(video.contains("Content-Type: video/mp4"));
         assert!(post.starts_with("HTTP/1.1 405"));
         // A path outside the folder is never read; the reader's own page answers instead.
         assert!(outside.ends_with("<html>reader</html>"));

@@ -14,11 +14,59 @@ export const INSIDE_READER_PORT = 8200;
 export const READER_FALLBACK = "200.html";
 
 /**
- * The content security policy the reader inside Studio is served with (ADR 0045): its own scripts, a course on
- * this computer, and the pictures, videos and embeds a course links to on the web. Nothing else runs.
+ * The content security policy the reader inside Studio is served with (ADR 0045): its own scripts, Adobe's PDF
+ * viewer (the reader's default for slides, STU-0521), a course on this computer, and the pictures, videos and
+ * embeds a course links to on the web. No other script runs.
  */
 export const READER_CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: http://127.0.0.1:* https:; font-src 'self' data: https:; connect-src 'self' http://127.0.0.1:* https:; media-src 'self' http://127.0.0.1:* https:; frame-src 'self' http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'none'";
+  "default-src 'self'; script-src 'self' 'unsafe-inline' https://acrobatservices.adobe.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: http://127.0.0.1:* https:; font-src 'self' data: https:; connect-src 'self' http://127.0.0.1:* https:; media-src 'self' http://127.0.0.1:* https:; frame-src 'self' http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'none'";
+
+/**
+ * The type each file of the reader inside Studio and of a course is served with, by its extension (STU-0520). The
+ * reader's PDF viewer is a module worker (.mjs), which a browser refuses as anything but a script, and WebKit
+ * plays a video or audio file only with its own type. Anything else goes as application/octet-stream.
+ */
+export const SERVED_TYPES: Readonly<Record<string, string>> = {
+  json: "application/json",
+  html: "text/html",
+  md: "text/markdown",
+  txt: "text/plain",
+  csv: "text/csv",
+  xml: "application/xml",
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+  webp: "image/webp",
+  avif: "image/avif",
+  ico: "image/x-icon",
+  zip: "application/zip",
+  js: "text/javascript",
+  mjs: "text/javascript",
+  wasm: "application/wasm",
+  css: "text/css",
+  woff: "font/woff",
+  woff2: "font/woff2",
+  ttf: "font/ttf",
+  otf: "font/otf",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  ogv: "video/ogg",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  vtt: "text/vtt",
+  webmanifest: "application/manifest+json",
+};
+
+/** The type a file is served with, from its name. */
+export function servedType(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return (dot < 0 ? undefined : SERVED_TYPES[name.slice(dot + 1).toLowerCase()]) ?? "application/octet-stream";
+}
 
 /** What Studio says when a copy carries no Tutors reader and the lecturer has no copy of their own (STU-0178). */
 export const NO_READER =
