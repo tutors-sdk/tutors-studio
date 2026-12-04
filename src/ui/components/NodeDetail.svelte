@@ -75,9 +75,10 @@
   const heading = $derived(node.path === "" ? (node.title ?? "Course home") : nameOf(node));
   const shownFindings = $derived(showFileNames ? node.findings : lecturerFindings(node.findings));
   const mustFix = $derived(node.findings.filter((finding) => finding.severity === "error").length);
-  const takesMaterial = $derived(!node.excluded && (node.kind === "topic" || node.path === ""));
   /** A group or side panel inside a week holds the week's lectures and labs; one at the top of the course holds weeks (STU-0529). */
   const inWeek = $derived((node.kind === "unit" || node.kind === "side") && parent?.kind === "topic");
+  /** A topic, the course, or a group or side panel in a topic (STU-0545) takes dropped material. */
+  const takesMaterial = $derived(!node.excluded && (node.kind === "topic" || node.path === "" || inWeek));
   const addsTo = $derived(
     node.excluded ? null : node.kind === "topic" ? "week" : inWeek ? "group" : node.path === "" || node.kind === "unit" || node.kind === "side" ? "course" : null,
   );

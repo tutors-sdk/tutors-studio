@@ -483,4 +483,26 @@ describeFeature(feature, ({ Rule }) => {
       });
     },
   );
+
+  Rule(
+    "When a lecturer drops material on a group or side panel in a topic, the Studio shall show a plan that puts each item it makes in that group or side panel, as it does for a topic.",
+    ({ RuleScenario }) => {
+      RuleScenario("A zip and slides dropped on a group", ({ Given, When, Then, And }) => {
+        let dropped: Awaited<ReturnType<AuthoringPort["planMaterial"]>>;
+        const puts = (_: unknown, path: string) => expect(dropped.plan?.ops.map((op) => (op.op === "write" ? op.path : ""))).toContain(path);
+        Given('a course whose Week 1 has a group "Unit One" and a side panel "Extras"', groups);
+        When("the lecturer drops {string} and {string} on {string}", async (_, a: string, b: string, folder: string) => {
+          dropped = await authoring.planMaterial(folder, [
+            { path: a, bytes: new Uint8Array([80, 75, 3, 4]) },
+            { path: b, bytes: new TextEncoder().encode("%PDF-1.7") },
+          ]);
+        });
+        Then("the plan shall put {string} in the group", puts);
+        And("the plan shall put {string} in the group too", puts);
+        When("the lecturer accepts the dropped material", async () => expect(await authoring.apply(dropped.plan!)).toEqual({ ok: true }));
+        Then("the course shall have no errors", noErrors);
+        And("{string} shall show as a {string} titled {string}", shows);
+      });
+    },
+  );
 });
