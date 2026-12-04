@@ -2,7 +2,7 @@
 //! access: it opens one course folder, and every later call is a path relative to it that `resolve`
 //! refuses to let escape (STU-0006).
 
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -273,12 +273,7 @@ pub fn open_course(app: AppHandle, state: State<CourseState>, root: String) -> R
     let emitter = app.clone();
     let watched = root.clone();
     let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-        // Built output (json/, html/) and Studio's own dot folders aren't the lecturer's changes: a build
-        // heard as a change would rebuild a live course forever (ADR 0042).
-        if event
-            .map(|e| e.paths.iter().any(|p| lecturers_change(&watched, p)))
-            .unwrap_or(true)
-        {
+        if event.map(|e| changes_course(&watched, &e)).unwrap_or(true) {
             let _ = emitter.emit("course-changed", ());
         }
     })
@@ -330,6 +325,15 @@ pub fn fs_remove(state: State<CourseState>, path: String) -> Result<(), String> 
         return fs::remove_dir(full).map_err(err(&path));
     }
     fs::remove_file(full).map_err(err(&path))
+}
+
+/// Whether a watch event is a change to the lecturer's course (STU-0539). Built output (json/, html/) and Studio's
+/// own dot folders aren't: a build heard as a change would rebuild a live course forever (ADR 0042). Nor is a file
+/// only opened or read: Linux reports those, and Studio reading the course after a change would be heard as
+/// another change, so a live course would say "updating" for ever and never rebuild.
+pub fn changes_course(root: &Path, event: &notify::Event) -> bool {
+    !matches!(event.kind, EventKind::Access(_))
+        && event.paths.iter().any(|p| lecturers_change(root, p))
 }
 
 /// Whether a changed path is the lecturer's: anything in the course but the generator's output and dot folders.
@@ -388,6 +392,33 @@ mod tests {
             root,
             Path::new("/home/lecturer/web-dev/.tutors-bin/topic-02/topic.md")
         ));
+    }
+
+    #[test]
+    fn reading_a_file_is_not_a_change() {
+        use notify::event::{AccessKind, AccessMode, CreateKind, DataChange, ModifyKind};
+        let root = Path::new("/home/lecturer/web-dev");
+        let page = PathBuf::from("/home/lecturer/web-dev/topic-01/topic.md");
+        let event = |kind| notify::Event::new(kind).add_path(page.clone());
+        assert!(!changes_course(
+            root,
+            &event(EventKind::Access(AccessKind::Open(AccessMode::Read)))
+        ));
+        assert!(!changes_course(
+            root,
+            &event(EventKind::Access(AccessKind::Close(AccessMode::Read)))
+        ));
+        assert!(changes_course(
+            root,
+            &event(EventKind::Modify(ModifyKind::Data(DataChange::Any)))
+        ));
+        assert!(changes_course(
+            root,
+            &event(EventKind::Create(CreateKind::File))
+        ));
+        let built = notify::Event::new(EventKind::Create(CreateKind::File))
+            .add_path(PathBuf::from("/home/lecturer/web-dev/json/tutors.json"));
+        assert!(!changes_course(root, &built));
     }
 
     #[test]

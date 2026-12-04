@@ -40,6 +40,13 @@ describe("what lives in two places stays in step", () => {
     expect(Object.fromEntries(arms)).toEqual(SERVED_TYPES);
   });
 
+  it("hears no file opened or read as a change, so a live course on Linux finishes updating (STU-0539)", () => {
+    const rust = readFileSync("src-tauri/src/fs.rs", "utf8");
+    expect(rust).toContain(".map(|e| changes_course(&watched, &e))");
+    expect(rust).toContain("!matches!(event.kind, EventKind::Access(_))");
+    expect(rust).toContain("fn reading_a_file_is_not_a_change()");
+  });
+
   it("serves library courses on the domain's ports and lists them as mergeLibraryVisits does (ADR 0068)", () => {
     const rust = readFileSync("src-tauri/src/library_tutors.rs", "utf8");
     expect(rust).toContain(`const LIBRARY_PORT: u16 = ${LIBRARY_PORT};`);
