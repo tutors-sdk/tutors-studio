@@ -89,7 +89,7 @@ export function plainFiles(plain: PlainKind, title: string, address: string): { 
     case "unit":
       return [{ path: "unit.md", content: plain.holds ? `${heading}\n${PLAIN_STARTER.group}\n` : `${heading}\n${PLAIN_STARTER.section}\n` }];
     case "side":
-      return [{ path: "side.md", content: `${heading}\n${PLAIN_STARTER.side}\n` }];
+      return [{ path: "side.md", content: title.trim() === "" ? "" : `${heading}\n${PLAIN_STARTER.side}\n` }];
     case "panelvideo":
       return [
         { path: "panelvideo.md", content: heading },
@@ -150,7 +150,8 @@ export function videoIdFrom(address: string): string {
 
 /** Why the lecturer's answers can't become an item yet, in Studio's words, or null when they can. */
 export function plainProblem(plain: PlainKind, title: string, address: string): string | null {
-  if (title.trim() === "") return `Give the ${plain.word.toLowerCase()} a title. Students see it on its card.`;
+  // A side panel may go untitled: Tutors then shows it with no heading, as tutors-starter's side unit (STU-0552).
+  if (title.trim() === "" && plain.kind !== "side") return `Give the ${plain.word.toLowerCase()} a title. Students see it on its card.`;
   if (/[\r\n]/.test(title)) return "Keep the title to one line.";
   if (plain.address === "web" && !/^https?:\/\/\S+$/.test(address.trim())) return "Paste the full web address, starting with https://.";
   if (plain.address === "video" && videoIdFrom(address) === "") return "Paste the video's address, like https://www.youtube.com/watch?v=… or https://youtu.be/….";
