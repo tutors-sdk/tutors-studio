@@ -275,3 +275,15 @@ Feature: Adding to a course in the lecturer's own words
       When the lecturer adds a "Group" called "Top" to the course
       Then Studio shall say at last "A group goes straight in a topic"
       And nothing shall have been written to the course
+
+  @stu-0545 @ears-event
+  Rule: When a lecturer drops material on a group or side panel in a topic, the Studio shall show a plan that puts each item it makes in that group or side panel, as it does for a topic.
+
+    Scenario: A zip and slides dropped on a group
+      Given a course whose Week 1 has a group "Unit One" and a side panel "Extras"
+      When the lecturer drops "Resource 1.zip" and "intro.pdf" on "topic-01/unit-01"
+      Then the plan shall put "topic-01/unit-01/archive-01/Resource-1.zip" in the group
+      And the plan shall put "topic-01/unit-01/talk-01/intro.pdf" in the group too
+      When the lecturer accepts the dropped material
+      Then the course shall have no errors
+      And "topic-01/unit-01/archive-01" shall show as a "Archive" titled "Resource 1"
