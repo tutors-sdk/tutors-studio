@@ -283,3 +283,12 @@ Feature: Course details and card pictures
       When the lecturer then saves who can see it "students=octocat"
       Then the command shall print the words for listing people without sign-in
       And nothing in the course shall be different
+
+  @stu-0547 @ears-event
+  Rule: When a lecturer chooses an icon for a card whose page's front matter has spaces after its --- lines, the Studio shall write the icon into that front matter, never a second block before it.
+
+    Scenario: A tutors-starter lab page
+      Given a two-week course called "Web Development" by "Leigh"
+      And a lab in week 2 whose first page's front matter ends "---   ", as tutors-starter's do
+      When the lecturer chooses the icon "uil:flask" in "#398126" for the lab
+      Then the lab's first page shall have one front matter, with the icon "uil:flask" in "#398126"

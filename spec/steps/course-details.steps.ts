@@ -458,4 +458,27 @@ describeFeature(feature, ({ Rule }) => {
       });
     },
   );
+
+  Rule(
+    "When a lecturer chooses an icon for a card whose page's front matter has spaces after its --- lines, the Studio shall write the icon into that front matter, never a second block before it.",
+    ({ RuleScenario }) => {
+      RuleScenario("A tutors-starter lab page", ({ Given, When, Then, And }) => {
+        const page = "topic-02/book-a/00.Lab-03.md";
+        Given(given, course);
+        And("a lab in week 2 whose first page's front matter ends {string}, as tutors-starter's do", async (_, fence: string) => {
+          await fs.write(page, new TextEncoder().encode(`---\nicon:\n  type: uil:flask\n${fence}\n\n# Objectives\n\nA lab.\n`));
+        });
+        When("the lecturer chooses the icon {string} in {string} for the lab", async (_, icon: string, colour: string) => {
+          lines = [];
+          await runHeadless(authoring(), "icon", (line) => lines.push(line), `topic-02/book-a ${icon} ${colour}`);
+        });
+        Then("the lab's first page shall have one front matter, with the icon {string} in {string}", (_, icon: string, colour: string) => {
+          const text = fs.snapshot()[page];
+          expect(text).toMatch(new RegExp(`^---\\nicon:\\n  type: "${icon}"\\n  color: "${colour}"\\n---\\n`));
+          expect(text.match(/^---/gm)).toHaveLength(2);
+          expect(text).toContain("# Objectives");
+        });
+      });
+    },
+  );
 });
