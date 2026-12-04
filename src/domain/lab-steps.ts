@@ -19,6 +19,15 @@ export interface LabStep {
 
 export const isStep = (name: string): boolean => STEP.test(name);
 
+/** The folder in a lab that holds its pictures, the steps' and the card's, as tutors-starter keeps them. */
+export const LAB_CARD_FOLDER = "img";
+
+/** A lab's card picture is img/main.*: Tutors shows it on the card and then titles the lab by its first step's name (STU-0550). */
+export const isLabCardPicture = (name: string): boolean => /^main\.(png|jpe?g|gif|svg)$/i.test(name);
+
+/** Where a lab's card picture goes, by the picture's own extension: "img/main.png" (STU-0551). */
+export const labCardPictureName = (name: string): string => `${LAB_CARD_FOLDER}/main.${(name.split(".").pop() ?? "png").toLowerCase()}`;
+
 /** The steps among a lab's file names, in the order students see them. */
 export function stepsOf(names: readonly string[]): LabStep[] {
   return names
