@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { COURSE_LINKS, SETTINGS_WORDS, type CourseSettings } from "../../domain/course-settings.ts";
+  import { COURSE_LINKS, SETTINGS_WORDS, llmWhenOn, type CourseSettings } from "../../domain/course-settings.ts";
 
   interface Props {
     /** Reads the course's links and settings (STU-0535); read again whenever `reading` changes. */
@@ -30,7 +30,7 @@
   function save(event: SubmitEvent) {
     event.preventDefault();
     if (now === null) return;
-    onSave({ links: { ...now.links, ...links }, lightboxPdf: lightbox, llm: llm ? (now.llm > 0 ? now.llm : 1) : 0, parent });
+    onSave({ links: { ...now.links, ...links }, lightboxPdf: lightbox, llm: llm ? llmWhenOn(now.llm) : 0, parent });
   }
 </script>
 

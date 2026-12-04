@@ -18,7 +18,7 @@ import type { QuizForm } from "../../../domain/quiz.ts";
 import type { ArrangeAction } from "../../../domain/arrange.ts";
 import type { DroppedFile } from "../../../domain/material.ts";
 import { createLoadedCourse, readLoadedFolder, type LoadCourseDeps } from "../../../application/use-cases/load-course.ts";
-import { COURSE_LINKS, type CourseSettings } from "../../../domain/course-settings.ts";
+import { COURSE_LINKS, llmWhenOn, type CourseSettings } from "../../../domain/course-settings.ts";
 import { studentLines, studentsFrom } from "../../../domain/enrollment.ts";
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 import type { LiveTutorsPort } from "../../../application/ports/live-tutors.ts";
@@ -260,7 +260,7 @@ async function runSettings(authoring: AuthoringPort, words: string, print: (line
   );
   const on = (key: string, was: boolean) => (given.has(key) ? given.get(key) === "on" : was);
   const links = Object.fromEntries(COURSE_LINKS.map((link) => [link.key, given.get(link.key) ?? now.links[link.key]])) as CourseSettings["links"];
-  const llm = on("llm", now.llm > 0) ? (now.llm > 0 ? now.llm : 1) : 0;
+  const llm = on("llm", now.llm > 0) ? llmWhenOn(now.llm) : 0;
   return applyPlanned(authoring, await authoring.planSettings({ links, lightboxPdf: on("lightboxpdf", now.lightboxPdf), llm, parent: given.get("parent") ?? now.parent }), print);
 }
 

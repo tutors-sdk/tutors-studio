@@ -226,9 +226,17 @@ Feature: Course details and card pictures
     Scenario: The starter's switches
       Given a two-week course with Moodle and Slack links
       When the lecturer saves the settings "lightboxpdf=on|llm=on|parent=https://tutors.dev/course/tutors-reference-manual"
-      Then "properties.yaml" shall read "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\nlightboxpdf: true\nllm: 1\nparent: course/tutors-reference-manual\n"
+      Then "properties.yaml" shall read "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\nlightboxpdf: true\nllm: 2\nparent: course/tutors-reference-manual\n"
       When the lecturer then saves the settings "lightboxpdf=off|llm=off|parent="
       Then "properties.yaml" shall read at last "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\n"
+
+  @stu-0548 @ears-event
+  Rule: When a lecturer turns on publishing the course as text for AI tools, the Studio shall write llm 2 in properties.yaml, so Tutors shows students the link, and keep an llm the course already has.
+
+    Scenario: Ticked on a course without it
+      Given a two-week course with Moodle and Slack links
+      When the lecturer saves the settings "llm=on"
+      Then "properties.yaml" shall read "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\nllm: 2\n"
 
   @stu-0538 @ears-unwanted
   Rule: If one of the course's links isn't a full https address, or the course it belongs to isn't a Tutors course, then the Studio shall say what to give and propose no plan.
