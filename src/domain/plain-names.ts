@@ -66,16 +66,30 @@ export function plainFolder(plain: PlainKind, title: string, taken: readonly str
   return slug === "" ? numbered : `${numbered}-${slug}`;
 }
 
+/**
+ * The line each item Studio adds starts with, saying what goes there: a page still holding one is the lecturer's
+ * to write over, as an upload does (STU-0544).
+ */
+export const PLAIN_STARTER = {
+  topic: "What students learn in this topic.",
+  group: "The lectures and labs this group holds.",
+  section: "The topics this section groups.",
+  side: "What students keep beside the topic.",
+  talk: "What this lecture covers.",
+  lab: "What students build in this lab, and what they need before they start.",
+  note: "Write the reading here.",
+} as const;
+
 /** The files a new item starts with, relative to its own folder: enough for Tutors to show it, and a line saying what goes there. */
 export function plainFiles(plain: PlainKind, title: string, address: string): { path: string; content: string }[] {
   const heading = `# ${title}\n`;
   switch (plain.kind) {
     case "topic":
-      return [{ path: "topic.md", content: `${heading}\nWhat students learn in this topic.\n` }];
+      return [{ path: "topic.md", content: `${heading}\n${PLAIN_STARTER.topic}\n` }];
     case "unit":
-      return [{ path: "unit.md", content: plain.holds ? `${heading}\nThe lectures and labs this group holds.\n` : `${heading}\nThe topics this section groups.\n` }];
+      return [{ path: "unit.md", content: plain.holds ? `${heading}\n${PLAIN_STARTER.group}\n` : `${heading}\n${PLAIN_STARTER.section}\n` }];
     case "side":
-      return [{ path: "side.md", content: `${heading}\nWhat students keep beside the topic.\n` }];
+      return [{ path: "side.md", content: `${heading}\n${PLAIN_STARTER.side}\n` }];
     case "panelvideo":
       return [
         { path: "panelvideo.md", content: heading },
@@ -83,16 +97,16 @@ export function plainFiles(plain: PlainKind, title: string, address: string): { 
       ];
     case "talk":
       return [
-        { path: "talk.md", content: `${heading}\nWhat this lecture covers.\n` },
+        { path: "talk.md", content: `${heading}\n${PLAIN_STARTER.talk}\n` },
         {
           path: "slides.marp",
           content: plain.deck ? deckStarter(title) : `---\nmarp: true\npaginate: true\n---\n\n${heading}\n---\n\n## First point\n\n- Something students will take away\n`,
         },
       ];
     case "lab":
-      return [{ path: stepFile(title), content: `${heading}\nWhat students build in this lab, and what they need before they start.\n` }];
+      return [{ path: stepFile(title), content: `${heading}\n${PLAIN_STARTER.lab}\n` }];
     case "note":
-      return [{ path: "note.md", content: `${heading}\nWrite the reading here.\n` }];
+      return [{ path: "note.md", content: `${heading}\n${PLAIN_STARTER.note}\n` }];
     case "web":
       return [
         { path: "web.md", content: heading },
