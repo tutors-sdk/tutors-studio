@@ -149,7 +149,7 @@
   });
   const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "topic" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
-  const chooseIcon = $derived(arrange?.planIcon ? (icon: string) => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon)) : undefined);
+  const chooseIcon = $derived(arrange?.planIcon ? (icon: string, colour = "") => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon, colour)) : undefined);
   const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);
   /** A page or file in this folder, to the bin through a plan (STU-0367); not on the course home, whose files are the course's own settings. */
   const removeFile = $derived(arrange && node.path !== "" ? (path: string) => arrange?.onArrange({ action: "remove", item: path }) : undefined);

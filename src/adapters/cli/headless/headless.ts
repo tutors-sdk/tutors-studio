@@ -52,10 +52,13 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "engagement") return runEngagement(authoring, print);
   if (command === "files") return runFiles(authoring, target, print);
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
-  // `icon <folder> <iconify name>`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493).
+  // `icon <folder> <iconify name> [colour]`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493, STU-0532).
   if (command === "icon") {
-    const at = target.lastIndexOf(" ");
-    return applyPlanned(authoring, await authoring.planIcon(at === -1 ? "" : target.slice(0, at).trim(), target.slice(at + 1)), print);
+    const words = target.trim().split(/\s+/);
+    const coloured = words.length > 1 && !words[words.length - 1].includes(":") && words[words.length - 2].includes(":");
+    const colour = coloured ? words.pop()! : "";
+    const icon = words.pop() ?? "";
+    return applyPlanned(authoring, await authoring.planIcon(words.join(" "), icon, colour), print);
   }
   // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
   if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);

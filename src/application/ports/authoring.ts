@@ -153,7 +153,7 @@ export interface AuthoringPort {
   /** The plan that takes a card's picture or icon away so it shows the usual icon, or why there is none (STU-0369, STU-0370). */
   planPictureRemoval(folder: string): Promise<ArrangePlan>;
   /** The plan that shows an Iconify icon on a folder's card instead of a picture, or why it can't (STU-0493). */
-  planIcon(folder: string, icon: string): Promise<ArrangePlan>;
+  planIcon(folder: string, icon: string, colour?: string): Promise<ArrangePlan>;
   /** The quiz in a quiz folder, read into the designer's form. Reads only. */
   openQuiz(folder: string): Promise<OpenedQuiz>;
   /** The plan that saves a designer's quiz, or the sentence that says what to change first. Nothing is written. */

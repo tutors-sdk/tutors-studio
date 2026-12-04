@@ -59,7 +59,7 @@ export type NodeArrange = {
   /** Takes a card's picture or icon away (STU-0369); without it the card offers only a new picture. */
   planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** Plans an Iconify icon on a folder's card (STU-0493); absent, the card offers only a picture. */
-  planIcon?: (folder: string, icon: string) => Promise<ArrangePlan>;
+  planIcon?: (folder: string, icon: string, colour?: string) => Promise<ArrangePlan>;
   /** An item's own upload, by what its kind takes (STU-0341 to STU-0347): its plan is shown in the same box. */
   planUpload?: (item: string, files: DroppedFile[]) => Promise<ArrangePlan>;
   /** The lab builder (feature 10): a lab's steps, and the plan for a change to them. */
