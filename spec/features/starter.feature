@@ -144,3 +144,15 @@ Feature: Starting a course in the wizard
       And the course home shall say "Everything checks out. 2 of 3 topics still to write."
       And the guide shall ask "What is topic 1 about?"
       And the helper shall say "Your topics are ready. Choose one and drop your slides onto it." when a course is made
+
+  @stu-0522 @ears-event
+  Rule: When the lecturer gives a card in a topic a line about it in the starter wizard, the Studio shall write the line under the card's title on its page, where Tutors shows it on the card.
+
+    Scenario: Slides and a link, each with its line
+      Given the lecturer's topics are "Welcome"
+      And the slides in "Welcome" are titled "Lecture 1" with the line "A short tour of the course."
+      And "Welcome" has a link "Tutors" to "https://tutors.dev" with the line "The Tutors home page."
+      When the lecturer creates "Programming One" in the wizard
+      Then "topic-01-welcome/talk-01-lecture-1/lecture-1.md" shall begin "# Lecture 1\n\nA short tour of the course."
+      And "topic-01-welcome/web-01-tutors/tutors.md" shall begin "# Tutors\n\nThe Tutors home page."
+      And each card in step 3 shall ask for "One line about it"
