@@ -37,6 +37,15 @@ export interface CourseSettings {
   parent: string;
 }
 
+/**
+ * `llm: 2`: Tutors publishes the course as text and shows students the link to it. Tutors' 1 makes the files but hides
+ * the link, so a lecturer who ticks the setting gets 2 (STU-0548).
+ */
+export const LLM_LINK_SHOWN = 2;
+
+/** The `llm` a course gets when publishing as text is on: what it has already, or the link shown (STU-0548). */
+export const llmWhenOn = (now: number): number => (now > 0 ? now : LLM_LINK_SHOWN);
+
 /** Studio's words for a course's settings. */
 export const SETTINGS_WORDS = {
   heading: "Links and settings",

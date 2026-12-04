@@ -380,6 +380,17 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
+    "When a lecturer turns on publishing the course as text for AI tools, the Studio shall write llm 2 in properties.yaml, so Tutors shows students the link, and keep an llm the course already has.",
+    ({ RuleScenario }) => {
+      RuleScenario("Ticked on a course without it", ({ Given, When, Then }) => {
+        Given("a two-week course with Moodle and Slack links", linked);
+        When("the lecturer saves the settings {string}", saveSettings);
+        Then("{string} shall read {string}", reads);
+      });
+    },
+  );
+
+  Rule(
     "If one of the course's links isn't a full https address, or the course it belongs to isn't a Tutors course, then the Studio shall say what to give and propose no plan.",
     ({ RuleScenario }) => {
       RuleScenario("Addresses Studio can't use", ({ Given, When, Then, And }) => {
