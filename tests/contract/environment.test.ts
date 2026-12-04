@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
-import { INSIDE_READER_PORT, READER_CSP, READER_FALLBACK } from "../../src/domain/live-tutors.ts";
+import { INSIDE_READER_PORT, READER_CSP, READER_FALLBACK, SERVED_TYPES } from "../../src/domain/live-tutors.ts";
 import { LIBRARY_KEY, LIBRARY_PORT, LIBRARY_PORTS, mergeLibraryVisits, type LibraryVisit, type ReaderVisit } from "../../src/domain/library-tutors.ts";
 import { GUIDE_KEY, GUIDE_PORT, GUIDE_PORTS, guideVisit, STUDIO_HOME } from "../../src/domain/guide.ts";
 
@@ -31,6 +31,13 @@ describe("what lives in two places stays in step", () => {
     expect(rust).toContain(`const INSIDE_READER_PORT: u16 = ${INSIDE_READER_PORT};`);
     expect(rust).toContain(`pub const READER_FALLBACK: &str = "${READER_FALLBACK}";`);
     expect(rust).toContain(`pub const READER_CSP: &str = "${READER_CSP}";`);
+  });
+
+  it("serves each file with the type the domain gives its extension, and only those (STU-0520)", () => {
+    const rust = readFileSync("src-tauri/src/live.rs", "utf8");
+    const block = /fn content_type[\s\S]*?\n\}/.exec(rust)?.[0] ?? "";
+    const arms = [...block.matchAll(/Some\("([a-z0-9]+)"\) => "([^"]+)"/g)].map(([, extension, type]) => [extension, type]);
+    expect(Object.fromEntries(arms)).toEqual(SERVED_TYPES);
   });
 
   it("serves library courses on the domain's ports and lists them as mergeLibraryVisits does (ADR 0068)", () => {

@@ -21,6 +21,7 @@ import {
   type CourseDetails,
 } from "../../domain/course-details.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
+import { readVideoFile, VIDEO_FILE, VIDEO_KINDS, VIDEO_WORDS, videoFile, videoLine, type CardVideo } from "../../domain/card-video.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import type { ArrangePlan } from "../ports/authoring.ts";
@@ -167,6 +168,48 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       if (ops.length === 0) return { ok: false, message: ALREADY };
       const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
       return { ok: true, plan: { id: deps.newId(), summary: `Show an icon on the card for ${where}`, ops }, notes: [], select: path };
+    },
+
+    /** The video on a folder's card (STU-0523), or null for none. Reads only. */
+    async cardVideo(path: string): Promise<CardVideo | null> {
+      const text = await readText(joined(path, VIDEO_FILE));
+      return text === null ? null : readVideoFile(text);
+    },
+
+    /**
+     * The plan that puts a video on a lecture's, lab's or topic's card (STU-0523, STU-0524): its id, and the part to
+     * play when a start or stop is given, written to the folder's videoid file, as Tutors reads it.
+     */
+    async planVideo(path: string, address: string, start = "", end = ""): Promise<ArrangePlan> {
+      const folder = findFolder(await rules.buildTree(fs), path);
+      if (folder === undefined || path === "" || folder.kind === null) return { ok: false, message: `Studio can't find "${path}" in this course.` };
+      if (!VIDEO_KINDS.includes(folder.kind)) return { ok: false, message: VIDEO_WORDS.notHere(folder.kind) };
+      const made = videoFile(address, start, end);
+      if (!made.ok) return made;
+      const file = joined(path, VIDEO_FILE);
+      if ((await readText(file))?.trim() === made.text.trim()) return { ok: false, message: VIDEO_WORDS.same };
+      const where = `"${folder.title ?? folder.name}"`;
+      return {
+        ok: true,
+        plan: { id: deps.newId(), summary: `Play the video ${videoLine(made.video)} on the card for ${where}`, ops: [{ op: "write", path: file, content: encode(made.text) }] },
+        notes: [],
+        select: path,
+      };
+    },
+
+    /** The plan that takes a card's video off (STU-0525): its videoid file moved to the bin, where Changes can put it back. */
+    async planVideoRemoval(path: string): Promise<ArrangePlan> {
+      const file = joined(path, VIDEO_FILE);
+      if (path === "" || !(await fs.exists(file))) return { ok: false, message: VIDEO_WORDS.noVideo };
+      const folder = findFolder(await rules.buildTree(fs), path);
+      const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
+      const where = `"${folder?.title ?? folder?.name ?? path}"`;
+      return {
+        ok: true,
+        plan: { id: deps.newId(), summary: `Take the video off the card for ${where}`, ops: [{ op: "move", from: file, to: `${BIN_FOLDER}/${binName(VIDEO_FILE, binned)}` }] },
+        notes: [],
+        select: path,
+      };
     },
 
     /**

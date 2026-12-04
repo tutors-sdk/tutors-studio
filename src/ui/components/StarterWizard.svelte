@@ -147,6 +147,11 @@
                     bind:value={item.title}
                     placeholder={STARTER.items.title}
                   />
+                  <input
+                    aria-label={`${STARTER.items.summary}, ${KIND_WORDS[item.kind].name.toLowerCase()} ${i + 1} in topic ${t + 1}`}
+                    bind:value={item.summary}
+                    placeholder={STARTER.items.summary}
+                  />
                   {#if item.kind === "link"}
                     <input type="url" aria-label={`${STARTER.items.url}, topic ${t + 1}`} bind:value={item.url} placeholder="https://" />
                   {:else}

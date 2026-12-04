@@ -9,6 +9,7 @@ import type { Term } from "../../domain/term.ts";
 import type { WeekEngagement } from "../../application/ports/engagement.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
+import type { CardVideo } from "../../domain/card-video.ts";
 import type { LabChange, LabStep } from "../../domain/lab-steps.ts";
 import type { Library } from "../../domain/library.ts";
 import type { BorrowPick } from "../../domain/borrow.ts";
@@ -60,6 +61,10 @@ export type NodeArrange = {
   planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** Plans an Iconify icon on a folder's card (STU-0493); absent, the card offers only a picture. */
   planIcon?: (folder: string, icon: string) => Promise<ArrangePlan>;
+  /** The video on a lecture's, lab's or topic's card (STU-0523 to STU-0525); absent, no video is offered. */
+  cardVideo?: (folder: string) => Promise<CardVideo | null>;
+  planVideo?: (folder: string, address: string, start: string, end: string) => Promise<ArrangePlan>;
+  planVideoRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** An item's own upload, by what its kind takes (STU-0341 to STU-0347): its plan is shown in the same box. */
   planUpload?: (item: string, files: DroppedFile[]) => Promise<ArrangePlan>;
   /** The lab builder (feature 10): a lab's steps, and the plan for a change to them. */

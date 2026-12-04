@@ -57,13 +57,19 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
     const at = target.lastIndexOf(" ");
     return applyPlanned(authoring, await authoring.planIcon(at === -1 ? "" : target.slice(0, at).trim(), target.slice(at + 1)), print);
   }
+  // `video <folder> <address> [start] [stop]`: a video, or part of one, on a card (STU-0523, STU-0524); `video-off <folder>` takes it off (STU-0525).
+  if (command === "video") {
+    const [folder = "", address = "", start = "", end = ""] = target.split(/\s+/);
+    return applyPlanned(authoring, await authoring.planVideo(folder, address, start, end), print);
+  }
+  if (command === "video-off") return applyPlanned(authoring, await authoring.planVideoRemoval(target), print);
   // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
   if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);
   // Labs in lab-… folders renamed to Tutors' book-… (STU-0457).
   if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon or lab-names.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
     );
     return 2;
   }
