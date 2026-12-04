@@ -6,6 +6,11 @@ import {
   frontMatterOf,
   hasIcon,
   iconNameOf,
+  iconColourOf,
+  isIconName,
+  colourText,
+  COURSE_ICON_COLOUR,
+  ICON_WORDS,
   isDate,
   isPicture,
   notAPicture,
@@ -57,7 +62,14 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
     const settings = settingsOf(folder);
     const text = settings === undefined ? null : await readText(settings);
     const yaml = text === null ? "" : folder.path === "" ? text : frontMatterOf(text);
-    if (hasIcon(yaml)) return { kind: "icon", ...(iconNameOf(yaml) === null ? {} : { icon: iconNameOf(yaml)! }) };
+    if (hasIcon(yaml)) {
+      const colour = iconColourOf(yaml);
+      return {
+        kind: "icon",
+        ...(iconNameOf(yaml) === null ? {} : { icon: iconNameOf(yaml)! }),
+        ...(colour === null || colour.toLowerCase() === COURSE_ICON_COLOUR.toLowerCase() ? {} : { colour }),
+      };
+    }
     return { kind: "usual" };
   }
 
@@ -167,8 +179,11 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
      * The plan that shows an icon on a card (STU-0493): the icon's name written into the card's settings (or
      * properties.yaml for the course), and any picture in the folder moved to the bin, since Tutors shows one or the other.
      */
-    async planIcon(path: string, icon: string): Promise<ArrangePlan> {
-      if (!/^[a-z0-9]+(-[a-z0-9]+)*:[a-z0-9]+(-[a-z0-9]+)*$/.test(icon)) return { ok: false, message: `"${icon}" isn't an icon Tutors can show. Choose one from the icons.` };
+    async planIcon(path: string, icon: string, colour = ""): Promise<ArrangePlan> {
+      const name = icon.trim();
+      if (!isIconName(name)) return { ok: false, message: ICON_WORDS.notAName(name) };
+      const tint = colourText(colour);
+      if (tint === null) return { ok: false, message: ICON_WORDS.notAColour(colour.trim()) };
       const folder = findFolder(await rules.buildTree(fs), path);
       if (folder === undefined || (path !== "" && folder.kind === null)) return { ok: false, message: `Studio can't find "${path}" in this course.` };
       const settings = settingsOf(folder);
@@ -181,11 +196,12 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
         ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
       }
       const text = (await readText(settings)) ?? "";
-      const withIcon = path === "" ? yamlWithIcon(text, icon) : pageWithIcon(text, icon);
+      const withIcon = path === "" ? yamlWithIcon(text, name, tint) : pageWithIcon(text, name, tint);
       if (withIcon !== text) ops.push({ op: "write", path: settings, content: encode(withIcon) });
       if (ops.length === 0) return { ok: false, message: ALREADY };
       const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
-      return { ok: true, plan: { id: deps.newId(), summary: `Show an icon on the card for ${where}`, ops }, notes: [], select: path };
+      const summary = tint === "" ? `Show an icon on the card for ${where}` : `Show an icon in ${tint} on the card for ${where}`;
+      return { ok: true, plan: { id: deps.newId(), summary, ops }, notes: [], select: path };
     },
 
     /** The video on a folder's card (STU-0523), or null for none. Reads only. */

@@ -156,7 +156,7 @@
   });
   const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "topic" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
-  const chooseIcon = $derived(arrange?.planIcon ? (icon: string) => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon)) : undefined);
+  const chooseIcon = $derived(arrange?.planIcon ? (icon: string, colour = "") => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon, colour)) : undefined);
   const playVideo = (address: string, start: string, end: string) => arrange?.planVideo && arrange.onPropose(arrange.planVideo(node.path, address, start, end));
   const removeVideo = () => arrange?.planVideoRemoval && arrange.onPropose(arrange.planVideoRemoval(node.path));
   const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);

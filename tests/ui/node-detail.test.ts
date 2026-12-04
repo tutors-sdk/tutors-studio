@@ -143,7 +143,7 @@ describe("the week screen", () => {
     render(NodeDetail, { ...base, node: week, onSelect: vi.fn(), arrange: plans });
     await fireEvent.click(await screen.findByRole("button", { name: "Choose an icon" }));
     await fireEvent.click(screen.getByRole("button", { name: "code" }));
-    expect(planIcon).toHaveBeenCalledWith(week.path, "fluent-color:code-24");
+    expect(planIcon).toHaveBeenCalledWith(week.path, "fluent-color:code-24", "");
   });
 });
 

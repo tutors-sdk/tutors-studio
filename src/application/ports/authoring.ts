@@ -159,7 +159,7 @@ export interface AuthoringPort {
   /** The plan that takes a card's picture or icon away so it shows the usual icon, or why there is none (STU-0369, STU-0370). */
   planPictureRemoval(folder: string): Promise<ArrangePlan>;
   /** The plan that shows an Iconify icon on a folder's card instead of a picture, or why it can't (STU-0493). */
-  planIcon(folder: string, icon: string): Promise<ArrangePlan>;
+  planIcon(folder: string, icon: string, colour?: string): Promise<ArrangePlan>;
   /** The video on a folder's card, or null for none (STU-0523). Reads only. */
   cardVideo(folder: string): Promise<CardVideo | null>;
   /** The plan that plays a video, or part of one, on a lecture's, lab's or topic's card, or why it can't (STU-0523, STU-0524). */

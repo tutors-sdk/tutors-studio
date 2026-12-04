@@ -6,9 +6,10 @@ import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-
 import { LocalTelemetry } from "../../src/adapters/telemetry/local/local-telemetry.ts";
 import { runHeadless, runPicture } from "../../src/adapters/cli/headless/headless.ts";
 import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
+import { VIDEO_WORDS } from "../../src/domain/card-video.ts";
+import { ICON_WORDS } from "../../src/domain/course-details.ts";
 import { SETTINGS_WORDS } from "../../src/domain/course-settings.ts";
 import { readFileSync } from "node:fs";
-import { VIDEO_WORDS } from "../../src/domain/card-video.ts";
 
 const feature = await loadFeature("spec/features/course-details.feature");
 
@@ -233,7 +234,88 @@ describeFeature(feature, ({ Rule }) => {
       });
     },
   );
+  const iconRun = async (folder: string, icon: string, colour = "") => {
+    lines = [];
+    await runHeadless(authoring(), "icon", (line) => lines.push(line), `${folder} ${icon}${colour === "" ? "" : ` ${colour}`}`.trim());
+  };
+  const iconAt = (path: string, icon: string, colour: string | null) => {
+    const setting = `icon:\n  type: "${icon}"\n${colour === null ? "" : `  color: "${colour}"\n`}`;
+    expect(fs.snapshot()[path].startsWith(path.endsWith(".yaml") ? setting : `---\n${setting}---\n`)).toBe(true);
+  };
+  const showsIcon = async (folder: string, icon: string, colour?: string) =>
+    expect(await authoring().cardPicture(folder)).toEqual({ kind: "icon", icon, ...(colour === undefined ? {} : { colour }) });
 
+  Rule(
+    "When a lecturer types an icon's Iconify name for a card, the Studio shall show a plan that writes that name into the card's settings, as for an icon chosen from the picker.",
+    ({ RuleScenario }) => {
+      RuleScenario("A beehive from Material Design Icons on week 2", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer types the icon {string} for {string}", (_, icon: string, folder: string) => iconRun(folder, icon));
+        Then("{string} shall begin with the icon {string} and no colour", (_, path: string, icon: string) => iconAt(path, icon, null));
+        And("the card for {string} shall show the icon {string}", (_, folder: string, icon: string) => showsIcon(folder, icon));
+      });
+    },
+  );
+
+  Rule(
+    "When a lecturer gives a card's icon a colour, the Studio shall show a plan that writes the colour beside the icon's name in the card's settings, as a # hex colour or a colour's name, and show the icon's name and colour on the card's picture setting.",
+    ({ RuleScenario }) => {
+      RuleScenario("A teal book on week 2, as tutors-starter's units have", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer gives {string} the icon {string} in {string}", (_, folder: string, icon: string, colour: string) => iconRun(folder, icon, colour));
+        Then("the command shall print {string}", printed);
+        And("{string} shall begin with the icon {string} in {string}", (_, path: string, icon: string, colour: string) => iconAt(path, icon, colour));
+        And("the card for {string} shall show the icon {string} in {string}", (_, folder: string, icon: string, colour: string) => showsIcon(folder, icon, colour));
+      });
+      RuleScenario("A colour Studio reads as tutors-starter writes it", ({ Given, Then }) => {
+        Given('a course whose week 1 has the icon "uil:flask" in the bare colour 398126', () => {
+          fs = new MemoryFileSystem({
+            "course.md": "# Web Development\n",
+            "netlify.toml": '[build]\n  publish = "json"\n',
+            "topic-01/topic.md": "---\nicon:\n  type: uil:flask\n  color: 398126\n---\n\n# Week 1\n",
+          });
+        });
+        Then("the card for {string} shall show the icon {string} in {string}", (_, folder: string, icon: string, colour: string) => showsIcon(folder, icon, colour));
+      });
+      RuleScenario("The picture setting offers a typed name and a colour", ({ Given, Then, And }) => {
+        let row = "";
+        Given("how the card's picture setting is drawn", () => {
+          row = readFileSync("src/ui/components/CardPicture.svelte", "utf8");
+        });
+        Then("it shall offer an Iconify name to type, and a colour beside the icon grid", () => {
+          expect(row).toContain("{ICON_WORDS.byName}");
+          expect(row).toContain('<input type="color" bind:value={colour}');
+          expect(row).toContain('onIcon?.(icon, tinted ? colour : "")');
+        });
+        And("it shall name the icon and its colour", () => expect(row).toContain("`${icon.icon}, in ${icon.colour}`"));
+      });
+    },
+  );
+
+  Rule("If a typed icon name isn't an Iconify name or a colour isn't one Tutors can draw, then the Studio shall say how to write it and propose no plan.", ({ RuleScenario }) => {
+    RuleScenario("A name without its set, and a colour that isn't one", ({ Given, When, Then, And }) => {
+      Given(given, course);
+      When("the lecturer types the icon {string} for {string}", (_, icon: string, folder: string) => iconRun(folder, icon));
+      Then("the command shall print the words for {string} not being an Iconify name", (_, name: string) => expect(lines.join("\n")).toContain(ICON_WORDS.notAName(name)));
+      When("the lecturer gives {string} the icon {string} in {string}", (_, folder: string, icon: string, colour: string) => iconRun(folder, icon, colour));
+      Then("the command shall print the words for {string} not being a colour", (_, text: string) => expect(lines.join("\n")).toContain(ICON_WORDS.notAColour(text)));
+      And("nothing in the course shall have changed", unchanged);
+    });
+  });
+
+  Rule(
+    "The Studio shall write a colour with the course's own icon, currentColor when the lecturer chose none, since Tutors shows a course's icon only when it has a colour.",
+    ({ RuleScenario }) => {
+      RuleScenario("The course's icon, with and without a colour", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer types the icon {string} for the course", (_, icon: string) => iconRun("", icon));
+        Then("{string} shall begin with the icon {string} in {string}", (_, path: string, icon: string, colour: string) => iconAt(path, icon, colour));
+        And("the card for the course shall show the icon {string} with no colour", (_, icon: string) => showsIcon("", icon));
+        When("the lecturer gives the course the icon {string} in {string}", (_, icon: string, colour: string) => iconRun("", icon, colour));
+        Then("{string} shall begin with the icon {string} in {string} at last", (_, path: string, icon: string, colour: string) => iconAt(path, icon, colour));
+      });
+    },
+  );
   const saveSettings = async (_: unknown, words: string) => {
     lines = [];
     await runHeadless(authoring(), "settings", (line) => lines.push(line), words);
