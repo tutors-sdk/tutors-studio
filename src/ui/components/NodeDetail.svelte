@@ -17,6 +17,7 @@
   import { VIDEO_KINDS, type CardVideo as CardVideoNow } from "../../domain/card-video.ts";
   import CardThumb from "./CardThumb.svelte";
   import CourseDetailsForm from "./CourseDetails.svelte";
+  import CourseSettingsForm from "./CourseSettings.svelte";
   import OutcomesForm from "./Outcomes.svelte";
   import ItemOutcomes from "./ItemOutcomes.svelte";
   import TermView from "./TermView.svelte";
@@ -383,6 +384,10 @@
 
   {#if arrange && node.path === "" && details}
     <CourseDetailsForm {details} onSave={(wanted) => arrange.onPropose(arrange.planDetails(wanted))} />
+    {#if arrange.settings && arrange.planSettings}
+      {@const planSettings = arrange.planSettings}
+      <CourseSettingsForm read={arrange.settings} reading={arrange.root} onSave={(wanted) => arrange.onPropose(planSettings(wanted))} />
+    {/if}
     {#if arrange.outcomes}
       {@const outcomes = arrange.outcomes}
       <OutcomesForm
