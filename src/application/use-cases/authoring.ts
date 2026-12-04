@@ -36,6 +36,7 @@ import type { MarkdownPort } from "../ports/markdown.ts";
 import type { TelemetryPort } from "../ports/telemetry.ts";
 import { applyPlan } from "./apply-plan.ts";
 import { courseDetailsUseCases } from "./course-details.ts";
+import { courseEnrollmentUseCases } from "./course-enrollment.ts";
 import { outcomeUseCases } from "./outcomes.ts";
 import { termUseCases } from "./term.ts";
 import type { EngagementPort, WeekEngagement } from "../ports/engagement.ts";
@@ -135,6 +136,7 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
   const { cardOf, cardPages, planCard } = cardUseCases(deps);
   return {
     ...courseDetailsUseCases(deps),
+    ...courseEnrollmentUseCases(deps),
     ...outcomeUseCases(deps),
     ...termUseCases(deps),
     /** Each week's figures by its folder, only for weeks the course still has; null with no figures to show (STU-0200, STU-0201). */

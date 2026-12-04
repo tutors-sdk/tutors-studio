@@ -7,6 +7,7 @@ import type { Plan } from "../../domain/plan.ts";
 import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
 import type { CourseSettings } from "../../domain/course-settings.ts";
+import type { Enrollment } from "../../domain/enrollment.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
@@ -118,6 +119,10 @@ export interface AuthoringPort {
   courseSettings(): Promise<CourseSettings>;
   /** The plan that writes the course's links and settings, or why it can't (STU-0535 to STU-0538). */
   planSettings(wanted: CourseSettings): Promise<ArrangePlan>;
+  /** Who may see the course: sign-in, the catalogue and the people enrollment.yaml lists (STU-0540). Reads only. */
+  courseEnrollment(): Promise<Enrollment>;
+  /** The plan that sets who may see the course, or why it can't (STU-0541 to STU-0543). */
+  planEnrollment(wanted: Enrollment): Promise<ArrangePlan>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */

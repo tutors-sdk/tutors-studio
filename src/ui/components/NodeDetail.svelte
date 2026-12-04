@@ -18,6 +18,7 @@
   import CardThumb from "./CardThumb.svelte";
   import CourseDetailsForm from "./CourseDetails.svelte";
   import CourseSettingsForm from "./CourseSettings.svelte";
+  import EnrollmentForm from "./EnrollmentForm.svelte";
   import OutcomesForm from "./Outcomes.svelte";
   import ItemOutcomes from "./ItemOutcomes.svelte";
   import TermView from "./TermView.svelte";
@@ -387,6 +388,10 @@
     {#if arrange.settings && arrange.planSettings}
       {@const planSettings = arrange.planSettings}
       <CourseSettingsForm read={arrange.settings} reading={arrange.root} onSave={(wanted) => arrange.onPropose(planSettings(wanted))} />
+    {/if}
+    {#if showFileNames && arrange.enrollment && arrange.planEnrollment}
+      {@const planEnrollment = arrange.planEnrollment}
+      <EnrollmentForm read={arrange.enrollment} reading={arrange.root} onSave={(wanted) => arrange.onPropose(planEnrollment(wanted))} />
     {/if}
     {#if arrange.outcomes}
       {@const outcomes = arrange.outcomes}

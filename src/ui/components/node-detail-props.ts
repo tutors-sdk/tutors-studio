@@ -1,5 +1,6 @@
 // What the week, item and course-home view (NodeDetail.svelte) is given: the node, its plans, and the steps behind each panel.
 import type { CourseSettings } from "../../domain/course-settings.ts";
+import type { Enrollment } from "../../domain/enrollment.ts";
 import type { MapNode, WeekState } from "../../domain/course-map.ts";
 import type { Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
@@ -57,6 +58,9 @@ export type NodeArrange = {
   /** The course's links and settings (STU-0535 to STU-0538); absent, they aren't offered. */
   settings?: () => Promise<CourseSettings>;
   planSettings?: (wanted: CourseSettings) => Promise<ArrangePlan>;
+  /** Who may see the course (STU-0540 to STU-0543), offered in Advanced mode only; absent, it isn't offered. */
+  enrollment?: () => Promise<Enrollment>;
+  planEnrollment?: (wanted: Enrollment) => Promise<ArrangePlan>;
   cardPicture: (folder: string) => Promise<CardPicture>;
   /** The cards inside a folder, drawn on its list (STU-0492); absent, the list shows each kind's usual icon. */
   cardPictures?: (folder: string) => Promise<Record<string, CardPicture>>;
