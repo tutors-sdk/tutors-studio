@@ -235,6 +235,17 @@ Feature: Adding to a course in the lecturer's own words
       When the lecturer accepts the plan
       Then "topic-01/side-01" shall show as a "Side unit" titled "Extras"
 
+  @stu-0552 @ears-optional
+  Rule: Where a lecturer leaves a side panel's title empty, the Studio shall make the side panel with an empty side.md, so Tutors shows it with no heading, as tutors-starter's side unit.
+
+    Scenario: The tutors-starter's untitled side unit
+      Given a course whose topic-01 is titled "Week 1" and already holds lab-01
+      When the lecturer adds a "Side panel" called "" to "topic-01"
+      Then the plan shall make "topic-01/side-01" with "side.md"
+      When the lecturer accepts the plan
+      Then "topic-01/side-01/side.md" shall be empty
+      And the course shall have no errors
+
   @stu-0529 @ears-state
   Rule: While a group or side panel sits in a week, the Studio shall offer to add lectures, labs, readings, links, code repositories and video links to it, as to the week, and make a folder in it that students can't see into one of those.
 

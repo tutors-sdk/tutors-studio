@@ -425,6 +425,20 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
+    "Where a lecturer leaves a side panel's title empty, the Studio shall make the side panel with an empty side.md, so Tutors shows it with no heading, as tutors-starter's side unit.",
+    ({ RuleScenario }) => {
+      RuleScenario("The tutors-starter's untitled side unit", ({ Given, When, Then, And }) => {
+        Given('a course whose topic-01 is titled "Week 1" and already holds lab-01', weekOne);
+        When("the lecturer adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} with {string}", makes);
+        When("the lecturer accepts the plan", accept);
+        Then("{string} shall be empty", (_, path: string) => expect(fs.snapshot()[path]).toBe(""));
+        And("the course shall have no errors", noErrors);
+      });
+    },
+  );
+
+  Rule(
     "While a group or side panel sits in a week, the Studio shall offer to add lectures, labs, readings, links, code repositories and video links to it, as to the week, and make a folder in it that students can't see into one of those.",
     ({ RuleScenario }) => {
       RuleScenario("A lecture and a lab in a group, and a reading in a side panel", ({ Given, When, Then, And }) => {
