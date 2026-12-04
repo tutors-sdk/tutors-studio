@@ -26,6 +26,7 @@ import {
   type CourseDetails,
 } from "../../domain/course-details.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
+import { LAB_CARD_FOLDER, isLabCardPicture, labCardPictureName } from "../../domain/lab-steps.ts";
 import { type CourseSettings, SETTINGS_WORDS, settingsChanges, settingsFrom, withSetting } from "../../domain/course-settings.ts";
 import { readVideoFile, VIDEO_FILE, VIDEO_KINDS, VIDEO_WORDS, videoFile, videoLine, type CardVideo } from "../../domain/card-video.ts";
 import type { DroppedFile } from "../../domain/material.ts";
@@ -52,9 +53,22 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
   /** Where a folder's icon is set: properties.yaml for the course, else its card's page. */
   const settingsOf = (folder: CourseFolder) => (folder.path === "" ? PROPERTIES : rules.descriptorOf(folder));
 
+  /**
+   * The pictures that are a folder's card picture. A lab's is img/main.*, as Tutors reads it; the pictures beside its
+   * steps and in img/ are what the steps show, so a card change never touches them (STU-0551).
+   */
+  async function cardPictureFiles(folder: CourseFolder): Promise<{ name: string; path: string }[]> {
+    if (folder.kind !== "lab") return folder.files.filter((file) => isPicture(file.name));
+    const pictures = joined(folder.path, LAB_CARD_FOLDER);
+    if (!(await fs.exists(pictures))) return [];
+    return (await fs.list(pictures))
+      .filter((entry) => entry.kind === "file" && isLabCardPicture(entry.name))
+      .map((entry) => ({ name: entry.name, path: `${pictures}/${entry.name}` }));
+  }
+
   /** What a folder's card shows, with the picture's image to draw (STU-0492) and the icon's name when its settings give one. */
   async function pictureOf(folder: CourseFolder): Promise<CardPicture> {
-    const picture = folder.files.find((file) => isPicture(file.name));
+    const picture = (await cardPictureFiles(folder))[0];
     if (picture !== undefined) {
       const bytes = await fs.read(picture.path);
       return bytes.length <= DRAWN_PICTURE_BYTES ? { kind: "picture", name: picture.name, image: pictureImage(picture.name, bytes) } : { kind: "picture", name: picture.name };
@@ -156,10 +170,10 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       if (!isPicture(file.path)) return { ok: false, message: notAPicture(file.path) };
       const folder = findFolder(await rules.buildTree(fs), path);
       if (folder === undefined || (path !== "" && folder.kind === null)) return { ok: false, message: `Studio can't find "${path}" in this course.` };
-      const name = pictureName(file.path);
+      const name = folder.kind === "lab" ? labCardPictureName(file.path) : pictureName(file.path);
       const ops: FileOp[] = [];
       const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
-      for (const old of folder.files.filter((candidate) => isPicture(candidate.name))) {
+      for (const old of await cardPictureFiles(folder)) {
         const to = binName(old.name, binned);
         binned.add(to);
         ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
@@ -172,7 +186,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
         if (without !== text) ops.push({ op: "write", path: settings, content: encode(without) });
       }
       const where = path === "" ? "the course" : `"${folder.title ?? folder.name}"`;
-      return { ok: true, plan: { id: deps.newId(), summary: `Show ${name} on the card for ${where}`, ops }, notes: [], select: path };
+      return { ok: true, plan: { id: deps.newId(), summary: `Show ${name.split("/").pop()} on the card for ${where}`, ops }, notes: [], select: path };
     },
 
     /**
@@ -190,7 +204,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       if (settings === undefined) return { ok: false, message: `Studio can't find the card page for "${folder.title ?? folder.name}".` };
       const ops: FileOp[] = [];
       const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
-      for (const old of folder.files.filter((candidate) => isPicture(candidate.name))) {
+      for (const old of await cardPictureFiles(folder)) {
         const to = binName(old.name, binned);
         binned.add(to);
         ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
@@ -255,7 +269,7 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       if (folder === undefined || (path !== "" && folder.kind === null)) return { ok: false, message: `Studio can't find "${path}" in this course.` };
       const ops: FileOp[] = [];
       const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
-      for (const old of folder.files.filter((candidate) => isPicture(candidate.name))) {
+      for (const old of await cardPictureFiles(folder)) {
         const to = binName(old.name, binned);
         binned.add(to);
         ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });

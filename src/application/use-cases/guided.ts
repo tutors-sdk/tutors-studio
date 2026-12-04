@@ -4,7 +4,7 @@ import { buildCourseMap, type CourseFolder, type MapNode } from "../../domain/co
 import { isPicture } from "../../domain/course-details.ts";
 import { guideWeeks, guidedKinds, isStarterDeck, startingWeekTitle, uploadFor, uploadWords, type GuideWeek } from "../../domain/guided.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
-import { isStep, ownStepName, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
+import { LAB_CARD_FOLDER, isLabCardPicture, isStep, labCardPictureName, ownStepName, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import { hasTemplateStarterText } from "../../domain/templates.ts";
@@ -127,7 +127,21 @@ export function guidedUseCases(deps: { fs: FileSystemPort; rules: CourseRulesPor
     };
     // Every other file goes beside the steps under a clean name; the steps' links follow it, and
     // placedForTutors then moves all but the pictures into the lab's archives/ (ADR 0040).
-    const renames = others.map((file) => ({ file, from: baseOf(file.path), to: free(attachmentName(baseOf(file.path))) }));
+    // Pictures go in the lab's img/ folder, as tutors-starter keeps them, with main.* as the lab's card picture
+    // (STU-0550); a step's "img/x.png" link then finds its picture, and a bare "x.png" link is pointed there.
+    const pictureNames = new Set((await fs.exists(`${folder.path}/${LAB_CARD_FOLDER}`)) ? (await fs.list(`${folder.path}/${LAB_CARD_FOLDER}`)).map((entry) => entry.name) : []);
+    const freePicture = (name: string) => {
+      if (isLabCardPicture(name)) return labCardPictureName(name);
+      const dot = name.lastIndexOf(".");
+      let candidate = name;
+      for (let n = 2; pictureNames.has(candidate); n++) candidate = `${name.slice(0, dot)}-${n}${name.slice(dot)}`;
+      pictureNames.add(candidate);
+      return `${LAB_CARD_FOLDER}/${candidate}`;
+    };
+    const renames = others.map((file) => {
+      const from = baseOf(file.path);
+      return { file, from, to: isPicture(from) ? freePicture(attachmentName(from)) : free(attachmentName(from)) };
+    });
     for (const page of pages) {
       const markdown = decode(page.bytes);
       const stepTitle = pageTitle(page.path, markdown);

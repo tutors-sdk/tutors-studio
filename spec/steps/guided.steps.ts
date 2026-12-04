@@ -227,6 +227,67 @@ describeFeature(feature, ({ Rule }) => {
     },
   );
 
+  const starterLab = async (_: unknown, page: string, linked: string, bare: string, main: string, a: string, b: string, week: number) =>
+    upload(await labOf(week), [file(page, `# Objectives\n\n![two](${linked}) and ![three](${bare})\n`), file(main), file(a), file(b)]);
+  const onlyBinned = async (_: unknown, name: string) => {
+    const lab = await labOf(1);
+    expect(
+      ops()
+        .filter((op) => op.op === "move")
+        .map((op) => (op.op === "move" ? op.from : "")),
+    ).toEqual([`${lab}/${name}`]);
+  };
+
+  Rule(
+    "When a lecturer uploads pictures to a lab, the Studio shall put them in the lab's img folder, as tutors-starter keeps them, with main as the lab's card picture, and point the steps' links there.",
+    ({ RuleScenario }) => {
+      RuleScenario("The tutors-starter's first lab, with its pictures", ({ Given, When, Then, And }) => {
+        Given("a new course of 2 weeks, each with a lecture and a lab", newCourse);
+        When("the lecturer uploads {string} linking {string} and {string}, {string}, {string} and {string} to the lab of week {int}", starterLab);
+        Then("the plan shall write {string}, {string} and {string} into the lab of week {int}", async (_, a: string, b: string, c: string, week: number) => {
+          const lab = await labOf(week);
+          for (const name of [a, b, c]) writesInto(lab, name);
+        });
+        And("the step {string} shall link {string} and {string}", async (_, step: string, a: string, b: string) => {
+          const lab = await labOf(1);
+          const page = decoder.decode(writes().find((op) => op.path === `${lab}/${step}`)!.content);
+          expect(page).toContain(`](${a})`);
+          expect(page).toContain(`](${b})`);
+        });
+        When("the lecturer accepts the plan", accept);
+        Then("the lab's card shall show the picture {string}", async (_, name: string) =>
+          expect(await authoring.cardPicture(await labOf(1))).toMatchObject({ kind: "picture", name }),
+        );
+        And("the course shall have no errors", noErrors);
+      });
+    },
+  );
+
+  Rule(
+    "When a lecturer chooses a picture or an icon for a lab's card, the Studio shall change only the lab's img/main picture and leave the pictures its steps show.",
+    ({ RuleScenario }) => {
+      RuleScenario("An icon for a lab whose steps show pictures", ({ Given, When, Then, And }) => {
+        Given("a new course of 2 weeks, each with a lecture and a lab", newCourse);
+        And(
+          "the lecturer has uploaded {string} linking {string} and {string}, {string}, {string} and {string} to the lab of week {int}",
+          async (...args: [unknown, string, string, string, string, string, string, number]) => {
+            await starterLab(...args);
+            await accept();
+          },
+        );
+        When("the lecturer chooses the icon {string} for the lab of week {int}", async (_, icon: string, week: number) => {
+          planned = await authoring.planIcon(await labOf(week), icon);
+        });
+        Then("the plan shall move only {string} to the bin", onlyBinned);
+        When("the lecturer chooses the picture {string} for the lab of week {int}", async (_, name: string, week: number) => {
+          planned = await authoring.planPicture(await labOf(week), file(name));
+        });
+        Then("the plan shall write {string} into the lab of week {int}", async (_, name: string, week: number) => writesInto(await labOf(week), name));
+        And("the plan shall move only {string} to the bin", onlyBinned);
+      });
+    },
+  );
+
   Rule("When a lecturer uploads to a reading, the Studio shall make a Markdown page the reading and attach every other file with a link from it.", ({ RuleScenario }) => {
     RuleScenario("A reading page and a Word handout", ({ Given, When, Then, And }) => {
       const page = () => decoder.decode(writes().find((op) => op.path === "topic-01/note-01/note.md")!.content);
