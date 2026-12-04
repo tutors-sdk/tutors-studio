@@ -264,7 +264,7 @@ describeFeature(feature, ({ Rule }) => {
   );
 
   Rule(
-    "When a lecturer chooses a picture or an icon for a lab's card, the Studio shall change only the lab's img/main picture and leave the pictures its steps show.",
+    "When a lecturer chooses a picture or an icon for a lab's card, the Studio shall replace only the lab's img/main picture for a picture, keep img/main for an icon, since Tutors shows the icon and titles the lab by img/main, and leave the pictures its steps show.",
     ({ RuleScenario }) => {
       RuleScenario("An icon for a lab whose steps show pictures", ({ Given, When, Then, And }) => {
         Given("a new course of 2 weeks, each with a lecture and a lab", newCourse);
@@ -278,7 +278,7 @@ describeFeature(feature, ({ Rule }) => {
         When("the lecturer chooses the icon {string} for the lab of week {int}", async (_, icon: string, week: number) => {
           planned = await authoring.planIcon(await labOf(week), icon);
         });
-        Then("the plan shall move only {string} to the bin", onlyBinned);
+        Then("the plan shall move nothing to the bin", () => expect(ops().filter((op) => op.op === "move")).toEqual([]));
         When("the lecturer chooses the picture {string} for the lab of week {int}", async (_, name: string, week: number) => {
           planned = await authoring.planPicture(await labOf(week), file(name));
         });

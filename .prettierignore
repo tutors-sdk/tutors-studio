@@ -6,3 +6,6 @@ pnpm-lock.yaml
 vendor
 .claude
 src/adapters/tutors-cards/bundled/catalogue-cards.json
+
+# tutors-starter's own pages, uploaded as they are by the starter rebuild test
+tests/fixtures/tutors-starter/uploads/

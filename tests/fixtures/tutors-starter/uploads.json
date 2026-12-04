@@ -1,0 +1,11 @@
+{
+  "lab-01": ["00.Lab-01.md", "01.01.md", "01.png", "02.02.md", "02.png", "03.03.md", "03.png", "04.04.md", "04.png", "05.05.md", "06.06.md", "07.Exercises.md", "main.png"],
+  "lab-01b": ["00.Lab-01.md", "01.01.md", "01.jpg", "02.02.md", "02.jpg", "03.03.md", "03.png", "04.04.md", "04.png", "05.05.md", "05.Exercises.md", "06.Exercises.md", "main.png"],
+  "lab-03": ["00.Lab-03.md", "01.01.md", "01.jpg", "02.02.md", "02.jpg", "03.03.md", "03.jpg", "04.04.md", "04.jpg", "05.05.md", "05.jpg", "06.Exercises.md", "main.png"],
+  "lab-04": ["00.Lab-04.md", "01.01.md", "01.jpg", "02.02.md", "02.jpg", "03.03.md", "03.jpg", "04.04.md", "04.jpg", "05.05.md", "05.jpg", "06.Exercises.md", "main.png"],
+  "lab-05": ["00.Lab-05.md", "01.01.md", "01.jpg", "02.02.md", "02.jpg", "03.03.md", "03.jpg", "04.04.md", "04.jpg", "05.05.md", "05.jpg", "06.Exercises.md", "main.png"],
+  "lab-06": ["00.Lab-06.md", "01.01.md", "01.jpg", "02.02.md", "02.jpg", "03.03.md", "03.jpg", "04.04.md", "04.jpg", "05.05.md", "05.jpg", "06.Exercises.md", "main.png"],
+  "note-1": ["01.png", "02.png", "03.png", "04.png", "note.md"],
+  "note-2": ["my-note.md"],
+  "note-ex": ["01.jpg", "01.png", "02.jpg", "02.png", "03.jpg", "03.png", "04.jpg", "note.md"]
+}
