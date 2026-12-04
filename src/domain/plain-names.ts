@@ -13,13 +13,15 @@ export interface PlainKind {
   /** Other words lecturers use for the same thing. */
   also: string[];
   /** The kind Tutors reads from the folder's name. */
-  kind: "topic" | "unit" | "talk" | "lab" | "note" | "web" | "github" | "panelvideo";
+  kind: "topic" | "unit" | "side" | "talk" | "lab" | "note" | "web" | "github" | "panelvideo";
   /** Where it goes: a week goes in the course or a unit, everything else in a week. */
   goesIn: "course" | "week";
   /** What it needs beyond a title: a web address, a repository, a video's address, or nothing. */
   address: "none" | "web" | "github" | "video";
   /** A lecture written as slides: it starts with a Marp deck of several slides to write over. */
   deck?: true;
+  /** A group or side panel in a week: it holds the week's lectures and labs, so it never goes inside another (STU-0527, STU-0528). */
+  holds?: true;
 }
 
 /** What a lecturer can add by name, in the order the picker shows them. */
@@ -31,6 +33,8 @@ export const plainKinds: readonly PlainKind[] = [
   { word: "Link", also: ["Website", "Web link"], kind: "web", goesIn: "week", address: "web" },
   { word: "Code repository", also: ["Repository", "Repo", "GitHub"], kind: "github", goesIn: "week", address: "github" },
   { word: "Video link", also: ["Video", "YouTube", "Recording"], kind: "panelvideo", goesIn: "week", address: "video" },
+  { word: "Group", also: ["Group of cards", "Unit in a topic"], kind: "unit", goesIn: "week", address: "none", holds: true },
+  { word: "Side panel", also: ["Side unit", "Sidebar"], kind: "side", goesIn: "week", address: "none", holds: true },
   { word: "Topic", also: ["Week", "Module"], kind: "topic", goesIn: "course", address: "none" },
   { word: "Section", also: ["Unit", "Part", "Block"], kind: "unit", goesIn: "course", address: "none" },
 ];
@@ -58,7 +62,7 @@ const stepFile = (title: string) => `00.${stepName(title)}.md`;
  */
 export function plainFolder(plain: PlainKind, title: string, taken: readonly string[]): string {
   const numbered = nextItemFolder(plain.kind, taken);
-  const slug = plain.kind === "topic" || plain.kind === "unit" ? "" : slugify(title);
+  const slug = plain.kind === "topic" || plain.kind === "unit" || plain.kind === "side" ? "" : slugify(title);
   return slug === "" ? numbered : `${numbered}-${slug}`;
 }
 
@@ -69,7 +73,9 @@ export function plainFiles(plain: PlainKind, title: string, address: string): { 
     case "topic":
       return [{ path: "topic.md", content: `${heading}\nWhat students learn in this topic.\n` }];
     case "unit":
-      return [{ path: "unit.md", content: `${heading}\nThe topics this section groups.\n` }];
+      return [{ path: "unit.md", content: plain.holds ? `${heading}\nThe lectures and labs this group holds.\n` : `${heading}\nThe topics this section groups.\n` }];
+    case "side":
+      return [{ path: "side.md", content: `${heading}\nWhat students keep beside the topic.\n` }];
     case "panelvideo":
       return [
         { path: "panelvideo.md", content: heading },
@@ -147,7 +153,8 @@ export const unknownWord = (word: string): string =>
     .join(", ")} or ${plainKinds[plainKinds.length - 1].word}.`;
 
 /** The words a folder students can't see can be made into: the kinds Tutors shows from a folder's files alone. */
-export const visibleKinds = (scope: "week" | "course"): readonly PlainKind[] => plainKinds.filter((plain) => plain.goesIn === scope && plain.address === "none" && !plain.deck);
+export const visibleKinds = (scope: "week" | "course"): readonly PlainKind[] =>
+  plainKinds.filter((plain) => plain.goesIn === scope && plain.address === "none" && !plain.deck && !plain.holds);
 
 /** A title from a folder's own name: "css_grid-practical" reads "css grid practical". */
 export const titleFromFolder = (name: string): string => name.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();

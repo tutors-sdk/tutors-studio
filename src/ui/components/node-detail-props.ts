@@ -119,7 +119,7 @@ export interface NodeDetailProps {
   savedNow?: string[];
   onWrite?: (path: string) => void;
   /** The week this item sits in, to go back to. */
-  parent?: { path: string; title: string } | null;
+  parent?: { path: string; title: string; kind?: string | null } | null;
   onSelect?: (path: string) => void;
   /** Files from My files to plan as dropped here, and putting a file left in the tray in a week (feature 5). */
   incoming?: DroppedFile[] | null;

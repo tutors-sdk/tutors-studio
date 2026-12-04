@@ -29,6 +29,12 @@ export class CourseSession {
 
   readonly selectedNode = $derived(this.view === null ? null : find(this.view.map, this.selected));
   readonly parentNode = $derived(this.view === null || this.selected === "" ? null : find(this.view.map, parentOf(this.selected)));
+  /** The folder above the one on screen, for its Back button and what it holds; null at the top of the course. */
+  readonly parentLink = $derived(
+    this.selected !== "" && this.parentNode && this.parentNode.path !== ""
+      ? { path: this.parentNode.path, title: this.parentNode.title ?? this.parentNode.name, kind: this.parentNode.kind }
+      : null,
+  );
   readonly errors = $derived(this.view?.findings.filter((finding) => finding.severity === "error").length ?? 0);
   /** Every apply refreshes the view, so reading it here lists each change as soon as it is made (STU-0092). */
   get history(): HistoryEntry[] {
@@ -42,14 +48,22 @@ export class CourseSession {
           { path: "", title: "The top of the course" },
           ...flatten(this.view.map)
             .filter((node) => !node.excluded && CONTAINERS.includes(node.kind ?? ""))
-            .map((node) => ({ path: node.path, title: node.title ?? node.name })),
+            .map((node) => {
+              const title = node.title ?? node.name;
+              // A group or side panel in a week is named with its week, so "Unit One" in two weeks can be told apart.
+              const week = node.kind === "unit" || node.kind === "side" ? find(this.view!.map, parentOf(node.path)) : null;
+              return { path: node.path, title: week?.kind === "topic" ? `${week.title ?? week.name}: ${title}` : title };
+            }),
         ],
   );
   /** Where a folder Tutors leaves out sits: in a week it can become a lecture, lab or reading; in the course or a unit, a week. */
   readonly visibleScope = $derived.by((): "week" | "course" | null => {
     const holder = this.parentNode;
     if (!holder || holder.excluded) return null;
-    return holder.kind === "topic" ? "week" : ["course", "unit", "side"].includes(holder.kind ?? "") ? "course" : null;
+    if (holder.kind === "topic") return "week";
+    // A group or side panel in a week holds lectures and labs, like the week (STU-0529).
+    if ((holder.kind === "unit" || holder.kind === "side") && this.view !== null && find(this.view.map, parentOf(holder.path))?.kind === "topic") return "week";
+    return ["course", "unit", "side"].includes(holder.kind ?? "") ? "course" : null;
   });
 
   /** The guide through this course (ADR 0071): it lasts as long as the course is open, whatever is on screen. */

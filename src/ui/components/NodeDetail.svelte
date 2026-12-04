@@ -72,7 +72,11 @@
   const shownFindings = $derived(showFileNames ? node.findings : lecturerFindings(node.findings));
   const mustFix = $derived(node.findings.filter((finding) => finding.severity === "error").length);
   const takesMaterial = $derived(!node.excluded && (node.kind === "topic" || node.path === ""));
-  const addsTo = $derived(node.excluded ? null : node.kind === "topic" ? "week" : node.path === "" || node.kind === "unit" || node.kind === "side" ? "course" : null);
+  /** A group or side panel inside a week holds the week's lectures and labs; one at the top of the course holds weeks (STU-0529). */
+  const inWeek = $derived((node.kind === "unit" || node.kind === "side") && parent?.kind === "topic");
+  const addsTo = $derived(
+    node.excluded ? null : node.kind === "topic" ? "week" : inWeek ? "group" : node.path === "" || node.kind === "unit" || node.kind === "side" ? "course" : null,
+  );
   const arrangeable = (item: MapNode) => arrange !== undefined && item.kind !== null && item.path !== "" && !item.excluded;
   /** The row a drag is over, and where on it the drop would land (STU-0144, STU-0145). */
   let dropTarget = $state<{ path: string; place: DropPlace } | null>(null);

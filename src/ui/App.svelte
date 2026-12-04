@@ -125,7 +125,6 @@
   const home = new TutorsHome(() => tutors);
   const selected = $derived(session?.selected ?? "");
   const selectedNode = $derived(session?.selectedNode ?? null);
-  const parentNode = $derived(session?.parentNode ?? null);
   const errors = $derived(session?.errors ?? 0);
   const notice = $derived(session?.notice ?? "");
   const startSession = (opened: OpenedCourse) =>
@@ -493,7 +492,7 @@
           savedNow={session.savedNow}
           onEdit={features.markdownEditor ? editPage : undefined}
           onWrite={writePage}
-          parent={selectedNode.path !== "" && parentNode && parentNode.path !== "" ? { path: parentNode.path, title: parentNode.title ?? parentNode.name } : null}
+          parent={session?.parentLink ?? null}
           onSelect={selectNode}
           arrange={nodeArrange(view.map, session, course.authoring)}
           onRollOver={course.rollOver ? rollOver : undefined}

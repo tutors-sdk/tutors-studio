@@ -380,4 +380,107 @@ describeFeature(feature, ({ Rule }) => {
       });
     },
   );
+
+  const groups = () => {
+    fs = new MemoryFileSystem({
+      "course.md": "# Web Development\n",
+      "netlify.toml": '[build]\n  publish = "json"\n',
+      "topic-01/topic.md": "# Week 1\n",
+      "topic-01/unit-01/unit.md": "# Unit One\n",
+      "topic-01/side-01/side.md": "# Extras\n",
+    });
+    before = fs.snapshot();
+    authoring = createAuthoring({ fs, rules: courseRules, assistant: noAssistant, telemetry: new LocalTelemetry(), newId: () => "plan-1" });
+  };
+  const addTo = (_: unknown, word: string, title: string, folder: string) => add(word, title, folder);
+  const makesNext = (_: unknown, folder: string, file: string) => makes(_, folder, file);
+
+  Rule(
+    "When a lecturer adds a group to a week by its plain name and a title, the Studio shall propose a plan that makes the next numbered unit folder in the week, with a unit.md titled as the lecturer typed it.",
+    ({ RuleScenario }) => {
+      RuleScenario("Two groups in Week 1, as tutors-starter's topics have", ({ Given, When, Then, And }) => {
+        Given('a course whose topic-01 is titled "Week 1" and already holds lab-01', weekOne);
+        When("the lecturer adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} with {string}", makes);
+        And("nothing shall have been written to the course", () => expect(fs.snapshot()).toEqual(before));
+        When("the lecturer accepts the plan", accept);
+        Then("{string} shall show as a {string} titled {string}", shows);
+        When("the lecturer then adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} next, with {string}", makesNext);
+      });
+    },
+  );
+
+  Rule(
+    "When a lecturer adds a side panel to a week by its plain name and a title, the Studio shall propose a plan that makes the next numbered side folder in the week, with a side.md titled as the lecturer typed it.",
+    ({ RuleScenario }) => {
+      RuleScenario("A side panel beside Week 1", ({ Given, When, Then }) => {
+        Given('a course whose topic-01 is titled "Week 1" and already holds lab-01', weekOne);
+        When("the lecturer adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} with {string}", makes);
+        When("the lecturer accepts the plan", accept);
+        Then("{string} shall show as a {string} titled {string}", shows);
+      });
+    },
+  );
+
+  Rule(
+    "While a group or side panel sits in a week, the Studio shall offer to add lectures, labs, readings, links, code repositories and video links to it, as to the week, and make a folder in it that students can't see into one of those.",
+    ({ RuleScenario }) => {
+      RuleScenario("A lecture and a lab in a group, and a reading in a side panel", ({ Given, When, Then, And }) => {
+        Given('a course whose Week 1 has a group "Unit One" and a side panel "Extras"', groups);
+        When("the lecturer adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} with {string}", makes);
+        When("the lecturer accepts the plan", accept);
+        And("the lecturer then adds a {string} called {string} to {string}", addTo);
+        Then("the plan shall make {string} next, with {string}", makesNext);
+        When("the lecturer accepts that plan too", accept);
+        And("the lecturer adds a {string} called {string} to {string} at last", addTo);
+        Then("the plan shall make {string} last, with {string}", makesNext);
+        When("the lecturer accepts the last plan", accept);
+        Then("the course shall have no errors", noErrors);
+        And("{string} shall show as a {string} titled {string}", shows);
+      });
+      RuleScenario("A loose folder in a group made into a lab", ({ Given, When, Then, And }) => {
+        Given('a course whose Week 1 has a group "Unit One" and a side panel "Extras"', groups);
+        And("the lecturer's own folder {string} in the group", async (_, folder: string) => {
+          await fs.write(`${folder}/steps.md`, new TextEncoder().encode("# Steps\n"));
+        });
+        When("the lecturer makes {string} a {string}", (_, folder: string, word: string) => make(folder, word));
+        Then("the plan shall move {string} to {string}", moves);
+      });
+      RuleScenario("The add form in a group offers what a week holds, but no group inside it", ({ Given, Then, And }) => {
+        let detail = "";
+        let form = "";
+        Given("how a group's add form chooses its words", () => {
+          detail = readFileSync("src/ui/components/NodeDetail.svelte", "utf8");
+          form = readFileSync("src/ui/components/AddItem.svelte", "utf8");
+        });
+        Then("a group in a week shall add with the group scope", () => {
+          expect(detail).toContain('const inWeek = $derived((node.kind === "unit" || node.kind === "side") && parent?.kind === "topic");');
+          expect(detail).toMatch(/inWeek \? "group"/);
+        });
+        And("the group scope shall offer the week's words but not {string} or {string}", (_, group: string, side: string) => {
+          expect(form).toContain('scope === "group" ? plain.goesIn === "week" && !plain.holds');
+          expect([plainKind(group)?.holds, plainKind(side)?.holds]).toEqual([true, true]);
+        });
+      });
+    },
+  );
+
+  Rule(
+    "If the lecturer adds a group or side panel inside a group, a side panel or anywhere but a week, then the Studio shall say it goes straight in a topic and propose no plan.",
+    ({ RuleScenario }) => {
+      RuleScenario("Groups only go straight in a week", ({ Given, When, Then, And }) => {
+        Given('a course whose Week 1 has a group "Unit One" and a side panel "Extras"', groups);
+        When("the lecturer adds a {string} called {string} to {string}", addTo);
+        Then("Studio shall say {string}", says);
+        When("the lecturer then adds a {string} called {string} to {string}", addTo);
+        Then("Studio shall also say {string}", says);
+        When("the lecturer adds a {string} called {string} to the course", (_, word: string, title: string) => add(word, title, ""));
+        Then("Studio shall say at last {string}", says);
+        And("nothing shall have been written to the course", () => expect(fs.snapshot()).toEqual(before));
+      });
+    },
+  );
 });

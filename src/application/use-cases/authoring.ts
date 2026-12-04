@@ -279,18 +279,28 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
       const plain = plainKind(word);
       if (plain === undefined) return { ok: false, message: unknownWord(word) };
       const find = (node: CourseFolder): CourseFolder | undefined => (node.path === folder ? node : node.children.map(find).find((found) => found !== undefined));
-      const parent = find(await rules.buildTree(fs));
+      const tree = await rules.buildTree(fs);
+      const parent = find(tree);
+      // A group or side panel in a week holds the week's lectures and labs, as tutors-starter's units do (STU-0529).
+      const above = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
+      const inWeekGroup =
+        (parent?.kind === "unit" || parent?.kind === "side") &&
+        (() => {
+          const holder = (node: CourseFolder): CourseFolder | undefined => (node.path === above ? node : node.children.map(holder).find((found) => found !== undefined));
+          return holder(tree)?.kind === "topic";
+        })();
       const fits =
         plain.goesIn === "week"
-          ? parent?.kind === "topic"
+          ? parent?.kind === "topic" || (inWeekGroup && !plain.holds)
           : plain.kind === "unit"
             ? parent?.kind === "course"
-            : parent?.kind === "course" || parent?.kind === "unit" || parent?.kind === "side";
+            : parent?.kind === "course" || ((parent?.kind === "unit" || parent?.kind === "side") && !inWeekGroup);
       if (!fits)
         return {
           ok: false,
-          message:
-            plain.goesIn === "week"
+          message: plain.holds
+            ? `A ${plain.word.toLowerCase()} goes straight in a topic, not inside another group or side panel.`
+            : plain.goesIn === "week"
               ? `A ${plain.word.toLowerCase()} goes in a topic. Open the topic and add it there.`
               : plain.kind === "unit"
                 ? "A section goes at the top of the course, and holds topics."
@@ -323,7 +333,9 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
       const own = parent?.children.find((child) => child.path === folder);
       if (parent === undefined || own === undefined) return { ok: false, message: "Studio can't find that folder any more. Check the course again." };
       if (own.kind !== null) return { ok: false, message: `Students already see this as a ${(labelFor(own.kind) ?? own.kind).toLowerCase()}.` };
-      const scope = parent.kind === "topic" ? "week" : ["course", "unit", "side"].includes(parent.kind ?? "") ? "course" : null;
+      const grand = parentPath === "" ? undefined : find(tree, parentPath.includes("/") ? parentPath.slice(0, parentPath.lastIndexOf("/")) : "");
+      const inWeek = parent.kind === "topic" || ((parent.kind === "unit" || parent.kind === "side") && grand?.kind === "topic");
+      const scope = inWeek ? "week" : ["course", "unit", "side"].includes(parent.kind ?? "") ? "course" : null;
       const offered = scope === null ? [] : visibleKinds(scope);
       if (!offered.includes(plain)) {
         if (offered.length === 0) return { ok: false, message: "This sits inside something students can't see. Sort that out first." };
