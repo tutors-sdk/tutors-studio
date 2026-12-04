@@ -6,6 +6,7 @@ import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-
 import { LocalTelemetry } from "../../src/adapters/telemetry/local/local-telemetry.ts";
 import { runHeadless, runPicture } from "../../src/adapters/cli/headless/headless.ts";
 import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
+import { VIDEO_WORDS } from "../../src/domain/card-video.ts";
 import { ICON_WORDS } from "../../src/domain/course-details.ts";
 import { readFileSync } from "node:fs";
 
@@ -157,6 +158,81 @@ describeFeature(feature, ({ Rule }) => {
     },
   );
 
+  const addsVideo = async (address: string, folder: string, start = "", end = "") => {
+    lines = [];
+    await runHeadless(authoring(), "video", (line) => lines.push(line), [folder, address, start, end].join(" ").trim());
+  };
+  const addVideo = (_: unknown, address: string, folder: string) => addsVideo(address, folder);
+  const addPart = (_: unknown, address: string, start: string, end: string, folder: string) => addsVideo(address, folder, start, end === "" ? "" : end);
+  const plays = async (_: unknown, folder: string, id: string) => expect((await authoring().cardVideo(folder))?.id).toBe(id);
+
+  Rule(
+    "When a lecturer adds a video to a lecture's, lab's or topic's card, the Studio shall show a plan that writes the video's id into the folder's videoid file, where Tutors gives the card a video button.",
+    ({ RuleScenario }) => {
+      RuleScenario("A YouTube video on a lecture", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer adds the video {string} to {string}", addVideo);
+        Then("the command shall print {string}", printed);
+        And("{string} shall read {string}", reads);
+        And("the card for {string} shall play {string}", plays);
+      });
+      RuleScenario("A HEAnet video on a topic", ({ Given, When, Then }) => {
+        Given(given, course);
+        When("the lecturer adds the video {string} to {string}", addVideo);
+        Then("{string} shall read {string}", reads);
+      });
+    },
+  );
+
+  Rule("When a lecturer gives a card's video a start or stop time, the Studio shall write the part to play after the video's id, as Tutors reads it.", ({ RuleScenario }) => {
+    RuleScenario("Part of a video, as tutors-starter plays it", ({ Given, When, Then, And }) => {
+      Given(given, course);
+      When("the lecturer adds the video {string} from {string} to {string} to {string}", addPart);
+      Then("the command shall print {string}", printed);
+      And("{string} shall read {string}", reads);
+    });
+  });
+
+  Rule("When a lecturer takes a card's video off, the Studio shall show a plan that moves its videoid file to the bin.", ({ RuleScenario }) => {
+    RuleScenario("Taking a lecture's video off", ({ Given, When, Then, And }) => {
+      Given(given, course);
+      And("the lecturer has added the video {string} to {string}", addVideo);
+      When("the lecturer takes the video off {string}", async (_, folder: string) => {
+        lines = [];
+        await runHeadless(authoring(), "video-off", (line) => lines.push(line), folder);
+      });
+      Then("the command shall print {string}", printed);
+      And("the course shall have {string}", has);
+      And("the card for {string} shall play no video", async (_, folder: string) => expect(await authoring().cardVideo(folder)).toBeNull());
+    });
+  });
+
+  Rule(
+    "If a lecturer gives a video an address Studio can't read, a time that isn't a time, or a stop before its start, then the Studio shall say what to give instead and change nothing.",
+    ({ RuleScenario }) => {
+      RuleScenario("Not a video's address", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer adds the video {string} to {string}", async (_, address: string, folder: string) => {
+          lines = [];
+          await runHeadless(authoring(), "video", (line) => lines.push(line), `${folder} ${address.replace(/\s+/g, "-")}`);
+        });
+        Then("the command shall print {string}", printed);
+        And("the course shall be as it was", unchanged);
+      });
+      RuleScenario("A stop before the start", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer adds the video {string} from {string} to {string} to {string}", addPart);
+        Then("the command shall print {string}", printed);
+        And("the course shall be as it was", unchanged);
+      });
+      RuleScenario("Not a time", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer adds the video {string} from {string} to {string} to {string}", addPart);
+        Then("the command shall say {string} is not a time for the start", (_, text: string) => expect(lines).toContain(VIDEO_WORDS.badTime("the start", text)));
+        And("the course shall be as it was", unchanged);
+      });
+    },
+  );
   const iconRun = async (folder: string, icon: string, colour = "") => {
     lines = [];
     await runHeadless(authoring(), "icon", (line) => lines.push(line), `${folder} ${icon}${colour === "" ? "" : ` ${colour}`}`.trim());

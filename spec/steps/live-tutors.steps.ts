@@ -290,6 +290,51 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
     },
   );
 
+  const liveInside = async (_: unknown, title: string) => {
+    aCourse(_, title);
+    theInsideReader();
+    await goesLive();
+  };
+  const servedAs = async (address: string, path: string, type: string) => {
+    const response = await fetch(`${address}/${path}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(type);
+  };
+
+  Rule(
+    "The Studio shall serve each file of the Tutors reader inside it, and of a course shown there, with the type its name gives, so the reader's PDF viewer opens a lecture's slides and a page's video plays.",
+    ({ RuleScenario }) => {
+      RuleScenario("Slides, a video and the PDF viewer's worker", ({ Given, Then, And }) => {
+        Given("a course called {string} live in the Tutors inside Studio", liveInside);
+        Then("the reader shall serve {string} as {string}", async (_, path: string, type: string) => {
+          writeFileSync(join(insideReader!, path), "export {}");
+          await servedAs(readerAddress(), path, type);
+        });
+        const courseServes = async (_: unknown, path: string, type: string) => {
+          mkdirSync(join(course, "json", path, ".."), { recursive: true });
+          writeFileSync(join(course, "json", path), "bytes");
+          await servedAs(courseAddress(), path, type);
+        };
+        And("the course shall serve {string} as {string}", courseServes);
+        And("a page's video {string} shall go as {string}", courseServes);
+      });
+    },
+  );
+
+  Rule("The Studio shall let the Tutors reader inside it load Adobe's PDF viewer, the reader's usual way to show slides, and no other script from the web.", ({ RuleScenario }) => {
+    RuleScenario("Adobe's viewer and nothing else", ({ Given, Then }) => {
+      Given("a course called {string} live in the Tutors inside Studio", liveInside);
+      Then("the reader's policy shall let scripts come only from the reader and {string}", async (_, origin: string) => {
+        const policy = (await fetch(link())).headers.get("content-security-policy") ?? "";
+        const scripts = policy
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("script-src "));
+        expect(scripts?.split(" ").slice(1)).toEqual(["'self'", "'unsafe-inline'", origin]);
+      });
+    });
+  });
+
   Rule(
     "If a lecturer asks to see the course in the Tutors inside Studio and this copy of Studio carries no Tutors reader, then the Studio shall show nothing and say to install Studio again.",
     ({ RuleScenario }) => {

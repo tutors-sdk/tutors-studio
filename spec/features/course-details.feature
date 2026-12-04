@@ -87,6 +87,62 @@ Feature: Course details and card pictures
       When the lecturer chooses the icon "fluent-color:trophy-24" for the course
       Then "properties.yaml" shall begin with the icon "fluent-color:trophy-24"
 
+  @stu-0523 @ears-event
+  Rule: When a lecturer adds a video to a lecture's, lab's or topic's card, the Studio shall show a plan that writes the video's id into the folder's videoid file, where Tutors gives the card a video button.
+
+    Scenario: A YouTube video on a lecture
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "https://www.youtube.com/watch?v=1MMnr8gRIkQ" to "topic-02/talk-01-css"
+      Then the command shall print 'Done: Play the video 1MMnr8gRIkQ on the card for "CSS".'
+      And "topic-02/talk-01-css/videoid" shall read "1MMnr8gRIkQ\n"
+      And the card for "topic-02/talk-01-css" shall play "1MMnr8gRIkQ"
+
+    Scenario: A HEAnet video on a topic
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "heanet=abc123" to "topic-01"
+      Then "topic-01/videoid" shall read "heanet=abc123\n"
+
+  @stu-0524 @ears-event
+  Rule: When a lecturer gives a card's video a start or stop time, the Studio shall write the part to play after the video's id, as Tutors reads it.
+
+    Scenario: Part of a video, as tutors-starter plays it
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "https://youtu.be/1MMnr8gRIkQ" from "6:52" to "19:33" to "topic-02/talk-01-css"
+      Then the command shall print 'Done: Play the video 1MMnr8gRIkQ, from 6:52 to 19:33 on the card for "CSS".'
+      And "topic-02/talk-01-css/videoid" shall read "1MMnr8gRIkQ?start=412&1173\n"
+
+  @stu-0525 @ears-event
+  Rule: When a lecturer takes a card's video off, the Studio shall show a plan that moves its videoid file to the bin.
+
+    Scenario: Taking a lecture's video off
+      Given a two-week course called "Web Development" by "Leigh"
+      And the lecturer has added the video "https://youtu.be/1MMnr8gRIkQ" to "topic-02/talk-01-css"
+      When the lecturer takes the video off "topic-02/talk-01-css"
+      Then the command shall print 'Done: Take the video off the card for "CSS".'
+      And the course shall have ".tutors-bin/videoid"
+      And the card for "topic-02/talk-01-css" shall play no video
+
+  @stu-0526 @ears-unwanted
+  Rule: If a lecturer gives a video an address Studio can't read, a time that isn't a time, or a stop before its start, then the Studio shall say what to give instead and change nothing.
+
+    Scenario: Not a video's address
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "http://example.com/my lecture" to "topic-02/talk-01-css"
+      Then the command shall print "Paste the video's address, like https://www.youtube.com/watch?v=… or https://youtu.be/…."
+      And the course shall be as it was
+
+    Scenario: A stop before the start
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "https://youtu.be/1MMnr8gRIkQ" from "10:00" to "2:00" to "topic-02/talk-01-css"
+      Then the command shall print "The video stops before it starts. Make the stop time later than the start."
+      And the course shall be as it was
+
+    Scenario: Not a time
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer adds the video "https://youtu.be/1MMnr8gRIkQ" from "soon" to "" to "topic-02/talk-01-css"
+      Then the command shall say "soon" is not a time for the start
+      And the course shall be as it was
+
   @stu-0531 @ears-event
   Rule: When a lecturer types an icon's Iconify name for a card, the Studio shall show a plan that writes that name into the card's settings, as for an icon chosen from the picker.
 

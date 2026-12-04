@@ -283,4 +283,28 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
       And("the helper shall say {string} when a course is made", (_, words: string) => expect(moments.find((moment) => moment.id === "created")?.say({} as never)).toBe(words));
     });
   });
+
+  Rule(
+    "When the lecturer gives a card in a topic a line about it in the starter wizard, the Studio shall write the line under the card's title on its page, where Tutors shows it on the card.",
+    ({ RuleScenario }) => {
+      RuleScenario("Slides and a link, each with its line", ({ Given, When, Then, And }) => {
+        Given("the lecturer's topics are {string}", topicsAre);
+        And(
+          "the slides in {string} are titled {string} with the line {string}",
+          (_, title: string, called: string, line: string) => void Object.assign(slidesIn(title), { title: called, summary: line }),
+        );
+        And(
+          "{string} has a link {string} to {string} with the line {string}",
+          (_, title: string, called: string, url: string, line: string) => void addItem(title, "link", { title: called, url, summary: line }),
+        );
+        When("the lecturer creates {string} in the wizard", creates);
+        Then("{string} shall begin {string}", begins);
+        And("{string} shall begin {string}", begins);
+        And("each card in step 3 shall ask for {string}", (_, words: string) => {
+          expect(STARTER.items.summary).toBe(words);
+          expect(readFileSync("src/ui/components/StarterWizard.svelte", "utf8")).toContain("bind:value={item.summary}");
+        });
+      });
+    },
+  );
 });

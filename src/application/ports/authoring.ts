@@ -9,6 +9,7 @@ import type { CardPicture, CourseDetails } from "../../domain/course-details.ts"
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
+import type { CardVideo } from "../../domain/card-video.ts";
 import type { DroppedFile, TrayFile } from "../../domain/material.ts";
 import type { Attachment } from "../../domain/attachments.ts";
 import type { CardPage } from "../../domain/card-page.ts";
@@ -154,6 +155,12 @@ export interface AuthoringPort {
   planPictureRemoval(folder: string): Promise<ArrangePlan>;
   /** The plan that shows an Iconify icon on a folder's card instead of a picture, or why it can't (STU-0493). */
   planIcon(folder: string, icon: string, colour?: string): Promise<ArrangePlan>;
+  /** The video on a folder's card, or null for none (STU-0523). Reads only. */
+  cardVideo(folder: string): Promise<CardVideo | null>;
+  /** The plan that plays a video, or part of one, on a lecture's, lab's or topic's card, or why it can't (STU-0523, STU-0524). */
+  planVideo(folder: string, address: string, start?: string, end?: string): Promise<ArrangePlan>;
+  /** The plan that takes a card's video off, or why there is none (STU-0525). */
+  planVideoRemoval(folder: string): Promise<ArrangePlan>;
   /** The quiz in a quiz folder, read into the designer's form. Reads only. */
   openQuiz(folder: string): Promise<OpenedQuiz>;
   /** The plan that saves a designer's quiz, or the sentence that says what to change first. Nothing is written. */
