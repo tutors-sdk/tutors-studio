@@ -9,6 +9,7 @@ import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
 import { VIDEO_WORDS } from "../../src/domain/card-video.ts";
 import { ICON_WORDS } from "../../src/domain/course-details.ts";
 import { SETTINGS_WORDS } from "../../src/domain/course-settings.ts";
+import { ENROLLMENT_WORDS } from "../../src/domain/enrollment.ts";
 import { readFileSync } from "node:fs";
 
 const feature = await loadFeature("spec/features/course-details.feature");
@@ -387,6 +388,72 @@ describeFeature(feature, ({ Rule }) => {
         Then("the command shall print {string}", printed);
         When("the lecturer then saves the settings {string}", saveSettings);
         Then("the command shall print the words for {string} not being a Tutors course", (_, text: string) => expect(lines.join("\n")).toContain(SETTINGS_WORDS.notACourse(text)));
+        And("nothing in the course shall be different", unchanged);
+      });
+    },
+  );
+
+  const saveEnrollment = async (_: unknown, words: string) => {
+    lines = [];
+    await runHeadless(authoring(), "enrollment", (line) => lines.push(line), words);
+  };
+
+  Rule(
+    "Where Advanced mode is on, the Studio shall show on the course home who can see the course: whether students sign in with GitHub, whether it is kept out of the Tutors catalogue, and the educators and students its enrollment.yaml lets in.",
+    ({ RuleScenario }) => {
+      RuleScenario("The starter's list of students", ({ Given, When, Then, And }) => {
+        Given("a course whose students sign in, with the starter's enrollment.yaml", () => {
+          fs = new MemoryFileSystem({
+            "course.md": "# Tutors Starter\n",
+            "properties.yaml": "credits: Your Name Here, WIT\nauth: 1\n",
+            "enrollment.yaml": readFileSync("tests/fixtures/starter-enrollment.yaml", "utf8"),
+          });
+        });
+        When("the lecturer asks who can see the course", () => saveEnrollment(undefined, ""));
+        Then("the command shall print {string}", printed);
+        And("the command shall also print {string}", printed);
+      });
+    },
+  );
+
+  Rule(
+    "When a lecturer asks students to sign in with GitHub or keeps the course out of the Tutors catalogue, the Studio shall show a plan that writes auth or private in properties.yaml as Tutors reads them, and takes the line out when they turn it off.",
+    ({ RuleScenario }) => {
+      RuleScenario("Sign in, then open again", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer saves who can see it {string}", saveEnrollment);
+        Then("the command shall print {string}", printed);
+        And("the properties shall read {string}", (_, text: string) => reads(_, "properties.yaml", text));
+        When("the lecturer then saves who can see it {string}", saveEnrollment);
+        Then("the course shall be as it was", unchanged);
+      });
+    },
+  );
+
+  Rule(
+    "When a lecturer lists the educators and students who may see the course, the Studio shall show a plan that writes enrollment.yaml with educators, a whitelist and named students as Tutors reads them, and moves the file to the bin once nobody is listed.",
+    ({ RuleScenario }) => {
+      RuleScenario("An educator and two students, then nobody", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer saves who can see it {string}", saveEnrollment);
+        Then("the command shall print {string}", printed);
+        And("{string} shall read {string}", reads);
+        When("the lecturer then saves who can see it {string}", saveEnrollment);
+        Then("the course shall have {string}", has);
+        And("the course shall have no {string}", (_, path: string) => expect(Object.keys(fs.snapshot())).not.toContain(path));
+      });
+    },
+  );
+
+  Rule(
+    "If a lecturer lists a name that isn't a GitHub username, or lists people while students don't sign in, then the Studio shall say what to change and propose no plan.",
+    ({ RuleScenario }) => {
+      RuleScenario("Names Studio can't let in", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer saves who can see it {string}", saveEnrollment);
+        Then("the command shall print the words for {string} not being a GitHub username", (_, login: string) => expect(lines).toContain(ENROLLMENT_WORDS.notALogin(login)));
+        When("the lecturer then saves who can see it {string}", saveEnrollment);
+        Then("the command shall print the words for listing people without sign-in", () => expect(lines).toContain(ENROLLMENT_WORDS.needsSignIn));
         And("nothing in the course shall be different", unchanged);
       });
     },

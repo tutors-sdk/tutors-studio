@@ -240,3 +240,46 @@ Feature: Course details and card pictures
       When the lecturer then saves the settings "parent=my course"
       Then the command shall print the words for "my course" not being a Tutors course
       And nothing in the course shall be different
+
+  @stu-0540 @ears-optional
+  Rule: Where Advanced mode is on, the Studio shall show on the course home who can see the course: whether students sign in with GitHub, whether it is kept out of the Tutors catalogue, and the educators and students its enrollment.yaml lets in.
+
+    Scenario: The starter's list of students
+      Given a course whose students sign in, with the starter's enrollment.yaml
+      When the lecturer asks who can see the course
+      Then the command shall print "Students sign in with GitHub: yes"
+      And the command shall also print "Students: edeleastar, Eamonn de Leasytar; edel020, Student McStudious"
+
+  @stu-0541 @ears-event
+  Rule: When a lecturer asks students to sign in with GitHub or keeps the course out of the Tutors catalogue, the Studio shall show a plan that writes auth or private in properties.yaml as Tutors reads them, and takes the line out when they turn it off.
+
+    Scenario: Sign in, then open again
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves who can see it "signin=on|private=on"
+      Then the command shall print "Done: Change who can see the course: ask students to sign in with GitHub, keep it out of the Tutors catalogue."
+      And the properties shall read "icon:\n  type: fluent-color:book-open-lightbulb-24\ncredits: Leigh\nauth: 1\nprivate: 1\n"
+      When the lecturer then saves who can see it "signin=off|private=off"
+      Then the course shall be as it was
+
+  @stu-0542 @ears-event
+  Rule: When a lecturer lists the educators and students who may see the course, the Studio shall show a plan that writes enrollment.yaml with educators, a whitelist and named students as Tutors reads them, and moves the file to the bin once nobody is listed.
+
+    Scenario: An educator and two students, then nobody
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves who can see it "signin=on|educators=lgriffin|students=edeleastar, Eamonn de Leastar;edel020"
+      Then the command shall print "Done: Change who can see the course: ask students to sign in with GitHub, let in 1 educator, let in only 2 listed students."
+      And "enrollment.yaml" shall read "educators:\n  - lgriffin\nwhitelist:\n  - edeleastar\n  - edel020\nstudents:\n  - name: Eamonn de Leastar\n    id: edeleastar\n"
+      When the lecturer then saves who can see it "educators=|students="
+      Then the course shall have ".tutors-bin/enrollment.yaml"
+      And the course shall have no "enrollment.yaml"
+
+  @stu-0543 @ears-unwanted
+  Rule: If a lecturer lists a name that isn't a GitHub username, or lists people while students don't sign in, then the Studio shall say what to change and propose no plan.
+
+    Scenario: Names Studio can't let in
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves who can see it "signin=on|students=Mona Lisa"
+      Then the command shall print the words for "Mona Lisa" not being a GitHub username
+      When the lecturer then saves who can see it "students=octocat"
+      Then the command shall print the words for listing people without sign-in
+      And nothing in the course shall be different
