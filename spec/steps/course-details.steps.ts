@@ -6,6 +6,8 @@ import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-
 import { LocalTelemetry } from "../../src/adapters/telemetry/local/local-telemetry.ts";
 import { runHeadless, runPicture } from "../../src/adapters/cli/headless/headless.ts";
 import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
+import { SETTINGS_WORDS } from "../../src/domain/course-settings.ts";
+import { readFileSync } from "node:fs";
 import { VIDEO_WORDS } from "../../src/domain/card-video.ts";
 
 const feature = await loadFeature("spec/features/course-details.feature");
@@ -228,6 +230,82 @@ describeFeature(feature, ({ Rule }) => {
         When("the lecturer adds the video {string} from {string} to {string} to {string}", addPart);
         Then("the command shall say {string} is not a time for the start", (_, text: string) => expect(lines).toContain(VIDEO_WORDS.badTime("the start", text)));
         And("the course shall be as it was", unchanged);
+      });
+    },
+  );
+
+  const saveSettings = async (_: unknown, words: string) => {
+    lines = [];
+    await runHeadless(authoring(), "settings", (line) => lines.push(line), words);
+  };
+  const linked = () => {
+    fs = new MemoryFileSystem({
+      "course.md": "# Web Development\n",
+      "properties.yaml": "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\n",
+      "netlify.toml": '[build]\n  publish = "json"\n',
+      "topic-01/topic.md": "# Week 1\n",
+    });
+    before = fs.snapshot();
+  };
+
+  Rule(
+    "When a lecturer gives the course a Moodle page, Slack channel, Teams or Zoom meeting, YouTube channel, podcast or source on GitHub, the Studio shall show a plan that writes each address as its own line in properties.yaml and keeps every other line as it was.",
+    ({ RuleScenario }) => {
+      RuleScenario("Moodle, Slack and the source, as tutors-starter has them", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer saves the settings {string}", saveSettings);
+        Then("the command shall print {string}", printed);
+        And("{string} shall read {string}", reads);
+      });
+      RuleScenario("A Teams meeting's long address is kept whole", ({ Given, When, Then }) => {
+        Given(given, course);
+        When("the lecturer saves the settings {string}", saveSettings);
+        Then("the course's Teams meeting shall read {string}", async (_, address: string) => expect((await authoring().courseSettings()).links.teams).toBe(address));
+      });
+      RuleScenario("The settings form on the course home", ({ Given, Then }) => {
+        let detail = "";
+        Given("how the course home is drawn", () => {
+          detail = readFileSync("src/ui/components/NodeDetail.svelte", "utf8");
+        });
+        Then("the course home shall offer the course's links and settings, each saved through a plan", () =>
+          expect(detail).toContain("<CourseSettingsForm read={arrange.settings} reading={arrange.root} onSave={(wanted) => arrange.onPropose(planSettings(wanted))} />"),
+        );
+      });
+    },
+  );
+
+  Rule("When a lecturer clears one of the course's links, the Studio shall show a plan that takes only that link's line out of properties.yaml.", ({ RuleScenario }) => {
+    RuleScenario("Slack taken off", ({ Given, When, Then, And }) => {
+      Given("a two-week course with Moodle and Slack links", linked);
+      When("the lecturer saves the settings {string}", saveSettings);
+      Then("the command shall print {string}", printed);
+      And("{string} shall read {string}", reads);
+    });
+  });
+
+  Rule(
+    "When a lecturer changes whether slides open over the page, whether the course is published as text for AI tools, or the course it belongs to, the Studio shall show a plan that writes lightboxpdf, llm or parent in properties.yaml as Tutors reads them.",
+    ({ RuleScenario }) => {
+      RuleScenario("The starter's switches", ({ Given, When, Then }) => {
+        Given("a two-week course with Moodle and Slack links", linked);
+        When("the lecturer saves the settings {string}", saveSettings);
+        Then("{string} shall read {string}", reads);
+        When("the lecturer then saves the settings {string}", saveSettings);
+        Then("{string} shall read at last {string}", reads);
+      });
+    },
+  );
+
+  Rule(
+    "If one of the course's links isn't a full https address, or the course it belongs to isn't a Tutors course, then the Studio shall say what to give and propose no plan.",
+    ({ RuleScenario }) => {
+      RuleScenario("Addresses Studio can't use", ({ Given, When, Then, And }) => {
+        Given(given, course);
+        When("the lecturer saves the settings {string}", saveSettings);
+        Then("the command shall print {string}", printed);
+        When("the lecturer then saves the settings {string}", saveSettings);
+        Then("the command shall print the words for {string} not being a Tutors course", (_, text: string) => expect(lines.join("\n")).toContain(SETTINGS_WORDS.notACourse(text)));
+        And("nothing in the course shall be different", unchanged);
       });
     },
   );

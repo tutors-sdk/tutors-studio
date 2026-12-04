@@ -6,6 +6,7 @@ import type { Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
 import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
+import type { CourseSettings } from "../../domain/course-settings.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
@@ -113,6 +114,10 @@ export interface AuthoringPort {
   courseDetails(): Promise<CourseDetails>;
   /** The plan that changes the course's title, credits or start date; only what differs is written (STU-0104, STU-0105). */
   planDetails(wanted: { title: string; credits: string; start: string | null }): Promise<ArrangePlan>;
+  /** The course's links and settings in properties.yaml (STU-0535). Reads only. */
+  courseSettings(): Promise<CourseSettings>;
+  /** The plan that writes the course's links and settings, or why it can't (STU-0535 to STU-0538). */
+  planSettings(wanted: CourseSettings): Promise<ArrangePlan>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */

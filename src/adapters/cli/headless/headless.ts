@@ -18,6 +18,7 @@ import type { QuizForm } from "../../../domain/quiz.ts";
 import type { ArrangeAction } from "../../../domain/arrange.ts";
 import type { DroppedFile } from "../../../domain/material.ts";
 import { createLoadedCourse, readLoadedFolder, type LoadCourseDeps } from "../../../application/use-cases/load-course.ts";
+import { COURSE_LINKS, type CourseSettings } from "../../../domain/course-settings.ts";
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 import type { LiveTutorsPort } from "../../../application/ports/live-tutors.ts";
 import { searchLibrary, type LibraryDeps } from "../../../application/use-cases/library.ts";
@@ -51,6 +52,7 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "show-due") return runShowDue(authoring, target, print);
   if (command === "engagement") return runEngagement(authoring, print);
   if (command === "files") return runFiles(authoring, target, print);
+  if (command === "settings") return runSettings(authoring, target, print);
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
   // `icon <folder> <iconify name>`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493).
   if (command === "icon") {
@@ -69,7 +71,7 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, settings, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
     );
     return 2;
   }
@@ -230,6 +232,31 @@ async function runDetails(authoring: AuthoringPort, words: string, print: (line:
     await authoring.planDetails({ title: given.get("title") ?? now.title, credits: given.get("credits") ?? now.credits, start: given.get("start") ?? now.start }),
     print,
   );
+}
+
+/**
+ * `settings "moodle=https://...|slack=|lightboxpdf=on|llm=off|parent=..."`: the course's links and settings,
+ * any left out kept as they are, an empty link taken off (STU-0535 to STU-0538). With nothing given, prints them.
+ */
+async function runSettings(authoring: AuthoringPort, words: string, print: (line: string) => void): Promise<number> {
+  const now = await authoring.courseSettings();
+  if (words.trim() === "") {
+    for (const link of COURSE_LINKS) print(`${link.word}: ${now.links[link.key] === "" ? "none" : now.links[link.key]}`);
+    print(`Slides open over the page: ${now.lightboxPdf ? "yes" : "no"}`);
+    print(`Published as text for AI tools: ${now.llm > 0 ? "yes" : "no"}`);
+    print(`Belongs to: ${now.parent === "" ? "no other course" : now.parent}`);
+    return 0;
+  }
+  const given = new Map(
+    words.split("|").map((pair) => {
+      const at = pair.indexOf("=");
+      return [pair.slice(0, at).trim(), pair.slice(at + 1).trim()] as const;
+    }),
+  );
+  const on = (key: string, was: boolean) => (given.has(key) ? given.get(key) === "on" : was);
+  const links = Object.fromEntries(COURSE_LINKS.map((link) => [link.key, given.get(link.key) ?? now.links[link.key]])) as CourseSettings["links"];
+  const llm = on("llm", now.llm > 0) ? (now.llm > 0 ? now.llm : 1) : 0;
+  return applyPlanned(authoring, await authoring.planSettings({ links, lightboxPdf: on("lightboxpdf", now.lightboxPdf), llm, parent: given.get("parent") ?? now.parent }), print);
 }
 
 /** `files <folder>`: the pages and the other files directly in a folder, each of which Remove can take to the bin (STU-0368). */

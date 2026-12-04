@@ -21,6 +21,7 @@ import {
   type CourseDetails,
 } from "../../domain/course-details.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
+import { type CourseSettings, SETTINGS_WORDS, settingsChanges, settingsFrom, withSetting } from "../../domain/course-settings.ts";
 import { readVideoFile, VIDEO_FILE, VIDEO_KINDS, VIDEO_WORDS, videoFile, videoLine, type CardVideo } from "../../domain/card-video.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { FileOp } from "../../domain/plan.ts";
@@ -84,10 +85,27 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
     };
   }
 
+  /** The course's links and settings in properties.yaml (STU-0535). Reads only. */
+  async function courseSettings(): Promise<CourseSettings> {
+    return settingsFrom((await readText(PROPERTIES)) ?? "");
+  }
+
   return {
     courseDetails,
+    courseSettings,
     cardPicture,
     cardPictures,
+
+    /** The plan that writes the course's links and settings into properties.yaml, only the lines that differ (STU-0535 to STU-0538). */
+    async planSettings(wanted: CourseSettings): Promise<ArrangePlan> {
+      const text = (await readText(PROPERTIES)) ?? "";
+      const found = settingsChanges(settingsFrom(text), wanted);
+      if (!found.ok) return found;
+      if (found.changes.length === 0) return { ok: false, message: SETTINGS_WORDS.same };
+      const yaml = found.changes.reduce((now, change) => withSetting(now, change.key, change.value), text);
+      const summary = `Change the course's links and settings: ${found.changes.map((change) => change.said).join(", ")}`;
+      return { ok: true, plan: { id: deps.newId(), summary, ops: [{ op: "write", path: PROPERTIES, content: encode(yaml) }] }, notes: [], select: "" };
+    },
 
     /** The plan that gives the course a new title, credits or start date; only what differs is written. */
     async planDetails(wanted: { title: string; credits: string; start: string | null }): Promise<ArrangePlan> {

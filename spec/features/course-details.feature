@@ -143,3 +143,50 @@ Feature: Course details and card pictures
       Then the command shall say "soon" is not a time for the start
       And the course shall be as it was
 
+  @stu-0535 @ears-event
+  Rule: When a lecturer gives the course a Moodle page, Slack channel, Teams or Zoom meeting, YouTube channel, podcast or source on GitHub, the Studio shall show a plan that writes each address as its own line in properties.yaml and keeps every other line as it was.
+
+    Scenario: Moodle, Slack and the source, as tutors-starter has them
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves the settings "moodle=https://moodle.wit.ie|slack=https://slack.com|github=https://github.com/tutors-sdk/tutors-starter/blob/master"
+      Then the command shall print "Done: Change the course's links and settings: link the Moodle page, link the Slack channel, link the course's source on GitHub."
+      And "properties.yaml" shall read "icon:\n  type: fluent-color:book-open-lightbulb-24\ncredits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\ngithub: https://github.com/tutors-sdk/tutors-starter/blob/master\n"
+
+    Scenario: A Teams meeting's long address is kept whole
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves the settings "teams=https://teams.microsoft.com/l/meetup-join/19:abc@thread.tacv2/1642?context=%7B%22Tid%22%7D"
+      Then the course's Teams meeting shall read "https://teams.microsoft.com/l/meetup-join/19:abc@thread.tacv2/1642?context=%7B%22Tid%22%7D"
+
+    Scenario: The settings form on the course home
+      Given how the course home is drawn
+      Then the course home shall offer the course's links and settings, each saved through a plan
+
+  @stu-0536 @ears-event
+  Rule: When a lecturer clears one of the course's links, the Studio shall show a plan that takes only that link's line out of properties.yaml.
+
+    Scenario: Slack taken off
+      Given a two-week course with Moodle and Slack links
+      When the lecturer saves the settings "slack="
+      Then the command shall print "Done: Change the course's links and settings: take off the Slack channel."
+      And "properties.yaml" shall read "credits: Leigh\nmoodle: https://moodle.wit.ie\n"
+
+  @stu-0537 @ears-event
+  Rule: When a lecturer changes whether slides open over the page, whether the course is published as text for AI tools, or the course it belongs to, the Studio shall show a plan that writes lightboxpdf, llm or parent in properties.yaml as Tutors reads them.
+
+    Scenario: The starter's switches
+      Given a two-week course with Moodle and Slack links
+      When the lecturer saves the settings "lightboxpdf=on|llm=on|parent=https://tutors.dev/course/tutors-reference-manual"
+      Then "properties.yaml" shall read "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\nlightboxpdf: true\nllm: 1\nparent: course/tutors-reference-manual\n"
+      When the lecturer then saves the settings "lightboxpdf=off|llm=off|parent="
+      Then "properties.yaml" shall read at last "credits: Leigh\nmoodle: https://moodle.wit.ie\nslack: https://slack.com\n"
+
+  @stu-0538 @ears-unwanted
+  Rule: If one of the course's links isn't a full https address, or the course it belongs to isn't a Tutors course, then the Studio shall say what to give and propose no plan.
+
+    Scenario: Addresses Studio can't use
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer saves the settings "zoom=zoom.us/j/123"
+      Then the command shall print "The Zoom meeting needs its full web address, starting with https://."
+      When the lecturer then saves the settings "parent=my course"
+      Then the command shall print the words for "my course" not being a Tutors course
+      And nothing in the course shall be different
