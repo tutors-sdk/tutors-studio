@@ -13,6 +13,8 @@
   import Arrange from "./Arrange.svelte";
   import RemoveFolder from "./RemoveFolder.svelte";
   import CardPictureRow from "./CardPicture.svelte";
+  import CardVideoRow from "./CardVideo.svelte";
+  import { VIDEO_KINDS, type CardVideo as CardVideoNow } from "../../domain/card-video.ts";
   import CardThumb from "./CardThumb.svelte";
   import CourseDetailsForm from "./CourseDetails.svelte";
   import OutcomesForm from "./Outcomes.svelte";
@@ -99,6 +101,8 @@
   });
   // The card picture and course details, read again whenever the course is (a new map is a new reading).
   let picture = $state<CardPicture | null>(null);
+  /** The video on this card (STU-0523): undefined while it is read. */
+  let video = $state<CardVideoNow | null | undefined>(undefined);
   /** The cards on this folder's list, by path, drawn as Tutors shows them (STU-0492). */
   let thumbs = $state<Record<string, CardPicture>>({});
   let details = $state<CourseDetails | null>(null);
@@ -119,6 +123,7 @@
     const reading = arrange;
     void reading?.root;
     picture = null;
+    video = undefined;
     thumbs = {};
     labSteps = null;
     tagged = null;
@@ -144,12 +149,15 @@
     void reading.cardPicture(path).then((found) => {
       if (node.path === path) picture = found;
     });
+    if (VIDEO_KINDS.includes(node.kind ?? "")) void reading.cardVideo?.(path).then((found) => node.path === path && (video = found));
     void reading.cardPictures?.(path).then((found) => node.path === path && (thumbs = found));
     if (path === "") void reading.details().then((found) => (details = found));
   });
   const kindWord = (item: MapNode) => (item.path === "" ? "course" : item.kind === "topic" ? "topic" : (labelFor(item.kind) ?? "item").toLowerCase());
   const choosePicture = (file: DroppedFile) => arrange?.onPropose(arrange.planPicture(node.path, file));
   const chooseIcon = $derived(arrange?.planIcon ? (icon: string) => arrange?.planIcon && arrange.onPropose(arrange.planIcon(node.path, icon)) : undefined);
+  const playVideo = (address: string, start: string, end: string) => arrange?.planVideo && arrange.onPropose(arrange.planVideo(node.path, address, start, end));
+  const removeVideo = () => arrange?.planVideoRemoval && arrange.onPropose(arrange.planVideoRemoval(node.path));
   const removePicture = $derived(arrange?.planPictureRemoval ? () => arrange?.planPictureRemoval && arrange.onPropose(arrange.planPictureRemoval(node.path)) : undefined);
   /** A page or file in this folder, to the bin through a plan (STU-0367); not on the course home, whose files are the course's own settings. */
   const removeFile = $derived(arrange && node.path !== "" ? (path: string) => arrange?.onArrange({ action: "remove", item: path }) : undefined);
@@ -322,6 +330,7 @@
     {#key node.path}
       <Arrange item={{ path: node.path, title: heading, kind: node.kind }} {hidden} places={arrange.places} onArrange={arrange.onArrange}>
         <CardPictureRow {picture} kind={node.kind} kindWord={kindWord(node)} onChoose={choosePicture} onIcon={chooseIcon} onRemove={removePicture} />
+        {#if arrange.planVideo && VIDEO_KINDS.includes(node.kind ?? "")}<CardVideoRow {video} onVideo={playVideo} onRemove={removeVideo} />{/if}
       </Arrange>
     {/key}
   {:else if arrange && removable(node.path)}
