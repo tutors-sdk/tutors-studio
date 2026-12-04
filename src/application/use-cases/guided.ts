@@ -4,7 +4,7 @@ import { buildCourseMap, type CourseFolder, type MapNode } from "../../domain/co
 import { isPicture } from "../../domain/course-details.ts";
 import { guideWeeks, guidedKinds, isStarterDeck, startingWeekTitle, uploadFor, uploadWords, type GuideWeek } from "../../domain/guided.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
-import { isStep, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
+import { isStep, ownStepName, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import { hasTemplateStarterText } from "../../domain/templates.ts";
@@ -132,7 +132,11 @@ export function guidedUseCases(deps: { fs: FileSystemPort; rules: CourseRulesPor
       const markdown = decode(page.bytes);
       const stepTitle = pageTitle(page.path, markdown);
       const text = renames.reduce((body, move) => (move.from === move.to ? body : relinked(body, move.from, move.to)), markdown);
-      ops.push({ op: "write", path: `${folder.path}/${free(stepFileFor(number++, stepTitle))}`, content: encode(/^#\s/m.test(text) ? text : `# ${stepTitle}\n\n${text}`) });
+      ops.push({
+        op: "write",
+        path: `${folder.path}/${free(stepFileFor(number++, ownStepName(baseOf(page.path)) ?? stepTitle))}`,
+        content: encode(/^#\s/m.test(text) ? text : `# ${stepTitle}\n\n${text}`),
+      });
     }
     for (const move of renames) ops.push({ op: "write", path: `${folder.path}/${move.to}`, content: move.file.bytes });
     const what = [...(pages.length > 0 ? [plural(pages.length, "step")] : []), ...(others.length > 0 ? [plural(others.length, "file")] : [])].join(" and ");
