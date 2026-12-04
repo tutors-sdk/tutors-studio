@@ -34,7 +34,7 @@ function pageTitle(path: string, markdown: string): string {
 }
 
 /** The front matter a page starts with (its card's icon), or nothing. */
-const frontMatter = (markdown: string) => /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(markdown)?.[0] ?? "";
+const frontMatter = (markdown: string) => /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(markdown)?.[0] ?? "";
 
 /**
  * Guided building (ADR 0071): the contextual upload each item offers, planned like every other change

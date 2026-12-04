@@ -166,7 +166,8 @@ export function withoutIcon(yaml: string): string {
 
 export const hasIcon = (yaml: string): boolean => /^icon:/m.test(yaml);
 
-const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+/** Front matter between --- lines, which may carry trailing spaces as Tutors allows (tutors-starter's do) (STU-0547). */
+const FRONT = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 /** A page's front matter (the YAML between its opening --- lines), or "" for none. */
 export const frontMatterOf = (markdown: string): string => FRONT.exec(markdown)?.[1] ?? "";
