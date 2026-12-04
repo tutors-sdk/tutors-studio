@@ -94,13 +94,13 @@ Feature: Guided building
       And the course shall have no errors
 
   @stu-0551 @ears-event
-  Rule: When a lecturer chooses a picture or an icon for a lab's card, the Studio shall change only the lab's img/main picture and leave the pictures its steps show.
+  Rule: When a lecturer chooses a picture or an icon for a lab's card, the Studio shall replace only the lab's img/main picture for a picture, keep img/main for an icon, since Tutors shows the icon and titles the lab by img/main, and leave the pictures its steps show.
 
     Scenario: An icon for a lab whose steps show pictures
       Given a new course of 2 weeks, each with a lecture and a lab
       And the lecturer has uploaded "00.Lab-01.md" linking "img/02.png" and "03.png", "main.png", "02.png" and "03.png" to the lab of week 1
       When the lecturer chooses the icon "uil:flask" for the lab of week 1
-      Then the plan shall move only "img/main.png" to the bin
+      Then the plan shall move nothing to the bin
       When the lecturer chooses the picture "lab.jpg" for the lab of week 1
       Then the plan shall write "img/main.jpg" into the lab of week 1
       And the plan shall move only "img/main.png" to the bin

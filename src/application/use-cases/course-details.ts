@@ -204,7 +204,8 @@ export function courseDetailsUseCases(deps: { fs: FileSystemPort; rules: CourseR
       if (settings === undefined) return { ok: false, message: `Studio can't find the card page for "${folder.title ?? folder.name}".` };
       const ops: FileOp[] = [];
       const binned = new Set((await fs.exists(BIN_FOLDER)) ? (await fs.list(BIN_FOLDER)).map((entry) => entry.name) : []);
-      for (const old of await cardPictureFiles(folder)) {
+      // A lab keeps img/main.*: Tutors shows the icon over it and titles the lab by it (STU-0551).
+      for (const old of folder.kind === "lab" ? [] : await cardPictureFiles(folder)) {
         const to = binName(old.name, binned);
         binned.add(to);
         ops.push({ op: "move", from: old.path, to: `${BIN_FOLDER}/${to}` });
