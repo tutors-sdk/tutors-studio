@@ -211,3 +211,67 @@ Feature: Adding to a course in the lecturer's own words
     Scenario: Settings with no course open
       Given how Settings is shown with a course open
       Then with no course open Settings shall be given no lab rename
+
+  @stu-0527 @ears-event
+  Rule: When a lecturer adds a group to a week by its plain name and a title, the Studio shall propose a plan that makes the next numbered unit folder in the week, with a unit.md titled as the lecturer typed it.
+
+    Scenario: Two groups in Week 1, as tutors-starter's topics have
+      Given a course whose topic-01 is titled "Week 1" and already holds lab-01
+      When the lecturer adds a "Group" called "Unit One" to "topic-01"
+      Then the plan shall make "topic-01/unit-01" with "unit.md"
+      And nothing shall have been written to the course
+      When the lecturer accepts the plan
+      Then "topic-01/unit-01" shall show as a "Unit" titled "Unit One"
+      When the lecturer then adds a "Group" called "Unit Two" to "topic-01"
+      Then the plan shall make "topic-01/unit-02" next, with "unit.md"
+
+  @stu-0528 @ears-event
+  Rule: When a lecturer adds a side panel to a week by its plain name and a title, the Studio shall propose a plan that makes the next numbered side folder in the week, with a side.md titled as the lecturer typed it.
+
+    Scenario: A side panel beside Week 1
+      Given a course whose topic-01 is titled "Week 1" and already holds lab-01
+      When the lecturer adds a "Side panel" called "Extras" to "topic-01"
+      Then the plan shall make "topic-01/side-01" with "side.md"
+      When the lecturer accepts the plan
+      Then "topic-01/side-01" shall show as a "Side unit" titled "Extras"
+
+  @stu-0529 @ears-state
+  Rule: While a group or side panel sits in a week, the Studio shall offer to add lectures, labs, readings, links, code repositories and video links to it, as to the week, and make a folder in it that students can't see into one of those.
+
+    Scenario: A lecture and a lab in a group, and a reading in a side panel
+      Given a course whose Week 1 has a group "Unit One" and a side panel "Extras"
+      When the lecturer adds a "Lecture" called "Lecture 1" to "topic-01/unit-01"
+      Then the plan shall make "topic-01/unit-01/talk-01-lecture-1" with "talk.md"
+      When the lecturer accepts the plan
+      And the lecturer then adds a "Lab" called "Lab 1" to "topic-01/unit-01"
+      Then the plan shall make "topic-01/unit-01/book-01-lab-1" next, with "00.Lab-1.md"
+      When the lecturer accepts that plan too
+      And the lecturer adds a "Reading" called "Handbook" to "topic-01/side-01" at last
+      Then the plan shall make "topic-01/side-01/note-01-handbook" last, with "note.md"
+      When the lecturer accepts the last plan
+      Then the course shall have no errors
+      And "topic-01/unit-01/talk-01-lecture-1" shall show as a "Talk" titled "Lecture 1"
+
+    Scenario: A loose folder in a group made into a lab
+      Given a course whose Week 1 has a group "Unit One" and a side panel "Extras"
+      And the lecturer's own folder "topic-01/unit-01/Practical" in the group
+      When the lecturer makes "topic-01/unit-01/Practical" a "Lab"
+      Then the plan shall move "topic-01/unit-01/Practical" to "topic-01/unit-01/book-01-practical"
+
+    Scenario: The add form in a group offers what a week holds, but no group inside it
+      Given how a group's add form chooses its words
+      Then a group in a week shall add with the group scope
+      And the group scope shall offer the week's words but not "Group" or "Side panel"
+
+  @stu-0530 @ears-unwanted
+  Rule: If the lecturer adds a group or side panel inside a group, a side panel or anywhere but a week, then the Studio shall say it goes straight in a topic and propose no plan.
+
+    Scenario: Groups only go straight in a week
+      Given a course whose Week 1 has a group "Unit One" and a side panel "Extras"
+      When the lecturer adds a "Group" called "Inner" to "topic-01/unit-01"
+      Then Studio shall say "A group goes straight in a topic"
+      When the lecturer then adds a "Side panel" called "Inner" to "topic-01/side-01"
+      Then Studio shall also say "A side panel goes straight in a topic"
+      When the lecturer adds a "Group" called "Top" to the course
+      Then Studio shall say at last "A group goes straight in a topic"
+      And nothing shall have been written to the course

@@ -4,8 +4,8 @@
   import type { Plan } from "../../domain/plan.ts";
 
   interface Props {
-    /** "week" adds lectures, labs and the rest to this week; "course" adds a week. */
-    scope: "week" | "course";
+    /** "week" adds lectures, labs and the rest to this week, with groups and side panels; "group" adds them to a group or side panel in a week; "course" adds a week. */
+    scope: "week" | "group" | "course";
     where: string;
     onPlan: (word: string, title: string, address: string) => Promise<ItemPlan>;
     onAccept: (plan: Plan) => void;
@@ -14,7 +14,7 @@
   }
   let { scope, where, onPlan, onAccept, showFileNames = false }: Props = $props();
 
-  const words = $derived(plainKinds.filter((plain) => plain.goesIn === scope));
+  const words = $derived(plainKinds.filter((plain) => (scope === "group" ? plain.goesIn === "week" && !plain.holds : plain.goesIn === scope)));
   let word = $state<string | undefined>(undefined);
   let title = $state("");
   let address = $state("");
@@ -51,7 +51,7 @@
   </div>
 {:else}
   <form class="add" onsubmit={propose} aria-labelledby="add-heading">
-    <h3 id="add-heading">{scope === "week" ? "Add to this topic" : "Add a topic"}</h3>
+    <h3 id="add-heading">{scope === "week" ? "Add to this topic" : scope === "group" ? `Add to ${where}` : "Add a topic"}</h3>
     <div class="fields">
       {#if words.length > 1}
         <label>
@@ -63,7 +63,7 @@
       {/if}
       <label>
         Title students see
-        <input bind:value={title} placeholder={scope === "week" ? "CSS grid" : "Layout"} />
+        <input bind:value={title} placeholder={scope === "course" ? "Layout" : "CSS grid"} />
       </label>
       {#if needsAddress}
         <label>
@@ -78,7 +78,7 @@
     </div>
     {#if proposal && !proposal.ok}<p class="problem" role="alert">{proposal.message}</p>{/if}
     <div class="actions">
-      <button class="quiet" type="submit">Add {scope === "week" ? `the ${chosen.word.toLowerCase()}` : "the topic"}</button>
+      <button class="quiet" type="submit">Add {scope === "course" ? "the topic" : `the ${chosen.word.toLowerCase()}`}</button>
       {#if showFileNames}<span class="hint">Tutors reads it as a {chosen.kind}- folder.</span>{/if}
     </div>
   </form>
