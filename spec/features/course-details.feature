@@ -143,3 +143,52 @@ Feature: Course details and card pictures
       Then the command shall say "soon" is not a time for the start
       And the course shall be as it was
 
+  @stu-0531 @ears-event
+  Rule: When a lecturer types an icon's Iconify name for a card, the Studio shall show a plan that writes that name into the card's settings, as for an icon chosen from the picker.
+
+    Scenario: A beehive from Material Design Icons on week 2
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer types the icon "mdi:beehive-outline" for "topic-02"
+      Then "topic-02/topic.md" shall begin with the icon "mdi:beehive-outline" and no colour
+      And the card for "topic-02" shall show the icon "mdi:beehive-outline"
+
+  @stu-0532 @ears-event
+  Rule: When a lecturer gives a card's icon a colour, the Studio shall show a plan that writes the colour beside the icon's name in the card's settings, as a # hex colour or a colour's name, and show the icon's name and colour on the card's picture setting.
+
+    Scenario: A teal book on week 2, as tutors-starter's units have
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer gives "topic-02" the icon "heroicons-outline:book-open" in "00979B"
+      Then the command shall print 'Done: Show an icon in #00979b on the card for "Week 2".'
+      And "topic-02/topic.md" shall begin with the icon "heroicons-outline:book-open" in "#00979b"
+      And the card for "topic-02" shall show the icon "heroicons-outline:book-open" in "#00979b"
+
+    Scenario: A colour Studio reads as tutors-starter writes it
+      Given a course whose week 1 has the icon "uil:flask" in the bare colour 398126
+      Then the card for "topic-01" shall show the icon "uil:flask" in "#398126"
+
+    Scenario: The picture setting offers a typed name and a colour
+      Given how the card's picture setting is drawn
+      Then it shall offer an Iconify name to type, and a colour beside the icon grid
+      And it shall name the icon and its colour
+
+  @stu-0533 @ears-unwanted
+  Rule: If a typed icon name isn't an Iconify name or a colour isn't one Tutors can draw, then the Studio shall say how to write it and propose no plan.
+
+    Scenario: A name without its set, and a colour that isn't one
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer types the icon "beehive" for "topic-02"
+      Then the command shall print the words for "beehive" not being an Iconify name
+      When the lecturer gives "topic-02" the icon "mdi:beehive-outline" in "#12345"
+      Then the command shall print the words for "#12345" not being a colour
+      And nothing in the course shall have changed
+
+  @stu-0534 @ears-ubiquitous
+  Rule: The Studio shall write a colour with the course's own icon, currentColor when the lecturer chose none, since Tutors shows a course's icon only when it has a colour.
+
+    Scenario: The course's icon, with and without a colour
+      Given a two-week course called "Web Development" by "Leigh"
+      When the lecturer types the icon "fluent-color:trophy-24" for the course
+      Then "properties.yaml" shall begin with the icon "fluent-color:trophy-24" in "currentColor"
+      And the card for the course shall show the icon "fluent-color:trophy-24" with no colour
+      When the lecturer gives the course the icon "mdi:school" in "teal"
+      Then "properties.yaml" shall begin with the icon "mdi:school" in "teal" at last

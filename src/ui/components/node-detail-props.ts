@@ -60,7 +60,7 @@ export type NodeArrange = {
   /** Takes a card's picture or icon away (STU-0369); without it the card offers only a new picture. */
   planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** Plans an Iconify icon on a folder's card (STU-0493); absent, the card offers only a picture. */
-  planIcon?: (folder: string, icon: string) => Promise<ArrangePlan>;
+  planIcon?: (folder: string, icon: string, colour?: string) => Promise<ArrangePlan>;
   /** The video on a lecture's, lab's or topic's card (STU-0523 to STU-0525); absent, no video is offered. */
   cardVideo?: (folder: string) => Promise<CardVideo | null>;
   planVideo?: (folder: string, address: string, start: string, end: string) => Promise<ArrangePlan>;
