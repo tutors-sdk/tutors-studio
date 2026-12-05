@@ -40,7 +40,12 @@
     <p class="eyebrow">Load a course</p>
     <h1 id="load-title">Make a course from "{folderName}"</h1>
 
-    {#if result.ok}
+    {#if result.ok && result.load.zip !== undefined}
+      <p class="found" role="status">
+        {result.load.zip} holds a Tutors course, as tutors.dev/create makes one. Studio makes it a new folder exactly as it is, {plural(result.load.items, "file")}. Your folder is
+        only read.
+      </p>
+    {:else if result.ok}
       <p class="found" role="status">
         Studio found {plural(result.load.items, "item")} across {plural(result.load.weeks, "week")}. Each goes in its week as a talk, note, lab, download or link, the way Tutors
         shows it. Your folder is only read; the course is made as a new folder.
@@ -52,17 +57,19 @@
     <label for="load-name">Course name</label>
     <input id="load-name" bind:value={name} aria-invalid={problemFor("name") !== undefined} aria-describedby={problemFor("name") ? "load-name-problem" : undefined} />
     {#if problemFor("name")}<p class="problem" id="load-name-problem">{problemFor("name")}</p>{/if}
-    <label for="load-lecturer">Lecturer <span class="optional">(optional)</span></label>
-    <input id="load-lecturer" bind:value={lecturer} placeholder="Your name, as students see it" />
-    <label for="load-start">Teaching starts <span class="optional">(optional, for the calendar)</span></label>
-    <input
-      id="load-start"
-      type="date"
-      bind:value={start}
-      aria-invalid={problemFor("start") !== undefined}
-      aria-describedby={problemFor("start") ? "load-start-problem" : undefined}
-    />
-    {#if problemFor("start")}<p class="problem" id="load-start-problem">{problemFor("start")}</p>{/if}
+    {#if !(result.ok && result.load.zip !== undefined)}
+      <label for="load-lecturer">Lecturer <span class="optional">(optional)</span></label>
+      <input id="load-lecturer" bind:value={lecturer} placeholder="Your name, as students see it" />
+      <label for="load-start">Teaching starts <span class="optional">(optional, for the calendar)</span></label>
+      <input
+        id="load-start"
+        type="date"
+        bind:value={start}
+        aria-invalid={problemFor("start") !== undefined}
+        aria-describedby={problemFor("start") ? "load-start-problem" : undefined}
+      />
+      {#if problemFor("start")}<p class="problem" id="load-start-problem">{problemFor("start")}</p>{/if}
+    {/if}
 
     {#if result.ok && result.load.tray.length > 0}
       <details>

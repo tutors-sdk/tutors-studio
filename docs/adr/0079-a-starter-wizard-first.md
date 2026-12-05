@@ -25,3 +25,4 @@ Until now New course asked for weeks: a reference course, a template or a shaped
 - The course a beginner makes has the shape of tutors-starter, not of Studio's reference courses. Studio elsewhere still says "week" for a topic; changing that everywhere is the next step.
 - The guide (ADR 0071) is not offered after the wizard, which has already asked for the material; it stays on the course home.
 - More icons are a regeneration of `icon-data.ts`; searching all of Iconify would need the network and a content-policy change.
+- tutors.dev/create builds the same course shape on the web, as a .zip of its structure with no PDFs. Load a course opens that .zip as it is, and the folder it unzips into, so a course started on the web carries on in Studio (STU-0560, STU-0561). Reading the zip is a `CourseRulesPort` job, beside reading exports, so no new port or adapter.

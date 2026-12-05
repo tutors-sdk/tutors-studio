@@ -63,3 +63,24 @@ Feature: Loading a course from any folder
       When the lecturer loads it as "Web Development"
       Then the command shall print "material: Studio couldn't read old/web-dev.imscc: This isn't a zip file. Nothing was created."
       And no course shall have been made
+
+  @stu-0560 @ears-event
+  Rule: When a lecturer loads a folder holding one .zip of a Tutors course, as tutors.dev/create downloads it with course.md at its top or in its one folder, the Studio shall make a new course of exactly that course's files, as they are, and leave the folder they loaded unchanged.
+
+    Scenario: A tutors.dev/create download
+      Given a folder holding the tutors.dev/create download "web-development.zip" and "notes.txt"
+      When the lecturer loads it as "Web Development"
+      Then the command shall print "Created web-development: the Tutors course in web-development.zip, as it is, 8 files."
+      And the new course shall hold exactly the course in the download
+      And the command shall also print a line starting "Left in your folder: notes.txt."
+      And the new course shall check with no errors
+      And the folder loaded shall be as it was
+
+  @stu-0561 @ears-event
+  Rule: When a lecturer loads a folder whose only content is a folder holding a Tutors course, as unzipping a tutors.dev/create download makes, the Studio shall open that course as it is and write nothing.
+
+    Scenario: The download unzipped into a folder of its own
+      Given a folder holding "web-development/course.md" and "web-development/topic-01-intro/topic.md"
+      When the lecturer loads it as "Web Development"
+      Then the command shall print "This folder holds a Tutors course in web-development: open it as it is."
+      And no course shall have been made

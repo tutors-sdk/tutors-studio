@@ -803,7 +803,7 @@ export async function runHeadlessLoad(source: FileSystemPort, deps: (parent: str
   }
   const loaded = await readLoadedFolder(source);
   if (loaded.kind === "course") {
-    print("This folder is already a Tutors course: open it as it is.");
+    print(loaded.at === "" ? "This folder is already a Tutors course: open it as it is." : `This folder holds a Tutors course in ${loaded.at}: open it as it is.`);
     return 0;
   }
   if (loose.length !== 1) {

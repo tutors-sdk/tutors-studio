@@ -31,7 +31,7 @@ import { bundledGuide } from "./adapters/guide/bundled/bundled-guide.ts";
 import { createGuideCourse, openGuide } from "./application/use-cases/guide-course.ts";
 import { GUIDE_NAME } from "./domain/guide.ts";
 import { sampleCourse, sampleMaterial } from "./adapters/fs/memory/sample-course.ts";
-import { createLoadedCourse, planLoadedCourse, readLoadedFolder, type LoadAnswers } from "./application/use-cases/load-course.ts";
+import { createLoadedCourse, planLoadedCourse, readLoadedFolder, zippedCourseIn, type LoadAnswers } from "./application/use-cases/load-course.ts";
 import type { DroppedFile } from "./domain/material.ts";
 import { MemorySecrets } from "./adapters/secrets/memory/memory-secrets.ts";
 import { LocalStorageSettings } from "./adapters/settings/local-storage/local-storage-settings.ts";
@@ -320,7 +320,7 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
     };
   }
   const { TauriFileSystem, openCourseRoot } = await import("./adapters/fs/tauri/tauri-fs.ts");
-  const folder = path ?? (await chooseFolder("Choose a course, or a folder of your material or a course export"));
+  let folder = path ?? (await chooseFolder("Choose a course, or a folder of your material, a course export or a course .zip"));
   if (typeof folder !== "string") return null;
   try {
     await openCourseRoot(folder);
@@ -330,9 +330,19 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
     await recents.forget(path);
     return { missing: courseNameOf(path) };
   }
-  const fs = new TauriFileSystem();
+  let fs = new TauriFileSystem();
   const loaded = await readLoadedFolder(fs);
-  if (loaded.kind === "material") return { material: materialFolder(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder, loaded.files) };
+  if (loaded.kind === "material") {
+    // A tutors.dev/create .zip among the material is named for its course (STU-0560).
+    const zipped = zippedCourseIn(courseRules, loaded.files);
+    return { material: materialFolder(zipped?.top || (folder.split(/[\\/]/).filter(Boolean).pop() ?? folder), loaded.files) };
+  }
+  if (loaded.at !== "") {
+    // The folder unzipping a tutors.dev/create download makes holds the course one folder down (STU-0561).
+    folder = `${folder}/${loaded.at}`;
+    await openCourseRoot(folder);
+    fs = new TauriFileSystem();
+  }
   await recents.remember(folder);
   return {
     name: folder.split(/[\\/]/).filter(Boolean).pop() ?? folder,
