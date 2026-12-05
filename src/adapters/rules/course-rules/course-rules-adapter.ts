@@ -21,6 +21,8 @@ import courseRulesManifest from "@tutors/course-rules/deno.json";
 import { courseRootFiles, defaultSpec, generateCourseFiles, patterns, slugify } from "@tutors/tutors-create/generate";
 import { importLayout } from "@tutors/tutors-create/import";
 import { archiveKind, unpackCourseArchive } from "@tutors/tutors-create/archive";
+import { unzipSync } from "fflate";
+import { courseInZip } from "../../../domain/course-zip.ts";
 import type { MaterialItem, MaterialShape } from "../../../domain/material.ts";
 import { labelFor, type CourseFolder } from "../../../domain/course-map.ts";
 import { weekItems, type CourseAnswers } from "../../../domain/new-course.ts";
@@ -230,6 +232,15 @@ export const courseRules: CourseRulesPort = {
     } catch (error) {
       // The reader's ArchiveError says what is wrong in plain words; a damaged stream says it in the decompressor's.
       return { ok: false, message: error instanceof Error && error.message !== "" ? error.message : "It isn't a course export Studio can read." };
+    }
+  },
+  courseInZip(name, bytes) {
+    if (!/\.zip$/i.test(name)) return null;
+    try {
+      return courseInZip(Object.entries(unzipSync(bytes)).map(([path, inner]) => ({ path, bytes: inner })));
+    } catch {
+      // A zip that won't open is no course: it stays material, a download in the course like any other zip.
+      return null;
     }
   },
   newCourseFiles(answers: CourseAnswers) {

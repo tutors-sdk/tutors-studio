@@ -48,6 +48,11 @@ export interface CourseRulesPort {
    * per section, its links as .url files and its pages as notes. Null for a file that is neither. Pure.
    */
   unpackExport(name: string, bytes: Uint8Array): { ok: true; files: DroppedFile[] } | { ok: false; message: string } | null;
+  /**
+   * The Tutors course a .zip holds, as tutors.dev/create downloads one (STU-0560): its files from the course's
+   * own root and the name of the folder it was in. Null for a file that isn't a .zip of a Tutors course. Pure.
+   */
+  courseInZip(name: string, bytes: Uint8Array): { top: string; files: DroppedFile[] } | null;
   /** Whether a page still holds starter text a new course is made with, so the lecturer hasn't written it yet. Pure. */
   hasStarterText(markdown: string): boolean;
   /**
