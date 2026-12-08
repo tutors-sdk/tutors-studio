@@ -3,9 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import axe from "axe-core";
 import NodeDetail from "../../src/ui/components/NodeDetail.svelte";
 import TutorsCardShelf from "../../src/ui/components/TutorsCardShelf.svelte";
+import TutorsCardPicks from "../../src/ui/components/TutorsCardPicks.svelte";
 import type { MapNode } from "../../src/domain/course-map.ts";
 import type { TopicCards, WeekLibrary } from "../../src/ui/components/node-detail-props.ts";
-import { readTutorsCards, type TutorsCards } from "../../src/domain/tutors-cards.ts";
+import { cardIndex, findCards, readTutorsCards, type CardPick, type TutorsCards } from "../../src/domain/tutors-cards.ts";
 import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
 
 const node = (path: string, kind: string, title: string, children: MapNode[] = []): MapNode => ({
@@ -44,7 +45,10 @@ const withCards = (read: TopicCards["read"]): WeekLibrary => ({
   look: vi.fn(),
   plan: vi.fn(),
   apply: vi.fn(async () => true),
-  cards: { read, plan: vi.fn(async () => ({ ok: true as const, folder: "topic-02/web-01-git", plan: { id: "p", summary: "Add a link", ops: [] } })) },
+  cards: {
+    read,
+    plan: vi.fn(async () => ({ ok: true as const, folder: "topic-02", plan: { id: "p", summary: "Copy 1 item", ops: [] }, missing: ["talk-1-git/git.pdf"] })),
+  },
 });
 
 async function violations(): Promise<string[]> {
@@ -52,8 +56,8 @@ async function violations(): Promise<string[]> {
   return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
-describe("Add a card from Tutors on a topic (STU-0500 to STU-0504, STU-0510)", () => {
-  it("searches the Tutors cards by name and adds one to the topic as a link at once", async () => {
+describe("Add a card from Tutors on a topic (STU-0500, STU-0501, STU-0504, STU-0510, STU-0516, STU-0518)", () => {
+  it("searches the Tutors cards by name and copies one into the topic at once, naming a file it couldn't download", async () => {
     const library = withCards(vi.fn(async () => ({ ok: true as const, cards: sample })));
     render(NodeDetail, { ...base, node: week, arrange: arrange(), library });
     await fireEvent.click(screen.getByRole("button", { name: "Add a card from Tutors" }));
@@ -63,9 +67,13 @@ describe("Add a card from Tutors on a topic (STU-0500 to STU-0504, STU-0510)", (
     expect(screen.getByText("Git and GitHub")).toBeTruthy();
     expect(screen.getByText("Topic from Full Stack Web Development")).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Add Git and GitHub to this topic" }));
-    await waitFor(() => expect(library.apply).toHaveBeenCalledWith({ id: "p", summary: "Add a link", ops: [] }));
+    await waitFor(() => expect(library.apply).toHaveBeenCalledWith({ id: "p", summary: "Copy 1 item", ops: [] }));
     expect(library.cards!.plan).toHaveBeenCalledWith("topic-02", expect.objectContaining({ kind: "topic" }));
-    expect(await screen.findByText("Added a link to Git and GitHub in Week 2. Students open it on Tutors. To take it out again, open Changes.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Copied Git and GitHub into Week 2. Studio couldn't download talk-1-git/git.pdf, so the copy is without it. It is yours to change now. To take it out again, open Changes.",
+      ),
+    ).toBeTruthy();
     expect(await violations()).toEqual([]);
   });
 
@@ -88,41 +96,96 @@ describe("Add a card from Tutors on a topic (STU-0500 to STU-0504, STU-0510)", (
   });
 });
 
-describe("Tutors cards in Your library (STU-0506, STU-0507)", () => {
-  const into = (cards = vi.fn(async () => ({ ok: true as const, folder: "topic-02/web-01-git", plan: { id: "q", summary: "Add a link", ops: [] } }))) => ({
+describe("Tutors cards in Your library (STU-0506, STU-0513 to STU-0515)", () => {
+  const two = node("topic-01", "topic", "Week 1");
+  const map = node("", "course", "Programming", [two, week]);
+  const into = (cards = vi.fn(async () => ({ ok: true as const, folder: "topic-01", plan: { id: "q", summary: "Copy 1 item", ops: [] }, missing: [] as string[] }))) => ({
     name: "Programming",
-    map: course,
+    map,
     plan: vi.fn(),
     accept: vi.fn(async () => true),
     cards,
   });
+  const index = cardIndex(sample);
 
-  it("shows the most visited courses' cards, finds topics by name, and adds one to the topic chosen", async () => {
-    const open = into();
-    render(TutorsCardShelf, { read: vi.fn(async () => ({ ok: true as const, cards: sample })), into: open });
+  it("shows the most visited courses' cards at any size, and Pick puts a card among the picks and takes it out again", async () => {
+    const shelf = render(TutorsCardShelf, { read: vi.fn(async () => ({ ok: true as const, cards: sample })), into: into(), picks: [] as CardPick[] });
     expect(await screen.findByRole("heading", { name: "Tutors cards" })).toBeTruthy();
     await screen.findByLabelText("Search Tutors cards by name");
     const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector(".title")?.textContent);
     expect(titles()).toEqual(["Full Stack Web Development", "Introduction to Databases"]);
+    // A whole course is too big for one card (STU-0519): its topics, talks and labs are picked instead.
+    expect(screen.queryByRole("button", { name: "Pick Full Stack Web Development for Programming" })).toBeNull();
     // Granularity (STU-0510, STU-0511): a size chosen shows only cards of that size.
     await fireEvent.change(screen.getByRole("combobox", { name: "Card size" }), { target: { value: "step" } });
     expect(titles()).toEqual(["Set up Postgres", "Inner joins"]);
     expect(screen.getAllByText("Lab step in Joins in practice, Introduction to Databases")).toHaveLength(2);
-    await fireEvent.input(screen.getByLabelText("Search Tutors cards by name"), { target: { value: "sql" } });
-    expect(titles()).toEqual(["Set up Postgres", "Inner joins"]);
     await fireEvent.change(screen.getByRole("combobox", { name: "Card size" }), { target: { value: "topic" } });
+    await fireEvent.input(screen.getByLabelText("Search Tutors cards by name"), { target: { value: "sql" } });
     expect(titles()).toEqual(["SQL queries"]);
-    expect(screen.getByRole("combobox", { name: "Topic for SQL queries" })).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Add SQL queries to the chosen topic" }));
-    await waitFor(() => expect(open.accept).toHaveBeenCalledWith({ id: "q", summary: "Add a link", ops: [] }));
-    expect(open.cards).toHaveBeenCalledWith("topic-02", expect.objectContaining({ kind: "topic" }));
-    expect(await screen.findByText("Added a link to SQL queries in Week 2 of Programming. To take it out again, open Changes.")).toBeTruthy();
+    const pick = screen.getByRole("button", { name: "Pick SQL queries for Programming" });
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
+    await fireEvent.click(pick);
+    expect(pick.getAttribute("aria-pressed")).toBe("true");
+    expect(pick.textContent).toBe("Picked");
+    await fireEvent.click(pick);
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
     expect(await violations()).toEqual([]);
+    shelf.unmount();
   });
 
-  it("with no course open, says to open one and offers no Add", async () => {
+  it("with no course open, says to open one and offers no Pick", async () => {
     render(TutorsCardShelf, { read: vi.fn(async () => ({ ok: true as const, cards: sample })) });
-    expect(await screen.findByText("Open a course to add cards to its topics.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /to the chosen topic/ })).toBeNull();
+    expect(await screen.findByText("Open a course to pick cards for its topics.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Pick / })).toBeNull();
+  });
+
+  it("shows the picks on the left under the topic each is going to, moves and removes them, and adds them all", async () => {
+    const open = into();
+    const picks: CardPick[] = [
+      { entry: findCards(index, "sql queries", 1, "topic")[0], topic: "topic-02" },
+      { entry: findCards(index, "inner joins", 1, "step")[0], topic: "topic-01" },
+      { entry: findCards(index, "relational", 1, "item")[0], topic: "topic-01" },
+    ];
+    render(TutorsCardPicks, { into: open, picks });
+    expect(screen.getByRole("heading", { name: "Picked for Programming" })).toBeTruthy();
+    const going = (topic: string) => [...screen.getByRole("list", { name: `Going to ${topic}` }).querySelectorAll(".title")].map((title) => title.textContent);
+    expect(going("Week 1")).toEqual(["Inner joins", "Relational design"]);
+    expect(going("Week 2")).toEqual(["SQL queries"]);
+    await fireEvent.change(screen.getByRole("combobox", { name: "Topic for Relational design" }), { target: { value: "topic-02" } });
+    expect(going("Week 2")).toEqual(["SQL queries", "Relational design"]);
+    await fireEvent.click(screen.getByRole("button", { name: "Remove Inner joins" }));
+    expect(screen.queryByRole("list", { name: "Going to Week 1" })).toBeNull();
+    expect(await violations()).toEqual([]);
+    await fireEvent.click(screen.getByRole("button", { name: "Add 2 cards to Programming" }));
+    await waitFor(() => expect(open.accept).toHaveBeenCalledTimes(2));
+    expect((open.cards.mock.calls as unknown as [string, { card: { title: string } }][]).map(([topic, entry]) => [topic, entry.card.title])).toEqual([
+      ["topic-02", "SQL queries"],
+      ["topic-02", "Relational design"],
+    ]);
+    expect(await screen.findByText("Added 2 cards to Programming: 2 in Week 2. To take them out again, open Changes.")).toBeTruthy();
+    expect(screen.getByText(/Press Pick on a Tutors card/)).toBeTruthy();
+  });
+
+  it("stops at a card that can't be added, keeping it picked, and says what was added before it", async () => {
+    const cards = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, folder: "topic-01", plan: { id: "a", summary: "Copy", ops: [] }, missing: ["img/x.png"] })
+      .mockResolvedValueOnce({ ok: false, problem: "Full Stack Web Development is a whole course. Pick its topics, talks or labs instead." });
+    const open = into(cards);
+    render(TutorsCardPicks, {
+      into: open,
+      picks: [
+        { entry: findCards(index, "relational", 1, "item")[0], topic: "topic-01" },
+        { entry: findCards(index, "full stack", 1, "course")[0], topic: "topic-02" },
+      ],
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Add 2 cards to Programming" }));
+    expect(
+      await screen.findByText(
+        "Added 1 card to Programming: 1 in Week 1. Studio couldn't download img/x.png (Relational design), so the copies are without it. To take them out again, open Changes. Full Stack Web Development is a whole course. Pick its topics, talks or labs instead.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add 1 card to Programming" })).toBeTruthy();
   });
 });

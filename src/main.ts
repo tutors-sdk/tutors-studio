@@ -59,6 +59,7 @@ import type { CardPlan } from "./application/use-cases/tutors-cards.ts";
 import { memoryRegistry } from "./adapters/registry/memory/memory-registry.ts";
 import { memoryLibrary } from "./adapters/library/memory/memory-library.ts";
 import { bundledTutorsCards } from "./adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
+import { bundledTutorsContent } from "./adapters/tutors-content/bundled/bundled-tutors-content.ts";
 import { tutorsCardUseCases } from "./application/use-cases/tutors-cards.ts";
 import type { CardEntry } from "./domain/tutors-cards.ts";
 import { MemorySettings } from "./adapters/settings/memory/memory-settings.ts";
@@ -146,12 +147,20 @@ type OpenedCourse = {
 const borrowInto = (course: FileSystemPort) => (picks: BorrowPick[]) => planBorrow(composeDeps, course, picks);
 
 // The Tutors cards (ADR 0080): the harness's harvest of catalogue.tutors.dev, carried inside Studio (STU-0508).
+// A card's writing is carried too, and its pictures, PDFs and archives are downloaded from its course's site on Add (ADR 0081).
+const downloadBytes = async (url: string) => {
+  const res = await localFetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return new Uint8Array(await res.arrayBuffer());
+};
 const tutorsCards = tutorsCardUseCases({
   cards: bundledTutorsCards,
+  content: bundledTutorsContent(downloadBytes),
   rules: courseRules,
   newId: () => crypto.randomUUID(),
+  today: () => new Date().toISOString().slice(0, 10),
 });
-/** A Tutors card put into a topic of this course as a link, as a plan (ADR 0080). */
+/** A Tutors card's content copied into a topic of this course, as a plan (ADR 0081, STU-0516). */
 const cardsInto = (course: FileSystemPort) => (topic: string, entry: CardEntry) => tutorsCards.plan(course, topic, entry);
 
 /** Next year's course from this one (STU-0199): made whole in Studio's home folder, then opened. */

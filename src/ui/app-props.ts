@@ -62,7 +62,7 @@ export type LibraryInto = {
   plan: (picks: BorrowPick[]) => Promise<BorrowPlan>;
   /** Applies the accepted plan to the open course; false when it couldn't. */
   accept: (plan: Plan) => Promise<boolean>;
-  /** The plan that puts a Tutors card into a topic of the open course as a link (ADR 0080); absent where there are no cards. */
+  /** The plan that copies a Tutors card's content into a topic of the open course (ADR 0081); absent where there are no cards. */
   cards?: (topic: string, entry: CardEntry) => Promise<CardPlan>;
 };
 

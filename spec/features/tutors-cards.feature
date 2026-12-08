@@ -1,11 +1,12 @@
 Feature: Adding a card from Tutors to a topic
   As a lecturer working on a topic of my course
-  I want to find courses and topics other lecturers publish on Tutors, and add one to my topic
-  So that students can open good material that already exists, without my copying anyone's work
+  I want to find courses, topics, talks, labs and lab steps other lecturers publish on Tutors, and copy them into my topics
+  So that my course has its own copy of good material that already exists, which I can change
 
   Scenarios drive the headless `cards` command over a course folder on disk and a cards file in the harness's
-  tutors-card-catalogue/1 shape, through the same use cases the topic's Add a card from Tutors calls (ADR 0080).
-  The panel itself is driven in tests/ui/tutors-cards.test.ts.
+  tutors-card-catalogue/1 shape, with each course's content in the tutors-card-content/1 shape and the files its
+  made-up site serves, through the same use cases the topic's Add a card from Tutors and Your library's picked cards
+  call (ADR 0080, ADR 0081). The panels themselves are driven in tests/ui/tutors-cards.test.ts.
 
   Background:
     Given the Tutors cards harvested from the catalogue
@@ -39,27 +40,7 @@ Feature: Adding a card from Tutors to a topic
       When the lecturer searches the Tutors cards for "zebra"
       Then the command shall say no Tutors card is called "zebra"
 
-  @stu-0502 @ears-event
-  Rule: When the lecturer presses Add to this topic on a Tutors card, the Studio shall add a link to that topic whose card has the card's title and summary and whose address is the card's page on Tutors, and save it at once.
-
-    Scenario: A topic card added to week 1
-      When the lecturer adds the first Tutors card for "git" to "unit-1/topic-01" of "Mobile"
-      Then "Mobile" shall hold a link at "unit-1/topic-01/web-01-git-and-github" to "https://tutors.dev/topic/full-stack-web/unit-1/topic-01"
-      And its card shall read "# Git and GitHub" then "Version control from the first day. From Full Stack Web Development on Tutors."
-
-    Scenario: A card only goes into a topic
-      When the lecturer adds the first Tutors card for "git" to "" of "Mobile"
-      Then the command shall print "A Tutors card goes in a topic. Open the topic and add it there."
-
-  @stu-0503 @ears-ubiquitous
-  Rule: The Studio shall copy nothing of a Tutors card's course into a lecturer's course but the card's title, summary, icon and address.
-
-    Scenario: A course card added keeps its icon and nothing else
-      When the lecturer adds the first Tutors card for "full stack" to "unit-1/topic-02" of "Mobile"
-      Then the link's folder shall hold only "web.md" and "weburl"
-      And its card shall start with the icon "fluent:globe-24"
-
-    Scenario: Each card found names the page it links to
+    Scenario: Each card found names its page on Tutors
       When the lecturer searches the Tutors cards for "sql"
       Then the command shall print "Topic: SQL queries, from Introduction to Databases (https://tutors.dev/topic/intro-databases/topic-01)"
 
@@ -88,17 +69,6 @@ Feature: Adding a card from Tutors to a topic
       Then it shall show the "Tutors cards" beside the lecturer's library folders
       And the first card shall be the most visited course, "Full Stack Web Development"
 
-  @stu-0507 @ears-event
-  Rule: When the lecturer adds a Tutors card from Your library with a course open, the Studio shall add it as a link to the topic of that course they chose for it, the first topic unless they chose another, and save it at once.
-
-    Scenario: The open course's topics to choose from
-      When Your library is shown with "Mobile" open
-      Then a card can go into "Week 1" or "Week 2"
-
-    Scenario: A card added to the topic chosen
-      When the lecturer adds the first Tutors card for "sql" to "unit-1/topic-02" of "Mobile"
-      Then "Mobile" shall hold a link at "unit-1/topic-02/web-01-sql-queries" to "https://tutors.dev/topic/intro-databases/topic-01"
-
   @stu-0508 @ears-ubiquitous
   Rule: The Studio shall carry the Tutors cards harvested from the Tutors catalogue inside itself, so a lecturer searches and adds them with no network.
 
@@ -108,9 +78,9 @@ Feature: Adding a card from Tutors to a topic
       And the window, the browser preview and the command line shall all read them from inside Studio
 
     Scenario: A newer harvest carried inside Studio
-      Given a newer harvest of 2 courses
+      Given a newer harvest of 2 courses, with their content beside it
       When it is carried inside Studio
-      Then Studio shall carry 2 course cards
+      Then Studio shall carry 2 course cards and the writing of both courses
       And a file that isn't a card catalogue shall be refused, leaving the cards Studio carries as they were
 
   @stu-0509 @ears-event
@@ -119,7 +89,7 @@ Feature: Adding a card from Tutors to a topic
     Scenario: The cards bot after each weekly harvest
       Given the cards bot
       Then it shall run on Mondays after the harness's harvest
-      And it shall carry the harness's latest harvest inside Studio and open a pull request when the cards changed
+      And it shall carry the harness's latest harvest and its content inside Studio and open a pull request when either changed
 
   @stu-0510 @ears-event
   Rule: When the lecturer chooses a card size in the Tutors cards, the Studio shall show only cards of that size: whole courses, topics, the talks, labs and notes in a topic, or single lab steps.
@@ -150,16 +120,74 @@ Feature: Adding a card from Tutors to a topic
       When the lecturer searches the Tutors cards for "relational"
       Then the first card shall be "Talk: Relational design, from SQL queries in Introduction to Databases"
 
-  @stu-0512 @ears-event
-  Rule: When the lecturer adds a talk, lab, note or lab step card to a topic, the Studio shall add a link to that page on Tutors whose card says what it is and the course it comes from, and save it at once.
+  @stu-0513 @ears-state
+  Rule: While Your library is shown with a course open, the Studio shall show on the left the Tutors cards picked for that course under the topic each is going to, each with a choice of the course's topics and Remove.
 
-    Scenario: A lab step added to a topic
+    Scenario: The picked cards on the left
+      Given Your library with "Mobile" open
+      Then the cards picked for it shall be shown on the left, beside the library
+      And each picked card can go into "Week 1" or "Week 2"
+
+  @stu-0514 @ears-event
+  Rule: When the lecturer presses Pick on a Tutors card in Your library with a course open, the Studio shall put it in the picked cards under the course's first topic, take it out again when they press it a second time, and write nothing to the course.
+
+    Scenario: Picked, then picked again
+      Given Your library with "Mobile" open
+      When the lecturer picks the Tutors card for "sql"
+      Then it shall be going to "Week 1"
+      And picking it again shall take it out, with nothing written to "Mobile"
+
+  @stu-0515 @ears-event
+  Rule: When the lecturer presses Add on the picked cards, the Studio shall copy each picked card into the topic it is going to, in the course's order, save it at once, and say how many cards went into each topic.
+
+    Scenario: Two picks added together
+      When the lecturer adds the picked Tutors cards "relational" to "unit-1/topic-02" and "inner joins" to "unit-1/topic-01" of "Mobile"
+      Then the command shall print "Added 2 cards to mobile: 1 in unit-1/topic-01 and 1 in unit-1/topic-02."
+      And "Mobile" shall hold "unit-1/topic-02/talk-02/talk.md" starting "# Relational design"
+
+  @stu-0516 @ears-event
+  Rule: When the lecturer adds a topic, talk, lab, note or lab step card to a topic, the Studio shall copy that card's writing and files into the topic as the course's own: a topic's talks, labs and notes join the topic, a talk, lab or note goes in under the next free number of its kind, a lab step as a lab of its own, and Borrowed material says where it came from.
+
+    Scenario: A topic card's talks and labs join the topic
+      When the lecturer adds the first Tutors card for "sql" to "unit-1/topic-02" of "Mobile"
+      Then the command shall print "Copied SQL queries into unit-1/topic-02."
+      And "Mobile" shall hold "unit-1/topic-02/talk-02/talk.md" starting "# Relational design"
+      And its file "unit-1/topic-02/talk-02/relational.pdf" shall be the one its course's site serves, "pdf:relational"
+      And Borrowed material shall say it came from "Introduction to Databases" on Tutors
+
+    Scenario: A lab step becomes a lab of its own
       When the lecturer adds the first "step" Tutors card for "inner joins" to "unit-1/topic-01" of "Mobile"
-      Then "Mobile" shall hold a link at "unit-1/topic-01/web-01-inner-joins" to "https://tutors.dev/lab/intro-databases/topic-01/joins-lab/01"
-      And its card shall end with "# Inner joins" then "A step of Joins in practice in Introduction to Databases on Tutors."
-      And its card shall start with the icon "fluent:beaker-24"
+      Then "Mobile" shall hold "unit-1/topic-01/book-01-lab-01/01.01.md" starting "# Inner joins"
+      And its file "unit-1/topic-01/book-01-lab-01/img/orders.png" shall be the one its course's site serves, "png:orders"
+      And only the step's own picture shall have been downloaded
 
-    Scenario: A talk added to a topic
-      When the lecturer adds the first "item" Tutors card for "relational" to "unit-1/topic-02" of "Mobile"
-      Then "Mobile" shall hold a link at "unit-1/topic-02/web-01-relational-design" to "https://tutors.dev/talk/intro-databases/topic-01/talk-1"
-      And its card shall end with "# Relational design" then "Tables, keys and normal forms. A talk from SQL queries in Introduction to Databases on Tutors."
+    Scenario: A card only goes into a topic
+      When the lecturer adds the first Tutors card for "git" to "" of "Mobile"
+      Then the command shall print "A Tutors card goes in a topic. Open the topic and add it there."
+
+  @stu-0517 @ears-ubiquitous
+  Rule: The Studio shall carry the writing of each Tutors card's course inside itself, and download a card's pictures, PDFs and archives from its course's site only when the card is added.
+
+    Scenario: The writing inside Studio, the files from the course's site
+      Given the window, the browser preview and the command line
+      Then each shall read a course's writing from inside Studio
+      And the window may download only from Tutors courses' Netlify sites
+
+    Scenario: Nothing is downloaded until a card is added
+      When the lecturer searches the Tutors cards for "joins"
+      Then nothing shall have been downloaded
+
+  @stu-0518 @ears-unwanted
+  Rule: If a file of a Tutors card can't be downloaded when the card is added, then the Studio shall add the card without that file and name it.
+
+    Scenario: A PDF the course's site no longer has
+      When the lecturer adds the first Tutors card for "git" to "unit-1/topic-01" of "Mobile"
+      Then the command shall print "Studio couldn't download this file, so the copy is without it: talk-1-git/git.pdf."
+      And "Mobile" shall hold "unit-1/topic-01/talk-02-git/talk.md" starting "# Why git"
+
+  @stu-0519 @ears-unwanted
+  Rule: If the lecturer adds a whole course card to a topic, then the Studio shall add nothing and say to pick its topics, talks or labs instead.
+
+    Scenario: A whole course
+      When the lecturer adds the first Tutors card for "full stack" to "unit-1/topic-02" of "Mobile"
+      Then the command shall print "Full Stack Web Development is a whole course. Pick its topics, talks or labs instead."

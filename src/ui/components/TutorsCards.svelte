@@ -54,14 +54,16 @@
     open = !open;
     if (open && harvest === null && !reading) await read();
   }
-  /** A card put into this topic as a link and saved at once; Changes can take it out again (STU-0502). */
+  /** A card's content copied into this topic and saved at once (STU-0516); Changes can take it out again. */
   async function add(entry: CardEntry) {
     adding = keyOf(entry);
     try {
       const planned = await cards.plan(topic, entry);
       if (!planned.ok) return void (said = { ok: false, line: planned.problem });
+      const without =
+        planned.missing.length === 0 ? "" : ` Studio couldn't download ${planned.missing.join(", ")}, so the copy is without ${planned.missing.length === 1 ? "it" : "them"}.`;
       said = (await apply(planned.plan))
-        ? { ok: true, line: `Added a link to ${entry.card.title} in ${name}. Students open it on Tutors. To take it out again, open Changes.` }
+        ? { ok: true, line: `Copied ${entry.card.title} into ${name}.${without} It is yours to change now. To take it out again, open Changes.` }
         : { ok: false, line: `Nothing was added: ${name} changed while you were choosing. Try again.` };
     } finally {
       adding = null;
@@ -83,8 +85,8 @@
   </h3>
   {#if open}
     <p class="hint">
-      Courses, topics, talks, labs and lab steps other lecturers publish on Tutors, as cards. Adding one puts a link to it in {name}: Studio copies its title and summary, and
-      nothing else of the course.
+      Courses, topics, talks, labs and lab steps other lecturers publish on Tutors, as cards. Adding one copies its writing, pictures, PDFs and archives into {name}, so the course
+      has its own copy, and Borrowed material says where it came from.
     </p>
     {#if reading}
       <p class="status" role="status">Reading the Tutors cards…</p>
