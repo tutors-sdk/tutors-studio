@@ -252,7 +252,10 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
       await page.waitForTimeout(300);
       const pick = page.getByRole("button", { name: /^Pick .* for Programming Fundamentals$/ });
       for (let n = 0; n < 3; n++) await pick.nth(n).click();
-      const last = page.getByRole("complementary", { name: /^Picked for/ }).getByRole("combobox").last();
+      const last = page
+        .getByRole("complementary", { name: /^Picked for/ })
+        .getByRole("combobox")
+        .last();
       await last.selectOption({ label: "Loops" });
       await scrollTo(page, "Tutors cards");
       await page.waitForTimeout(500);
