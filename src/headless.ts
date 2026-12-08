@@ -179,8 +179,8 @@ if (args[0] === "compose") {
     process.exitCode = await runPicture(authoring, target, { path: basename(formFile ?? ""), bytes: new Uint8Array(readFileSync(formFile ?? "")) }, print);
   } else {
     const form = formFile === undefined ? undefined : JSON.parse(readFileSync(formFile, "utf8"));
-    // `tag <item> LO1,LO3`, `release <week> YYYY-MM-DD` and `icon <folder> <iconify name>` take two words; every other command one.
-    const twoWords = command === "tag" || command === "release" || command === "icon";
+    // `tag <item> LO1,LO3`, `release <week> YYYY-MM-DD`, `icon <folder> <iconify name>` and `video <folder> <address> [start] [stop]` take more than one word; every other command one.
+    const twoWords = command === "tag" || command === "release" || command === "icon" || command === "video";
     const given = twoWords ? args.slice(2).join(" ") : target;
     process.exitCode = await runHeadless(authoring, command, print, given, twoWords ? undefined : form);
   }

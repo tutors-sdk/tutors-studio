@@ -1,0 +1,230 @@
+{
+  "source": "tutors-sdk/tutors-starter, built by the Tutors generator (json/tutors.json), 2026-12-04",
+  "course": {
+    "type": "course",
+    "title": "Tutors Starter",
+    "picture": true,
+    "los": [
+      {
+        "type": "topic",
+        "title": "Simple Units",
+        "picture": true,
+        "los": [
+          {
+            "type": "unit",
+            "title": "Main Lesson",
+            "los": [
+              {
+                "type": "talk",
+                "title": "Lecture 1",
+                "picture": true
+              },
+              {
+                "type": "talk",
+                "title": "Lecture 2",
+                "picture": true
+              },
+              {
+                "type": "lab",
+                "title": "Lab-01",
+                "picture": true,
+                "steps": 8
+              }
+            ]
+          },
+          {
+            "type": "unit",
+            "title": "Supporting Resources",
+            "los": [
+              {
+                "type": "note",
+                "title": "Note 1",
+                "picture": true
+              },
+              {
+                "type": "web",
+                "title": "Web Site 1",
+                "picture": true
+              },
+              {
+                "type": "archive",
+                "title": "Resource 1",
+                "picture": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "topic",
+        "title": "Units with Videos",
+        "picture": true,
+        "los": [
+          {
+            "type": "unit",
+            "title": "Unit 3 Title",
+            "icon": "heroicons-outline:book-open #00979b",
+            "los": [
+              {
+                "type": "talk",
+                "title": "Lecture",
+                "video": "1MMnr8gRIkQ?start=412&1173",
+                "picture": true
+              },
+              {
+                "type": "lab",
+                "title": "Lab-03",
+                "icon": "uil:flask #398126",
+                "picture": true,
+                "steps": 7
+              },
+              {
+                "type": "note",
+                "title": "Note Example",
+                "picture": true
+              },
+              {
+                "type": "panelvideo",
+                "title": "01: Overview",
+                "icon": "heroicons-outline:book-open #ff0000",
+                "video": "n8EYEhOPIm4"
+              }
+            ]
+          },
+          {
+            "type": "unit",
+            "title": "Unit 4 Title",
+            "icon": "heroicons-outline:book-open #ff0000",
+            "los": [
+              {
+                "type": "talk",
+                "title": "Lecture 8",
+                "icon": "uil:presentation #00979b",
+                "picture": true
+              },
+              {
+                "type": "lab",
+                "title": "Lab-04",
+                "icon": "uil:flask #398126",
+                "picture": true,
+                "steps": 7
+              },
+              {
+                "type": "note",
+                "title": "This is a note with at TOC",
+                "icon": "fxemoji:note"
+              },
+              {
+                "type": "web",
+                "title": "Tutors",
+                "picture": true
+              },
+              {
+                "type": "archive",
+                "title": "Resource I",
+                "picture": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "topic",
+        "title": "Side Units +",
+        "picture": true,
+        "los": [
+          {
+            "type": "unit",
+            "title": "Unit 5 Title",
+            "icon": "heroicons-outline:book-open #00979b",
+            "los": [
+              {
+                "type": "talk",
+                "title": "Lecture 1",
+                "icon": "fad:logo-audacity #1bce8d"
+              },
+              {
+                "type": "talk",
+                "title": "Lecture 2",
+                "icon": "mdi:beehive-outline #008000"
+              },
+              {
+                "type": "lab",
+                "title": "Lab-01",
+                "icon": "logos:surge #008000",
+                "picture": true,
+                "steps": 8
+              },
+              {
+                "type": "archive",
+                "title": "Resource I",
+                "icon": "uil:archive #00979b",
+                "picture": true
+              }
+            ]
+          },
+          {
+            "type": "unit",
+            "title": "Unit 6 Title",
+            "icon": "heroicons-outline:book-open #00979b",
+            "los": [
+              {
+                "type": "talk",
+                "title": "Lecture 10",
+                "icon": "uil:presentation #00979b",
+                "video": "BpwNfye_0Sg",
+                "picture": true
+              },
+              {
+                "type": "web",
+                "title": "Zoom Morning Room",
+                "icon": "uil:video #cd344f",
+                "picture": true
+              },
+              {
+                "type": "web",
+                "title": "Podcast",
+                "icon": "uil:headphones #cd344f",
+                "picture": true
+              }
+            ]
+          },
+          {
+            "type": "side",
+            "title": "",
+            "los": [
+              {
+                "type": "lab",
+                "title": "Lab-05",
+                "icon": "uil:flask #398126",
+                "picture": true,
+                "steps": 7
+              },
+              {
+                "type": "lab",
+                "title": "Lab-06",
+                "icon": "uil:flask #398126",
+                "picture": true,
+                "steps": 7
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "credits": "Your Name Here, WIT",
+    "moodle": "https://moodle.wit.ie",
+    "slack": "https://slack.com",
+    "teams": "https://teams.microsoft.com/l/meetup-join/19:bfb1c5e1dc544a15aad4970615308c68@thread.tacv2/1642582130892?context=%7B%22Tid%22:%22b8b437b8-eda2-4e59-99a2-214c4401dfdf%22,%22Oid%22:%22f2343097-cc41-418d-a249-79619b6c32de%22%7D",
+    "zoom": "https://zoom.us/",
+    "youtube": "https://www.youtube.com/",
+    "github": "https://github.com/tutors-sdk/tutors-starter/blob/master",
+    "parent": "course/tutors-reference-manual",
+    "llm": "2",
+    "lightboxpdf": "true",
+    "whitelist": "1"
+  },
+  "students": ["edel020", "edeleastar"]
+}

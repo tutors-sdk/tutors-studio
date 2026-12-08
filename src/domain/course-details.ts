@@ -20,7 +20,7 @@ export interface CourseDetails {
  * What a card shows: a picture in its folder, an icon set in its settings, or the kind's usual icon. A picture carries
  * the image to draw when Studio read it (STU-0492), and an icon its Iconify name when its settings give one.
  */
-export type CardPicture = { kind: "picture"; name: string; image?: string } | { kind: "icon"; icon?: string } | { kind: "usual" };
+export type CardPicture = { kind: "picture"; name: string; image?: string } | { kind: "icon"; icon?: string; colour?: string } | { kind: "usual" };
 
 /** The largest picture Studio draws on a card in the course map; a larger one is named, not drawn. */
 export const DRAWN_PICTURE_BYTES = 2_000_000;
@@ -43,6 +43,48 @@ export function iconNameOf(yaml: string): string | null {
     if (type) return type[1];
   }
   return null;
+}
+
+/** The colour under a card's `icon:` setting ("#00979b", "red"), or null when it gives none. A bare hex, as tutors-starter writes, reads with its #. */
+export function iconColourOf(yaml: string): string | null {
+  const lines = yaml.split(/\r?\n/);
+  const at = lines.findIndex((line) => /^icon:/.test(line));
+  if (at === -1) return null;
+  for (const line of lines.slice(at + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    const colour = /^\s+colou?r:\s*["']?([^"'\s]+)["']?\s*$/.exec(line);
+    if (colour) return colourText(colour[1]) ?? colour[1];
+  }
+  return null;
+}
+
+/** An Iconify name: a set and an icon, such as "mdi:beehive-outline" (STU-0531). */
+export const isIconName = (name: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*:[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
+
+/** Studio's words for a card's icon by name and colour (STU-0531 to STU-0533). */
+export const ICON_WORDS = {
+  byName: "Or an icon's Iconify name",
+  byNameHint: "Any icon from icones.js.org, written as set:name, such as mdi:beehive-outline.",
+  use: "Use this icon",
+  colour: "Colour it",
+  colourHint: "A colour shows on one-colour icons, such as mdi or heroicons. Fluent Color icons keep their own.",
+  notAName: (name: string) => `"${name}" isn't an Iconify name. Write the set and the icon with a colon between them, such as mdi:beehive-outline, as icones.js.org shows it.`,
+  notAColour: (text: string) => `"${text}" isn't a colour Tutors can draw. Give a hex colour, such as #00979b, or a colour's name, such as teal.`,
+} as const;
+
+/** Tutors shows a course's icon only when it has a colour; this one keeps the icon's own colours (STU-0534). */
+export const COURSE_ICON_COLOUR = "currentColor";
+
+/**
+ * A colour as Tutors draws an icon in it, or null when it isn't one (STU-0532): "#00979b" from "00979b",
+ * "#00979B" or "#0a7"; a colour's name, such as "red", as given; "" for no colour at all.
+ */
+export function colourText(text: string): string | null {
+  const given = text.trim();
+  if (given === "") return "";
+  const hex = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(given);
+  if (hex) return `#${hex[1].toLowerCase()}`;
+  return /^[a-zA-Z]{3,20}$/.test(given) ? given.toLowerCase() : null;
 }
 
 /** The kinds of file a card can show as its picture. */
@@ -124,7 +166,8 @@ export function withoutIcon(yaml: string): string {
 
 export const hasIcon = (yaml: string): boolean => /^icon:/m.test(yaml);
 
-const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+/** Front matter between --- lines, which may carry trailing spaces as Tutors allows (tutors-starter's do) (STU-0547). */
+const FRONT = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 /** A page's front matter (the YAML between its opening --- lines), or "" for none. */
 export const frontMatterOf = (markdown: string): string => FRONT.exec(markdown)?.[1] ?? "";
@@ -138,13 +181,20 @@ export function pageWithoutIcon(markdown: string): string {
   return front === "" ? rest.replace(/^\r?\n/, "") : `---\n${front}\n---\n${rest}`;
 }
 
-/** properties.yaml with the course's icon set to `icon`, in place of any icon it had (STU-0493). */
-export const yamlWithIcon = (yaml: string, icon: string): string => `icon:\n  type: "${icon}"\n${withoutIcon(yaml).replace(/^\n+/, "\n")}`;
+/** An icon's setting: its name, and its colour when it has one. */
+const iconSetting = (icon: string, colour: string) => `icon:\n  type: "${icon}"${colour === "" ? "" : `\n  color: "${colour}"`}`;
 
-/** A card's page with its icon set to `icon` in its settings, kept with any other settings it has (STU-0493). */
-export function pageWithIcon(markdown: string, icon: string): string {
+/**
+ * properties.yaml with the course's icon set to `icon`, in place of any icon it had (STU-0493). Tutors reads a
+ * course's icon only with a colour, so one with none keeps its own colours (STU-0534).
+ */
+export const yamlWithIcon = (yaml: string, icon: string, colour = ""): string =>
+  `${iconSetting(icon, colour === "" ? COURSE_ICON_COLOUR : colour)}\n${withoutIcon(yaml).replace(/^\n+/, "\n")}`;
+
+/** A card's page with its icon set to `icon`, in `colour` when given, kept with any other settings it has (STU-0493, STU-0532). */
+export function pageWithIcon(markdown: string, icon: string, colour = ""): string {
   const match = FRONT.exec(markdown);
-  const setting = `icon:\n  type: "${icon}"`;
+  const setting = iconSetting(icon, colour);
   if (match === null) return `---\n${setting}\n---\n\n${markdown}`;
   const front = withoutIcon(match[1]).trim();
   return `---\n${setting}${front === "" ? "" : `\n${front}`}\n---\n${markdown.slice(match[0].length)}`;

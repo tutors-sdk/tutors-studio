@@ -60,8 +60,8 @@ Feature: Guided building
       Then the lab of week 1 shall get the steps "01.Setup.md" and "02.Grid.md"
       And the plan shall move the lab's starting steps to the bin
       And the plan shall write "archives/handout.pdf" into the lab of week 1
-      And the plan shall also write "grid.png" into the lab of week 1
-      And the step "01.Setup.md" shall link "archives/handout.pdf" and "grid.png"
+      And the plan shall also write "img/grid.png" into the lab of week 1
+      And the step "01.Setup.md" shall link "archives/handout.pdf" and "img/grid.png"
       When the lecturer accepts the plan
       Then the lab of week 1 shall have its material
       And the course shall have no errors
@@ -72,6 +72,38 @@ Feature: Guided building
       When the lecturer uploads "Extras.md" to the lab of week 1
       Then the lab of week 1 shall get the steps "02.Extras.md"
       And the plan shall move nothing to the bin
+
+  @stu-0549 @ears-event
+  Rule: When a lecturer uploads a lab page whose file already has a Tutors step name, the Studio shall keep that name in the step's file, numbered in place, since Tutors titles the lab by its first step's name.
+
+    Scenario: The tutors-starter's first lab
+      Given a new course of 2 weeks, each with a lecture and a lab
+      When the lecturer uploads "00.Lab-01.md" headed "Objectives" and "01.01.md" headed "Text" to the lab of week 1
+      Then the lab of week 1 shall get the steps "01.Lab-01.md" and "02.Text.md"
+
+  @stu-0550 @ears-event
+  Rule: When a lecturer uploads pictures to a lab, the Studio shall put them in the lab's img folder, as tutors-starter keeps them, with main as the lab's card picture, and point the steps' links there.
+
+    Scenario: The tutors-starter's first lab, with its pictures
+      Given a new course of 2 weeks, each with a lecture and a lab
+      When the lecturer uploads "00.Lab-01.md" linking "img/02.png" and "03.png", "main.png", "02.png" and "03.png" to the lab of week 1
+      Then the plan shall write "img/main.png", "img/02.png" and "img/03.png" into the lab of week 1
+      And the step "01.Lab-01.md" shall link "img/02.png" and "img/03.png"
+      When the lecturer accepts the plan
+      Then the lab's card shall show the picture "main.png"
+      And the course shall have no errors
+
+  @stu-0551 @ears-event
+  Rule: When a lecturer chooses a picture or an icon for a lab's card, the Studio shall replace only the lab's img/main picture for a picture, keep img/main for an icon, since Tutors shows the icon and titles the lab by img/main, and leave the pictures its steps show.
+
+    Scenario: An icon for a lab whose steps show pictures
+      Given a new course of 2 weeks, each with a lecture and a lab
+      And the lecturer has uploaded "00.Lab-01.md" linking "img/02.png" and "03.png", "main.png", "02.png" and "03.png" to the lab of week 1
+      When the lecturer chooses the icon "uil:flask" for the lab of week 1
+      Then the plan shall move nothing to the bin
+      When the lecturer chooses the picture "lab.jpg" for the lab of week 1
+      Then the plan shall write "img/main.jpg" into the lab of week 1
+      And the plan shall move only "img/main.png" to the bin
 
   @stu-0345 @ears-event
   Rule: When a lecturer uploads to a reading, the Studio shall make a Markdown page the reading and attach every other file with a link from it.
@@ -84,6 +116,14 @@ Feature: Guided building
       And the reading's page shall link "archives/Brief.docx.zip"
       When the lecturer accepts the plan
       Then the reading shall have its material
+
+  @stu-0544 @ears-event
+  Rule: When a lecturer uploads a page to a reading they added in Studio and haven't written yet, the Studio shall make the page the reading, as it does for a reading a template started.
+
+    Scenario: A reading just added
+      Given a course with a week holding a reading "Note 1" added in Studio
+      When the lecturer uploads the page "note.md" to the reading
+      Then the reading's page shall be the uploaded page
 
   @stu-0346 @ears-unwanted
   Rule: If a lecturer uploads a page to a reading they have already written, then the Studio shall upload nothing and say why.

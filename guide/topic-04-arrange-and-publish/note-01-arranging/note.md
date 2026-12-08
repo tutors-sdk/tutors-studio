@@ -59,6 +59,12 @@ Press **Make it visible**. Studio renames the folder to what Tutors reads (`topi
 
 On the course home, **Course details** holds the **Title**, **Who it's by** and **Teaching starts**. **Save details** shows the plan.
 
+Under it, **Links and settings** holds the buttons students see at the top of the course: its **Moodle page**, **Slack channel**, **Teams meeting**, **Zoom meeting**, **YouTube channel** and **Podcast**. Paste each full address, starting with `https://`, or clear one to take its button off. **The course's source on GitHub** gives every page in Tutors an Edit button that opens its source.
+
+**More settings** opens slides over the page instead of in a new tab, publishes the course as text for AI tools, and names the course this one belongs to. **Save links and settings** shows the plan, and only the lines you changed are written.
+
+The course's description is its page: open the course home's page and press **Write**.
+
 Every card shows a picture, or the usual icon for its kind. **Choose a picture** under **Card picture** copies yours into the item; an earlier picture goes to the bin. **Use the usual icon** takes a picture or icon away again.
 
 This guide's cards use icons instead of pictures. **Everything a Tutors course can show** shows how.

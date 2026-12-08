@@ -6,9 +6,12 @@ import type { Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
 import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
+import type { CourseSettings } from "../../domain/course-settings.ts";
+import type { Enrollment } from "../../domain/enrollment.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
+import type { CardVideo } from "../../domain/card-video.ts";
 import type { DroppedFile, TrayFile } from "../../domain/material.ts";
 import type { Attachment } from "../../domain/attachments.ts";
 import type { CardPage } from "../../domain/card-page.ts";
@@ -112,6 +115,14 @@ export interface AuthoringPort {
   courseDetails(): Promise<CourseDetails>;
   /** The plan that changes the course's title, credits or start date; only what differs is written (STU-0104, STU-0105). */
   planDetails(wanted: { title: string; credits: string; start: string | null }): Promise<ArrangePlan>;
+  /** The course's links and settings in properties.yaml (STU-0535). Reads only. */
+  courseSettings(): Promise<CourseSettings>;
+  /** The plan that writes the course's links and settings, or why it can't (STU-0535 to STU-0538). */
+  planSettings(wanted: CourseSettings): Promise<ArrangePlan>;
+  /** Who may see the course: sign-in, the catalogue and the people enrollment.yaml lists (STU-0540). Reads only. */
+  courseEnrollment(): Promise<Enrollment>;
+  /** The plan that sets who may see the course, or why it can't (STU-0541 to STU-0543). */
+  planEnrollment(wanted: Enrollment): Promise<ArrangePlan>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */
@@ -153,7 +164,13 @@ export interface AuthoringPort {
   /** The plan that takes a card's picture or icon away so it shows the usual icon, or why there is none (STU-0369, STU-0370). */
   planPictureRemoval(folder: string): Promise<ArrangePlan>;
   /** The plan that shows an Iconify icon on a folder's card instead of a picture, or why it can't (STU-0493). */
-  planIcon(folder: string, icon: string): Promise<ArrangePlan>;
+  planIcon(folder: string, icon: string, colour?: string): Promise<ArrangePlan>;
+  /** The video on a folder's card, or null for none (STU-0523). Reads only. */
+  cardVideo(folder: string): Promise<CardVideo | null>;
+  /** The plan that plays a video, or part of one, on a lecture's, lab's or topic's card, or why it can't (STU-0523, STU-0524). */
+  planVideo(folder: string, address: string, start?: string, end?: string): Promise<ArrangePlan>;
+  /** The plan that takes a card's video off, or why there is none (STU-0525). */
+  planVideoRemoval(folder: string): Promise<ArrangePlan>;
   /** The quiz in a quiz folder, read into the designer's form. Reads only. */
   openQuiz(folder: string): Promise<OpenedQuiz>;
   /** The plan that saves a designer's quiz, or the sentence that says what to change first. Nothing is written. */

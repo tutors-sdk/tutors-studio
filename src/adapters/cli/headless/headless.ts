@@ -18,6 +18,8 @@ import type { QuizForm } from "../../../domain/quiz.ts";
 import type { ArrangeAction } from "../../../domain/arrange.ts";
 import type { DroppedFile } from "../../../domain/material.ts";
 import { createLoadedCourse, readLoadedFolder, type LoadCourseDeps } from "../../../application/use-cases/load-course.ts";
+import { COURSE_LINKS, llmWhenOn, type CourseSettings } from "../../../domain/course-settings.ts";
+import { studentLines, studentsFrom } from "../../../domain/enrollment.ts";
 import type { FileSystemPort } from "../../../application/ports/file-system.ts";
 import type { LiveTutorsPort } from "../../../application/ports/live-tutors.ts";
 import { searchLibrary, type LibraryDeps } from "../../../application/use-cases/library.ts";
@@ -51,19 +53,30 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "show-due") return runShowDue(authoring, target, print);
   if (command === "engagement") return runEngagement(authoring, print);
   if (command === "files") return runFiles(authoring, target, print);
+  if (command === "settings") return runSettings(authoring, target, print);
+  if (command === "enrollment") return runEnrollment(authoring, target, print);
   if (command === "picture-off") return applyPlanned(authoring, await authoring.planPictureRemoval(target), print);
-  // `icon <folder> <iconify name>`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493).
+  // `icon <folder> <iconify name> [colour]`: the icon shown on a folder's card ("" for the course), applied as accepted (STU-0493, STU-0532).
   if (command === "icon") {
-    const at = target.lastIndexOf(" ");
-    return applyPlanned(authoring, await authoring.planIcon(at === -1 ? "" : target.slice(0, at).trim(), target.slice(at + 1)), print);
+    const words = target.trim().split(/\s+/);
+    const coloured = words.length > 1 && !words[words.length - 1].includes(":") && words[words.length - 2].includes(":");
+    const colour = coloured ? words.pop()! : "";
+    const icon = words.pop() ?? "";
+    return applyPlanned(authoring, await authoring.planIcon(words.join(" "), icon, colour), print);
   }
+  // `video <folder> <address> [start] [stop]`: a video, or part of one, on a card (STU-0523, STU-0524); `video-off <folder>` takes it off (STU-0525).
+  if (command === "video") {
+    const [folder = "", address = "", start = "", end = ""] = target.split(/\s+/);
+    return applyPlanned(authoring, await authoring.planVideo(folder, address, start, end), print);
+  }
+  if (command === "video-off") return applyPlanned(authoring, await authoring.planVideoRemoval(target), print);
   // Emptying the bin deletes for good: the plan's warning is printed before it applies (ADR 0074).
   if (command === "empty-bin") return applyPlanned(authoring, await authoring.planEmptyBin(), print);
   // Labs in lab-… folders renamed to Tutors' book-… (STU-0457).
   if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon or lab-names.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, settings, enrollment, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
     );
     return 2;
   }
@@ -224,6 +237,56 @@ async function runDetails(authoring: AuthoringPort, words: string, print: (line:
     await authoring.planDetails({ title: given.get("title") ?? now.title, credits: given.get("credits") ?? now.credits, start: given.get("start") ?? now.start }),
     print,
   );
+}
+
+/**
+ * `settings "moodle=https://...|slack=|lightboxpdf=on|llm=off|parent=..."`: the course's links and settings,
+ * any left out kept as they are, an empty link taken off (STU-0535 to STU-0538). With nothing given, prints them.
+ */
+async function runSettings(authoring: AuthoringPort, words: string, print: (line: string) => void): Promise<number> {
+  const now = await authoring.courseSettings();
+  if (words.trim() === "") {
+    for (const link of COURSE_LINKS) print(`${link.word}: ${now.links[link.key] === "" ? "none" : now.links[link.key]}`);
+    print(`Slides open over the page: ${now.lightboxPdf ? "yes" : "no"}`);
+    print(`Published as text for AI tools: ${now.llm > 0 ? "yes" : "no"}`);
+    print(`Belongs to: ${now.parent === "" ? "no other course" : now.parent}`);
+    return 0;
+  }
+  const given = new Map(
+    words.split("|").map((pair) => {
+      const at = pair.indexOf("=");
+      return [pair.slice(0, at).trim(), pair.slice(at + 1).trim()] as const;
+    }),
+  );
+  const on = (key: string, was: boolean) => (given.has(key) ? given.get(key) === "on" : was);
+  const links = Object.fromEntries(COURSE_LINKS.map((link) => [link.key, given.get(link.key) ?? now.links[link.key]])) as CourseSettings["links"];
+  const llm = on("llm", now.llm > 0) ? llmWhenOn(now.llm) : 0;
+  return applyPlanned(authoring, await authoring.planSettings({ links, lightboxPdf: on("lightboxpdf", now.lightboxPdf), llm, parent: given.get("parent") ?? now.parent }), print);
+}
+
+/**
+ * `enrollment "signin=on|private=on|educators=a,b|students=octocat, Mona Lisa;hubot"`: who may see the course, anything
+ * left out kept as it is (STU-0540 to STU-0543). With nothing given, prints it.
+ */
+async function runEnrollment(authoring: AuthoringPort, words: string, print: (line: string) => void): Promise<number> {
+  const now = await authoring.courseEnrollment();
+  if (words.trim() === "") {
+    print(`Students sign in with GitHub: ${now.signIn ? "yes" : "no"}`);
+    print(`Kept out of the Tutors catalogue: ${now.hidden ? "yes" : "no"}`);
+    print(`Educators: ${now.educators.length === 0 ? "none" : now.educators.join(", ")}`);
+    print(`Students: ${now.students.length === 0 ? "anyone who signs in" : studentLines(now.students).split("\n").join("; ")}`);
+    return 0;
+  }
+  const given = new Map(
+    words.split("|").map((pair) => {
+      const at = pair.indexOf("=");
+      return [pair.slice(0, at).trim(), pair.slice(at + 1).trim()] as const;
+    }),
+  );
+  const on = (key: string, was: boolean) => (given.has(key) ? given.get(key) === "on" : was);
+  const educators = given.has("educators") ? given.get("educators")!.split(",") : now.educators;
+  const students = given.has("students") ? studentsFrom(given.get("students")!.split(";").join("\n")) : now.students;
+  return applyPlanned(authoring, await authoring.planEnrollment({ signIn: on("signin", now.signIn), hidden: on("private", now.hidden), educators, students }), print);
 }
 
 /** `files <folder>`: the pages and the other files directly in a folder, each of which Remove can take to the bin (STU-0368). */
@@ -740,7 +803,7 @@ export async function runHeadlessLoad(source: FileSystemPort, deps: (parent: str
   }
   const loaded = await readLoadedFolder(source);
   if (loaded.kind === "course") {
-    print("This folder is already a Tutors course: open it as it is.");
+    print(loaded.at === "" ? "This folder is already a Tutors course: open it as it is." : `This folder holds a Tutors course in ${loaded.at}: open it as it is.`);
     return 0;
   }
   if (loose.length !== 1) {

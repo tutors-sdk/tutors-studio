@@ -4,7 +4,7 @@ import { buildCourseMap, type CourseFolder, type MapNode } from "../../domain/co
 import { isPicture } from "../../domain/course-details.ts";
 import { guideWeeks, guidedKinds, isStarterDeck, startingWeekTitle, uploadFor, uploadWords, type GuideWeek } from "../../domain/guided.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
-import { isStep, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
+import { LAB_CARD_FOLDER, isLabCardPicture, isStep, labCardPictureName, ownStepName, stepFileFor, stepsOf } from "../../domain/lab-steps.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { FileOp } from "../../domain/plan.ts";
 import { hasTemplateStarterText } from "../../domain/templates.ts";
@@ -34,7 +34,7 @@ function pageTitle(path: string, markdown: string): string {
 }
 
 /** The front matter a page starts with (its card's icon), or nothing. */
-const frontMatter = (markdown: string) => /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(markdown)?.[0] ?? "";
+const frontMatter = (markdown: string) => /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(markdown)?.[0] ?? "";
 
 /**
  * Guided building (ADR 0071): the contextual upload each item offers, planned like every other change
@@ -127,12 +127,30 @@ export function guidedUseCases(deps: { fs: FileSystemPort; rules: CourseRulesPor
     };
     // Every other file goes beside the steps under a clean name; the steps' links follow it, and
     // placedForTutors then moves all but the pictures into the lab's archives/ (ADR 0040).
-    const renames = others.map((file) => ({ file, from: baseOf(file.path), to: free(attachmentName(baseOf(file.path))) }));
+    // Pictures go in the lab's img/ folder, as tutors-starter keeps them, with main.* as the lab's card picture
+    // (STU-0550); a step's "img/x.png" link then finds its picture, and a bare "x.png" link is pointed there.
+    const pictureNames = new Set((await fs.exists(`${folder.path}/${LAB_CARD_FOLDER}`)) ? (await fs.list(`${folder.path}/${LAB_CARD_FOLDER}`)).map((entry) => entry.name) : []);
+    const freePicture = (name: string) => {
+      if (isLabCardPicture(name)) return labCardPictureName(name);
+      const dot = name.lastIndexOf(".");
+      let candidate = name;
+      for (let n = 2; pictureNames.has(candidate); n++) candidate = `${name.slice(0, dot)}-${n}${name.slice(dot)}`;
+      pictureNames.add(candidate);
+      return `${LAB_CARD_FOLDER}/${candidate}`;
+    };
+    const renames = others.map((file) => {
+      const from = baseOf(file.path);
+      return { file, from, to: isPicture(from) ? freePicture(attachmentName(from)) : free(attachmentName(from)) };
+    });
     for (const page of pages) {
       const markdown = decode(page.bytes);
       const stepTitle = pageTitle(page.path, markdown);
       const text = renames.reduce((body, move) => (move.from === move.to ? body : relinked(body, move.from, move.to)), markdown);
-      ops.push({ op: "write", path: `${folder.path}/${free(stepFileFor(number++, stepTitle))}`, content: encode(/^#\s/m.test(text) ? text : `# ${stepTitle}\n\n${text}`) });
+      ops.push({
+        op: "write",
+        path: `${folder.path}/${free(stepFileFor(number++, ownStepName(baseOf(page.path)) ?? stepTitle))}`,
+        content: encode(/^#\s/m.test(text) ? text : `# ${stepTitle}\n\n${text}`),
+      });
     }
     for (const move of renames) ops.push({ op: "write", path: `${folder.path}/${move.to}`, content: move.file.bytes });
     const what = [...(pages.length > 0 ? [plural(pages.length, "step")] : []), ...(others.length > 0 ? [plural(others.length, "file")] : [])].join(" and ");

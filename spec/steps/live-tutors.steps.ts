@@ -8,6 +8,7 @@ import { nodeLocalTutors } from "../../src/adapters/local-tutors/node/node-local
 import { nodeInsideTutors } from "../../src/adapters/local-tutors/node/node-inside-tutors.ts";
 import { READER_CSP, tutorsInUse } from "../../src/domain/live-tutors.ts";
 import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
+import { NodeFileSystem } from "../../src/adapters/fs/node/node-fs.ts";
 import { createLiveTutors } from "../../src/application/use-cases/live-tutors.ts";
 import { fakeBuild, fakeTutorsFolder, removeFolder, runningReader } from "../../tests/support/fake-tutors.ts";
 
@@ -286,6 +287,80 @@ describeFeature(feature, ({ Rule, BeforeEachScenario, AfterEachScenario }) => {
           const response = await fetch(`${readerAddress()}/%2e%2e/secret.txt`);
           expect(await response.text()).not.toContain("not for the reader");
         });
+      });
+    },
+  );
+
+  const liveInside = async (_: unknown, title: string) => {
+    aCourse(_, title);
+    theInsideReader();
+    await goesLive();
+  };
+  const servedAs = async (address: string, path: string, type: string) => {
+    const response = await fetch(`${address}/${path}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(type);
+  };
+
+  Rule(
+    "The Studio shall serve each file of the Tutors reader inside it, and of a course shown there, with the type its name gives, so the reader's PDF viewer opens a lecture's slides and a page's video plays.",
+    ({ RuleScenario }) => {
+      RuleScenario("Slides, a video and the PDF viewer's worker", ({ Given, Then, And }) => {
+        Given("a course called {string} live in the Tutors inside Studio", liveInside);
+        Then("the reader shall serve {string} as {string}", async (_, path: string, type: string) => {
+          writeFileSync(join(insideReader!, path), "export {}");
+          await servedAs(readerAddress(), path, type);
+        });
+        const courseServes = async (_: unknown, path: string, type: string) => {
+          mkdirSync(join(course, "json", path, ".."), { recursive: true });
+          writeFileSync(join(course, "json", path), "bytes");
+          await servedAs(courseAddress(), path, type);
+        };
+        And("the course shall serve {string} as {string}", courseServes);
+        And("a page's video {string} shall go as {string}", courseServes);
+      });
+    },
+  );
+
+  Rule("The Studio shall let the Tutors reader inside it load Adobe's PDF viewer, the reader's usual way to show slides, and no other script from the web.", ({ RuleScenario }) => {
+    RuleScenario("Adobe's viewer and nothing else", ({ Given, Then }) => {
+      Given("a course called {string} live in the Tutors inside Studio", liveInside);
+      Then("the reader's policy shall let scripts come only from the reader and {string}", async (_, origin: string) => {
+        const policy = (await fetch(link())).headers.get("content-security-policy") ?? "";
+        const scripts = policy
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("script-src "));
+        expect(scripts?.split(" ").slice(1)).toEqual(["'self'", "'unsafe-inline'", origin]);
+      });
+    });
+  });
+
+  Rule(
+    "While a course is live in Tutors on this computer, the Studio shall hear only changes to the course's files as changes, never a file opened or read, so its own reading of the course never keeps Tutors updating.",
+    ({ RuleScenario }) => {
+      RuleScenario("Reading the course is not a change", ({ Given, When, Then, And }) => {
+        let heard = 0;
+        let stop = () => {};
+        const files = () => new NodeFileSystem(course);
+        const settle = () => new Promise((done) => setTimeout(done, 300));
+        Given("a course called {string} live in the Tutors inside Studio", liveInside);
+        And("Studio watching the course for changes", async () => {
+          await settle();
+          stop = files().watch(() => (heard += 1));
+        });
+        When("Studio reads every file in the course", async () => {
+          const fs = files();
+          for (const entry of await fs.list("")) if (entry.kind === "file") await fs.read(entry.name);
+          await settle();
+        });
+        Then("Studio shall hear no change", () => expect(heard).toBe(0));
+        When("the lecturer changes {string}", async (_, path: string) => {
+          writeFileSync(join(course, path), "# Changed\n");
+          await settle();
+          stop();
+        });
+        Then("Studio shall hear a change", () => expect(heard).toBeGreaterThan(0));
       });
     },
   );

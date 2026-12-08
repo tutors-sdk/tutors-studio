@@ -1,4 +1,6 @@
 // What the week, item and course-home view (NodeDetail.svelte) is given: the node, its plans, and the steps behind each panel.
+import type { CourseSettings } from "../../domain/course-settings.ts";
+import type { Enrollment } from "../../domain/enrollment.ts";
 import type { MapNode, WeekState } from "../../domain/course-map.ts";
 import type { Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
@@ -9,6 +11,7 @@ import type { Term } from "../../domain/term.ts";
 import type { WeekEngagement } from "../../application/ports/engagement.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
+import type { CardVideo } from "../../domain/card-video.ts";
 import type { LabChange, LabStep } from "../../domain/lab-steps.ts";
 import type { Library } from "../../domain/library.ts";
 import type { BorrowPick } from "../../domain/borrow.ts";
@@ -52,6 +55,12 @@ export type NodeArrange = {
   onPropose: (planned: Promise<ArrangePlan>) => void | Promise<void>;
   details: () => Promise<CourseDetails>;
   planDetails: (wanted: { title: string; credits: string; start: string | null }) => Promise<ArrangePlan>;
+  /** The course's links and settings (STU-0535 to STU-0538); absent, they aren't offered. */
+  settings?: () => Promise<CourseSettings>;
+  planSettings?: (wanted: CourseSettings) => Promise<ArrangePlan>;
+  /** Who may see the course (STU-0540 to STU-0543), offered in Advanced mode only; absent, it isn't offered. */
+  enrollment?: () => Promise<Enrollment>;
+  planEnrollment?: (wanted: Enrollment) => Promise<ArrangePlan>;
   cardPicture: (folder: string) => Promise<CardPicture>;
   /** The cards inside a folder, drawn on its list (STU-0492); absent, the list shows each kind's usual icon. */
   cardPictures?: (folder: string) => Promise<Record<string, CardPicture>>;
@@ -59,7 +68,11 @@ export type NodeArrange = {
   /** Takes a card's picture or icon away (STU-0369); without it the card offers only a new picture. */
   planPictureRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** Plans an Iconify icon on a folder's card (STU-0493); absent, the card offers only a picture. */
-  planIcon?: (folder: string, icon: string) => Promise<ArrangePlan>;
+  planIcon?: (folder: string, icon: string, colour?: string) => Promise<ArrangePlan>;
+  /** The video on a lecture's, lab's or topic's card (STU-0523 to STU-0525); absent, no video is offered. */
+  cardVideo?: (folder: string) => Promise<CardVideo | null>;
+  planVideo?: (folder: string, address: string, start: string, end: string) => Promise<ArrangePlan>;
+  planVideoRemoval?: (folder: string) => Promise<ArrangePlan>;
   /** An item's own upload, by what its kind takes (STU-0341 to STU-0347): its plan is shown in the same box. */
   planUpload?: (item: string, files: DroppedFile[]) => Promise<ArrangePlan>;
   /** The lab builder (feature 10): a lab's steps, and the plan for a change to them. */
@@ -119,7 +132,7 @@ export interface NodeDetailProps {
   savedNow?: string[];
   onWrite?: (path: string) => void;
   /** The week this item sits in, to go back to. */
-  parent?: { path: string; title: string } | null;
+  parent?: { path: string; title: string; kind?: string | null } | null;
   onSelect?: (path: string) => void;
   /** Files from My files to plan as dropped here, and putting a file left in the tray in a week (feature 5). */
   incoming?: DroppedFile[] | null;

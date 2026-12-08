@@ -113,6 +113,33 @@ Feature: Watching a course take shape in Tutors on this computer
       And the reader shall refuse a POST
       And the reader shall answer a path that leaves its folder with its own page, not the file
 
+  @stu-0520 @ears-ubiquitous
+  Rule: The Studio shall serve each file of the Tutors reader inside it, and of a course shown there, with the type its name gives, so the reader's PDF viewer opens a lecture's slides and a page's video plays.
+
+    Scenario: Slides, a video and the PDF viewer's worker
+      Given a course called "Tutors Starter" live in the Tutors inside Studio
+      Then the reader shall serve "pdf.worker.min.mjs" as "text/javascript"
+      And the course shall serve "topic-01/talk-01/slides.pdf" as "application/pdf"
+      And a page's video "topic-01/book-01/img/demo.mp4" shall go as "video/mp4"
+
+  @stu-0521 @ears-ubiquitous
+  Rule: The Studio shall let the Tutors reader inside it load Adobe's PDF viewer, the reader's usual way to show slides, and no other script from the web.
+
+    Scenario: Adobe's viewer and nothing else
+      Given a course called "Tutors Starter" live in the Tutors inside Studio
+      Then the reader's policy shall let scripts come only from the reader and "https://acrobatservices.adobe.com"
+
+  @stu-0539 @ears-state
+  Rule: While a course is live in Tutors on this computer, the Studio shall hear only changes to the course's files as changes, never a file opened or read, so its own reading of the course never keeps Tutors updating.
+
+    Scenario: Reading the course is not a change
+      Given a course called "Tutors Starter" live in the Tutors inside Studio
+      And Studio watching the course for changes
+      When Studio reads every file in the course
+      Then Studio shall hear no change
+      When the lecturer changes "course.md"
+      Then Studio shall hear a change
+
   @stu-0178 @ears-unwanted
   Rule: If a lecturer asks to see the course in the Tutors inside Studio and this copy of Studio carries no Tutors reader, then the Studio shall show nothing and say to install Studio again.
 

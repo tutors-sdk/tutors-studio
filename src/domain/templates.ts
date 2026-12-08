@@ -7,6 +7,7 @@
  */
 import { slugify } from "./slug.ts";
 import { folderWord } from "./material.ts";
+import { PLAIN_STARTER } from "./plain-names.ts";
 import type { QuizForm } from "./quiz.ts";
 
 /** The lengths a template comes in, in teaching weeks. */
@@ -90,7 +91,7 @@ export const templateStarter = {
   quiz: "Check what you remember from the module. Replace these questions with your own.",
 } as const;
 
-const starterLines: ReadonlySet<string> = new Set(Object.values(templateStarter));
+const starterLines: ReadonlySet<string> = new Set([...Object.values(templateStarter), ...Object.values(PLAIN_STARTER)]);
 
 /** True while a page still holds a sentence a template wrote for the lecturer to write over. */
 export const hasTemplateStarterText = (markdown: string): boolean => markdown.split(/\r?\n/).some((line) => starterLines.has(line.trim()));

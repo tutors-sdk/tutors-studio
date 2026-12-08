@@ -123,3 +123,16 @@ describe("the guide (STU-0349 to STU-0351)", () => {
     expect(await violations()).toEqual([]);
   });
 });
+
+describe("material dropped on a group (STU-0545)", () => {
+  const group = node("topic-01/unit-01", "unit", "Unit One");
+  const material = { onMaterial: vi.fn(), onAcceptMaterial: vi.fn() };
+  it("offers a group or side panel in a topic the same drop as its topic", () => {
+    render(NodeDetail, { ...base, ...material, node: group, parent: { path: week.path, title: "Week 1", kind: "topic" }, arrange: arrange() });
+    expect(screen.getByRole("region", { name: "Add material to Unit One" })).toBeTruthy();
+  });
+  it("offers a section that holds topics none", () => {
+    render(NodeDetail, { ...base, ...material, node: group, parent: { path: "", title: "Programming", kind: "course" }, arrange: arrange() });
+    expect(screen.queryByRole("region", { name: /^Add material/ })).toBeNull();
+  });
+});

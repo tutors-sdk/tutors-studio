@@ -19,6 +19,15 @@ export interface LabStep {
 
 export const isStep = (name: string): boolean => STEP.test(name);
 
+/** The folder in a lab that holds its pictures, the steps' and the card's, as tutors-starter keeps them. */
+export const LAB_CARD_FOLDER = "img";
+
+/** A lab's card picture is img/main.*: Tutors shows it on the card and then titles the lab by its first step's name (STU-0550). */
+export const isLabCardPicture = (name: string): boolean => /^main\.(png|jpe?g|gif|svg)$/i.test(name);
+
+/** Where a lab's card picture goes, by the picture's own extension: "img/main.png" (STU-0551). */
+export const labCardPictureName = (name: string): string => `${LAB_CARD_FOLDER}/main.${(name.split(".").pop() ?? "png").toLowerCase()}`;
+
 /** The steps among a lab's file names, in the order students see them. */
 export function stepsOf(names: readonly string[]): LabStep[] {
   return names
@@ -32,6 +41,16 @@ export function stepsOf(names: readonly string[]): LabStep[] {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const stepFileFor = (number: number, title: string) => `${pad(number)}.${stepName(title)}.md`;
+
+/**
+ * The name a page's file already gives it as a Tutors step: "Lab-01" from "00.Lab-01.md"; null for any other file
+ * name or a bare number ("01.01.md"), whose step is named from its heading. Tutors titles a lab by its first step's
+ * name, so a name the lecturer chose stays (STU-0549).
+ */
+export function ownStepName(fileName: string): string | null {
+  const name = STEP.exec(fileName)?.[2];
+  return name && /[A-Za-z]/.test(name) ? name : null;
+}
 
 /**
  * The moves that give steps, in their new order, the numbers from `first` up, keeping each step's name.

@@ -13,13 +13,15 @@ export interface PlainKind {
   /** Other words lecturers use for the same thing. */
   also: string[];
   /** The kind Tutors reads from the folder's name. */
-  kind: "topic" | "unit" | "talk" | "lab" | "note" | "web" | "github" | "panelvideo";
+  kind: "topic" | "unit" | "side" | "talk" | "lab" | "note" | "web" | "github" | "panelvideo";
   /** Where it goes: a week goes in the course or a unit, everything else in a week. */
   goesIn: "course" | "week";
   /** What it needs beyond a title: a web address, a repository, a video's address, or nothing. */
   address: "none" | "web" | "github" | "video";
   /** A lecture written as slides: it starts with a Marp deck of several slides to write over. */
   deck?: true;
+  /** A group or side panel in a week: it holds the week's lectures and labs, so it never goes inside another (STU-0527, STU-0528). */
+  holds?: true;
 }
 
 /** What a lecturer can add by name, in the order the picker shows them. */
@@ -31,6 +33,8 @@ export const plainKinds: readonly PlainKind[] = [
   { word: "Link", also: ["Website", "Web link"], kind: "web", goesIn: "week", address: "web" },
   { word: "Code repository", also: ["Repository", "Repo", "GitHub"], kind: "github", goesIn: "week", address: "github" },
   { word: "Video link", also: ["Video", "YouTube", "Recording"], kind: "panelvideo", goesIn: "week", address: "video" },
+  { word: "Group", also: ["Group of cards", "Unit in a topic"], kind: "unit", goesIn: "week", address: "none", holds: true },
+  { word: "Side panel", also: ["Side unit", "Sidebar"], kind: "side", goesIn: "week", address: "none", holds: true },
   { word: "Topic", also: ["Week", "Module"], kind: "topic", goesIn: "course", address: "none" },
   { word: "Section", also: ["Unit", "Part", "Block"], kind: "unit", goesIn: "course", address: "none" },
 ];
@@ -58,18 +62,34 @@ const stepFile = (title: string) => `00.${stepName(title)}.md`;
  */
 export function plainFolder(plain: PlainKind, title: string, taken: readonly string[]): string {
   const numbered = nextItemFolder(plain.kind, taken);
-  const slug = plain.kind === "topic" || plain.kind === "unit" ? "" : slugify(title);
+  const slug = plain.kind === "topic" || plain.kind === "unit" || plain.kind === "side" ? "" : slugify(title);
   return slug === "" ? numbered : `${numbered}-${slug}`;
 }
+
+/**
+ * The line each item Studio adds starts with, saying what goes there: a page still holding one is the lecturer's
+ * to write over, as an upload does (STU-0544).
+ */
+export const PLAIN_STARTER = {
+  topic: "What students learn in this topic.",
+  group: "The lectures and labs this group holds.",
+  section: "The topics this section groups.",
+  side: "What students keep beside the topic.",
+  talk: "What this lecture covers.",
+  lab: "What students build in this lab, and what they need before they start.",
+  note: "Write the reading here.",
+} as const;
 
 /** The files a new item starts with, relative to its own folder: enough for Tutors to show it, and a line saying what goes there. */
 export function plainFiles(plain: PlainKind, title: string, address: string): { path: string; content: string }[] {
   const heading = `# ${title}\n`;
   switch (plain.kind) {
     case "topic":
-      return [{ path: "topic.md", content: `${heading}\nWhat students learn in this topic.\n` }];
+      return [{ path: "topic.md", content: `${heading}\n${PLAIN_STARTER.topic}\n` }];
     case "unit":
-      return [{ path: "unit.md", content: `${heading}\nThe topics this section groups.\n` }];
+      return [{ path: "unit.md", content: plain.holds ? `${heading}\n${PLAIN_STARTER.group}\n` : `${heading}\n${PLAIN_STARTER.section}\n` }];
+    case "side":
+      return [{ path: "side.md", content: title.trim() === "" ? "" : `${heading}\n${PLAIN_STARTER.side}\n` }];
     case "panelvideo":
       return [
         { path: "panelvideo.md", content: heading },
@@ -77,16 +97,16 @@ export function plainFiles(plain: PlainKind, title: string, address: string): { 
       ];
     case "talk":
       return [
-        { path: "talk.md", content: `${heading}\nWhat this lecture covers.\n` },
+        { path: "talk.md", content: `${heading}\n${PLAIN_STARTER.talk}\n` },
         {
           path: "slides.marp",
           content: plain.deck ? deckStarter(title) : `---\nmarp: true\npaginate: true\n---\n\n${heading}\n---\n\n## First point\n\n- Something students will take away\n`,
         },
       ];
     case "lab":
-      return [{ path: stepFile(title), content: `${heading}\nWhat students build in this lab, and what they need before they start.\n` }];
+      return [{ path: stepFile(title), content: `${heading}\n${PLAIN_STARTER.lab}\n` }];
     case "note":
-      return [{ path: "note.md", content: `${heading}\nWrite the reading here.\n` }];
+      return [{ path: "note.md", content: `${heading}\n${PLAIN_STARTER.note}\n` }];
     case "web":
       return [
         { path: "web.md", content: heading },
@@ -130,7 +150,8 @@ export function videoIdFrom(address: string): string {
 
 /** Why the lecturer's answers can't become an item yet, in Studio's words, or null when they can. */
 export function plainProblem(plain: PlainKind, title: string, address: string): string | null {
-  if (title.trim() === "") return `Give the ${plain.word.toLowerCase()} a title. Students see it on its card.`;
+  // A side panel may go untitled: Tutors then shows it with no heading, as tutors-starter's side unit (STU-0552).
+  if (title.trim() === "" && plain.kind !== "side") return `Give the ${plain.word.toLowerCase()} a title. Students see it on its card.`;
   if (/[\r\n]/.test(title)) return "Keep the title to one line.";
   if (plain.address === "web" && !/^https?:\/\/\S+$/.test(address.trim())) return "Paste the full web address, starting with https://.";
   if (plain.address === "video" && videoIdFrom(address) === "") return "Paste the video's address, like https://www.youtube.com/watch?v=… or https://youtu.be/….";
@@ -147,7 +168,8 @@ export const unknownWord = (word: string): string =>
     .join(", ")} or ${plainKinds[plainKinds.length - 1].word}.`;
 
 /** The words a folder students can't see can be made into: the kinds Tutors shows from a folder's files alone. */
-export const visibleKinds = (scope: "week" | "course"): readonly PlainKind[] => plainKinds.filter((plain) => plain.goesIn === scope && plain.address === "none" && !plain.deck);
+export const visibleKinds = (scope: "week" | "course"): readonly PlainKind[] =>
+  plainKinds.filter((plain) => plain.goesIn === scope && plain.address === "none" && !plain.deck && !plain.holds);
 
 /** A title from a folder's own name: "css_grid-practical" reads "css grid practical". */
 export const titleFromFolder = (name: string): string => name.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
