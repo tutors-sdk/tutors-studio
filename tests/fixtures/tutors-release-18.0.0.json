@@ -1,0 +1,46 @@
+{
+  "schema": 2,
+  "tutors": "18.0.0",
+  "tag": "v18.0.0",
+  "commit": "0d83a7c25e592cbb37b24791f271304d3e18cb88",
+  "repository": "tutors-sdk/tutors-mono-repo",
+  "prerelease": false,
+  "program": "tutors@5.4.0",
+  "node": "26.13.0",
+  "parts": [
+    {
+      "name": "reader",
+      "asset": "tutors-reader-static-18.0.0.tar.gz",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-reader-static-18.0.0.tar.gz",
+      "sha256": "802564dccf0eee7f4aeec76308ca2cfca978c8a8388e749749d480f9999db3c1"
+    },
+    {
+      "name": "tutors-aarch64-apple-darwin",
+      "asset": "tutors-aarch64-apple-darwin",
+      "target": "aarch64-apple-darwin",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-aarch64-apple-darwin",
+      "sha256": "883765a8a9de474d63e43c75418231f44381c40ed4434da384d5a47cef87cb10"
+    },
+    {
+      "name": "tutors-x86_64-apple-darwin",
+      "asset": "tutors-x86_64-apple-darwin",
+      "target": "x86_64-apple-darwin",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-x86_64-apple-darwin",
+      "sha256": "681e49626fc2e8bcd621d22ad64d7c6f6173c131150102073d7956d495f0b6e0"
+    },
+    {
+      "name": "tutors-x86_64-pc-windows-msvc",
+      "asset": "tutors-x86_64-pc-windows-msvc.exe",
+      "target": "x86_64-pc-windows-msvc",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-x86_64-pc-windows-msvc.exe",
+      "sha256": "5f249daf7e1ec2ea18827a1d9f11b319bbd1c6ef44bfd9ba1049054ff758542d"
+    },
+    {
+      "name": "tutors-x86_64-unknown-linux-gnu",
+      "asset": "tutors-x86_64-unknown-linux-gnu",
+      "target": "x86_64-unknown-linux-gnu",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-x86_64-unknown-linux-gnu",
+      "sha256": "7c2281cade3379362971414a8b1bd9769036c5abc811bfcc0722d984febe35b9"
+    }
+  ]
+}

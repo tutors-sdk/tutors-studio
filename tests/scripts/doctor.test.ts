@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diagnose, report, type Probe } from "../../scripts/doctor.ts";
 
-const pins = { node: "26", deno: "2.9.6", rust: "1.77.2" };
+const pins = { node: "26", rust: "1.77.2" };
 const computer = (platform: NodeJS.Platform, answers: Record<string, string | null>, nodeVersion = "v26.1.0"): Probe => ({
   platform,
   run: (command, args) => (command in answers ? answers[command] : (answers[`${command} ${args.join(" ")}`] ?? null)),
@@ -9,7 +9,7 @@ const computer = (platform: NodeJS.Platform, answers: Record<string, string | nu
   env: {},
   nodeVersion,
 });
-const ready = { pnpm: "11.24.0", rustc: "rustc 1.97.0 (abc 2026-10-01)", cargo: "cargo 1.97.0", deno: "deno 2.9.6 (stable)", git: "git version 2.50.1" };
+const ready = { pnpm: "11.24.0", rustc: "rustc 1.97.0 (abc 2026-10-01)", cargo: "cargo 1.97.0", git: "git version 2.50.1" };
 
 describe("pnpm run doctor", () => {
   it("is ready on a Windows computer with everything", () => {
@@ -27,7 +27,7 @@ describe("pnpm run doctor", () => {
       ["Rust", true],
       ["C++ build tools", true],
       ["WebView2", true],
-      ["Deno (only for pnpm bundle tools)", true],
+      ["Node 25.5 or later (only for pnpm bundle tools)", true],
       ["git (only for Commit and push)", true],
     ]);
     expect(findings.find((f) => f.name === "WebView2")?.detail).toBe("WebView2 156.0.4314");
@@ -43,18 +43,18 @@ describe("pnpm run doctor", () => {
     expect(text).toContain("MISS  Rust: No Rust: install it with the installer from https://rustup.rs, then open a new terminal");
     expect(text).toContain('MISS  C++ build tools: No C++ build tools: install Visual Studio Build Tools with "Desktop development with C++"');
     expect(text).toContain("MISS  WebView2: No WebView2 runtime");
-    expect(text).toContain("skip  Deno (only for pnpm bundle tools): No Deno: install 2.9.6");
+    expect(text).toContain("skip  Node 25.5 or later (only for pnpm bundle tools): Node 20.1.0 can't make the Tutors tools program: install Node 26");
     expect(text).toContain("skip  git (only for Commit and push): No git");
     expect(text).toContain("Fix the MISS lines above");
   });
 
-  it("is ready without the optional tools, and says when Deno isn't the pinned one", () => {
+  it("is ready without the optional tools, and says when Node can't make the Tutors tools program", () => {
     const findings = diagnose(
-      computer("darwin", { pnpm: ready.pnpm, rustc: ready.rustc, cargo: ready.cargo, "xcode-select": "/Library/Developer/CommandLineTools", deno: "deno 2.8.0" }, "v22.12.0"),
+      computer("darwin", { pnpm: ready.pnpm, rustc: ready.rustc, cargo: ready.cargo, "xcode-select": "/Library/Developer/CommandLineTools" }, "v22.12.0"),
       pins,
     );
     expect(report(findings).ok).toBe(true);
-    expect(findings.find((f) => f.name.startsWith("Deno"))?.detail).toBe("Deno 2.8.0, but tutors-bundle.json pins 2.9.6: deno upgrade --version 2.9.6");
+    expect(findings.find((f) => f.name.startsWith("Node 25.5"))?.detail).toBe("Node 22.12.0 can't make the Tutors tools program: install Node 26 if you build them");
   });
 
   it("finds an old Rust, and the Linux libraries that are missing", () => {

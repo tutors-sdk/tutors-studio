@@ -1,25 +1,20 @@
 // Written by `pnpm bundle pins` from tutors-bundle.json. Change that file, not this one.
 //
-// The Tutors tools program bundled beside Studio (ADR 0044): the generator and tutors-lite in one file,
-// compiled with `deno compile` so a lecturer needs no Deno. `pnpm bundle tools` compiles it with the deno.json
-// of a tutors-mono-repo checkout at the pinned commit, whose workspace answers the two Tutors imports, so the
-// tools are the same Tutors as the reader inside Studio. Each package builds the course in the current folder
-// when it is imported, as `deno run jsr:...` does. `studio` is Studio's own command line (src/headless.ts,
-// bundled into tools/studio.mjs by `pnpm bundle cli`), which the installed `tutors-studio` command runs
-// (ADR 0053).
-const command = Deno.args[0];
+// The Tutors tools program bundled beside Studio (ADRs 0044, 0085): the npm Tutors program, which builds a course
+// for the reader or as a website and checks it, with Studio's own command line, made into one Node single executable
+// so a lecturer needs no Node. `pnpm bundle tools` bundles this file with the `tutors` package package.json pins
+// (the release's own program) and Studio's command line (src/headless.ts), which the installed `tutors-studio`
+// command runs as `studio` (ADR 0053). Every other command is the Tutors program's: build, website, validate.
+import process from "node:process";
+import { runTutors } from "tutors";
+
+const command = process.argv[2];
 if (command === "studio") {
-  // Studio's command line reads process.argv after the program's own name, as under Node.
-  const { argv } = await import("node:process");
-  argv.splice(2, 1);
-  await import("./studio.mjs");
-} else if (command === "build") {
-  await import("@tutors/tutors");
-} else if (command === "website") {
-  await import("@tutors/tutors-lite");
+  // Studio's command line reads process.argv after the program's own name.
+  process.argv.splice(2, 1);
+  await import("../src/headless.ts");
 } else if (command === "--version") {
-  console.log("tutors-tools: Tutors 17.1.0, @tutors/tutors@5.3.0, @tutors/tutors-lite@5.3.0, from tutors-sdk/tutors-mono-repo@9f427d7");
+  console.log("tutors-tools: Tutors 18.0.0, tutors@5.4.0 on Node 26.13.0, from tutors-sdk/tutors-mono-repo@0d83a7c");
 } else {
-  console.error("Usage: tutors-tools build | website | studio <course folder> <command> | --version");
-  Deno.exit(2);
+  process.exitCode = await runTutors(process.argv.slice(2));
 }

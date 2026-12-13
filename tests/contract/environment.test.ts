@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
+import { TUTORS_PROGRAM } from "../../src/domain/bundle.ts";
 import { INSIDE_READER_PORT, READER_CSP, READER_FALLBACK, SERVED_TYPES } from "../../src/domain/live-tutors.ts";
 import { LIBRARY_KEY, LIBRARY_PORT, LIBRARY_PORTS, mergeLibraryVisits, type LibraryVisit, type ReaderVisit } from "../../src/domain/library-tutors.ts";
 import { GUIDE_KEY, GUIDE_PORT, GUIDE_PORTS, guideVisit, STUDIO_HOME } from "../../src/domain/guide.ts";
@@ -20,10 +20,10 @@ function rustListScript(library: LibraryVisit[], key = LIBRARY_KEY): string {
 }
 
 describe("what lives in two places stays in step", () => {
-  it("the Rust allowlist pins the same generators the adapters run (both from tutors-bundle.json, ADR 0043)", () => {
+  it("the Rust allowlist pins the same Tutors program the adapters run (both from tutors-bundle.json, ADRs 0043, 0085)", () => {
     const rust = readFileSync("src-tauri/src/bundle.rs", "utf8");
-    expect(readFileSync("src-tauri/src/tool.rs", "utf8")).toContain("use crate::bundle::{GENERATOR, WEBSITE_GENERATOR};");
-    for (const pinned of [TUTORS_GENERATOR, WEBSITE_GENERATOR]) expect(rust).toContain(`"${pinned}"`);
+    expect(readFileSync("src-tauri/src/tool.rs", "utf8")).toContain("use crate::bundle::PROGRAM;");
+    expect(rust).toContain(`pub const PROGRAM: &str = "${TUTORS_PROGRAM}";`);
   });
 
   it("serves the reader inside Studio as the domain says, on the same port, page and policy (ADR 0045)", () => {

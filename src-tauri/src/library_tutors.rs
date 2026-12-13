@@ -15,7 +15,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
 
-use crate::bundle::GENERATOR;
+use crate::bundle::PROGRAM;
 use crate::live::{
     inside_port, is_reader_home, serve_on, LiveState, Server, COURSE_SITE, HOME_PAGE, STUDIO_HOME,
     WINDOW,
@@ -97,16 +97,12 @@ pub fn copy_folder(cache: &Path, course: &Path) -> PathBuf {
         .join(format!("{:016x}", hasher.finish()))
 }
 
-/// Builds the copy with the Tutors tools bundled beside Studio, else the pinned generator with Deno.
+/// Builds the copy with the Tutors tools bundled beside Studio, else the pinned Tutors program with npx (ADR 0085).
 fn build(copy: &Path) -> Result<(), String> {
     let result = if bundled_tools().is_some() {
         run(TOOLS, &["build".to_string()], copy)
     } else {
-        run(
-            "deno",
-            &["run", "-A", "--node-modules-dir=none", GENERATOR].map(String::from),
-            copy,
-        )
+        run("npx", &["--yes", PROGRAM, "build"].map(String::from), copy)
     };
     match result.code {
         None => Err(format!(

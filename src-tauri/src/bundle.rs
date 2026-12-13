@@ -1,6 +1,4 @@
 //! Written by `pnpm bundle pins` from tutors-bundle.json. Change that file, not this one.
 
-/// The Tutors generator Studio may run.
-pub const GENERATOR: &str = "jsr:@tutors/tutors@5.3.0";
-/// The generator that builds a course as a website of its own (tutors-lite).
-pub const WEBSITE_GENERATOR: &str = "jsr:@tutors/tutors-lite@5.3.0";
+/// The npm Tutors program Studio may run with npx when it carries no Tutors tools (ADR 0085).
+pub const PROGRAM: &str = "tutors@5.4.0";

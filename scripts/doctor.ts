@@ -1,6 +1,6 @@
 // `pnpm run doctor` (plain `pnpm doctor` is pnpm's own check of itself): what this computer needs to build and run Studio, checked one by one, with the fix for
 // anything missing (design doc, "For contributors"). Required: Node, pnpm, Rust and the system's webview
-// build tools. Optional: Deno at the pinned version (only to compile the Tutors tools) and git.
+// build tools. Optional: Node 25.5 or later (only to make the Tutors tools program, ADR 0085) and git.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -33,7 +33,7 @@ const RUSTUP = { win32: "the installer from https://rustup.rs", other: "curl --p
 const LINUX_LIBRARIES = ["webkit2gtk-4.1", "librsvg-2.0", "openssl", "dbus-1"];
 
 /** Every check for this computer, in the order a newcomer would fix them. */
-export function diagnose(probe: Probe, pins: { node: string; deno: string; rust: string }): Finding[] {
+export function diagnose(probe: Probe, pins: { node: string; rust: string }): Finding[] {
   const found: Finding[] = [];
   const add = (name: string, ok: boolean, detail: string, required = true) => found.push({ name, ok, detail, required });
 
@@ -79,15 +79,12 @@ export function diagnose(probe: Probe, pins: { node: string; deno: string; rust:
     );
   }
 
-  const deno = versionIn(probe.run("deno", ["--version"]));
+  // The Tutors tools program is a Node single executable, which `node --build-sea` makes from Node 25.5 on (ADR 0085).
+  const sea = atLeast(node, "25.5");
   add(
-    "Deno (only for pnpm bundle tools)",
-    deno === pins.deno,
-    deno === pins.deno
-      ? `Deno ${deno}`
-      : deno
-        ? `Deno ${deno}, but tutors-bundle.json pins ${pins.deno}: deno upgrade --version ${pins.deno}`
-        : `No Deno: install ${pins.deno} from https://deno.com if you compile the Tutors tools`,
+    "Node 25.5 or later (only for pnpm bundle tools)",
+    sea,
+    sea ? `Node ${node}` : `Node ${node} can't make the Tutors tools program: install Node ${pins.node} if you build them`,
     false,
   );
   const git = versionIn(probe.run("git", ["--version"]));
@@ -125,7 +122,6 @@ if (process.argv[1]?.endsWith("doctor.ts")) {
   const cargo = readFileSync("src-tauri/Cargo.toml", "utf8");
   const pins = {
     node: readFileSync(".nvmrc", "utf8").trim(),
-    deno: (JSON.parse(readFileSync("tutors-bundle.json", "utf8")) as { deno: string }).deno,
     rust: /rust-version\s*=\s*"([^"]+)"/.exec(cargo)?.[1] ?? "1.77.2",
   };
   const { text, ok } = report(diagnose(probe, pins));

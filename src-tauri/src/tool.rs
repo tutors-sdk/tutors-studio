@@ -1,7 +1,7 @@
 //! ProcessPort's and SecretsPort's Tauri side (src/adapters/process/tauri, src/adapters/secrets/tauri).
 //! The WebView may run only the publishing tools, only in the shapes Studio's adapters use, always in
-//! the open course folder (ADR 0019). The Tutors tools program bundled beside Studio comes first; Deno is
-//! for a copy built without it, and containers are no longer run (ADR 0044).
+//! the open course folder (ADR 0019). The Tutors tools program bundled beside Studio comes first; npx, running
+//! the pinned npm Tutors program, is for a copy built without it (ADR 0085), and containers are no longer run (ADR 0044).
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -17,8 +17,8 @@ pub struct ToolResult {
     pub(crate) stderr: String,
 }
 
-// The generator and tutors-lite are pinned in tutors-bundle.json, like src/domain/publish.ts (ADR 0043).
-use crate::bundle::{GENERATOR, WEBSITE_GENERATOR};
+// The Tutors program is pinned in tutors-bundle.json, like src/domain/publish.ts (ADRs 0043, 0085).
+use crate::bundle::PROGRAM;
 
 /// The Tutors tools program's name, as Tauri places a sidecar beside the app (ADR 0044).
 pub const TOOLS: &str = "tutors-tools";
@@ -36,12 +36,12 @@ pub fn bundled_tools() -> Option<PathBuf> {
 pub fn allowed(tool: &str, args: &[String], _root: &Path) -> Result<(), String> {
     let first = args.first().map(String::as_str).unwrap_or("");
     let generate = |rest: &[String]| {
-        [GENERATOR, WEBSITE_GENERATOR]
+        ["build", "website"]
             .iter()
-            .any(|generator| rest == ["run", "-A", "--node-modules-dir=none", generator])
+            .any(|command| rest == ["--yes", PROGRAM, *command])
     };
     match tool {
-        "deno" if args == ["--version"] || generate(args) => Ok(()),
+        "npx" if args == ["--version"] || generate(args) => Ok(()),
         TOOLS if args.len() == 1 && ["--version", "build", "website"].contains(&first) => Ok(()),
         // Step 9's hand-off (src/adapters/publish/git): status, then add, commit and push, nothing else (ADR 0021).
         "git" => {
@@ -89,6 +89,16 @@ pub fn allowed(tool: &str, args: &[String], _root: &Path) -> Result<(), String> 
     }
 }
 
+/// The program a tool is started as: npx is the batch file npx.cmd on Windows, which Rust starts with its
+/// arguments escaped for cmd.exe.
+pub fn program_name(tool: &str) -> String {
+    if cfg!(windows) && tool == "npx" {
+        "npx.cmd".into()
+    } else {
+        tool.into()
+    }
+}
+
 pub fn run(tool: &str, args: &[String], cwd: &Path) -> ToolResult {
     let program = if tool == TOOLS {
         match bundled_tools() {
@@ -102,7 +112,7 @@ pub fn run(tool: &str, args: &[String], cwd: &Path) -> ToolResult {
             }
         }
     } else {
-        PathBuf::from(tool)
+        PathBuf::from(program_name(tool))
     };
     match Command::new(program).args(args).current_dir(cwd).output() {
         Ok(out) => ToolResult {
@@ -164,31 +174,13 @@ mod tests {
     #[test]
     fn runs_only_the_calls_studio_makes() {
         let root = Path::new("/home/lecturer/web-dev");
-        assert!(allowed("deno", &args(&["--version"]), root).is_ok());
-        assert!(allowed(
-            "deno",
-            &args(&["run", "-A", "--node-modules-dir=none", GENERATOR]),
-            root
-        )
-        .is_ok());
-        assert!(allowed(
-            "deno",
-            &args(&["run", "-A", "--node-modules-dir=none", WEBSITE_GENERATOR]),
-            root
-        )
-        .is_ok());
-        assert!(allowed(
-            "deno",
-            &args(&[
-                "run",
-                "-A",
-                "--node-modules-dir=none",
-                "jsr:@tutors/tutors-lite"
-            ]),
-            root
-        )
-        .is_err());
-        assert!(allowed("deno", &args(&["run", "-A", "evil.ts"]), root).is_err());
+        assert!(allowed("npx", &args(&["--version"]), root).is_ok());
+        assert!(allowed("npx", &args(&["--yes", PROGRAM, "build"]), root).is_ok());
+        assert!(allowed("npx", &args(&["--yes", PROGRAM, "website"]), root).is_ok());
+        assert!(allowed("npx", &args(&["--yes", "tutors", "build"]), root).is_err());
+        assert!(allowed("npx", &args(&["--yes", PROGRAM, "create"]), root).is_err());
+        assert!(allowed("npx", &args(&["--yes", "evil-package"]), root).is_err());
+        assert!(allowed("deno", &args(&["--version"]), root).is_err());
         assert!(allowed("bash", &args(&["-c", "rm -rf /"]), root).is_err());
         assert!(allowed(
             "git",
