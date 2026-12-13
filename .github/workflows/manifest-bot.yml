@@ -2,10 +2,12 @@ name: Manifest bot
 
 # When tutors-mono-repo publishes a release newer than the one tutors-bundle.json names, this opens a pull
 # request that moves the manifest and its pins to it (ADR 0055, STU-0220). CI then runs the bundle journeys
-# against the new pins; merging it is a maintainer's call, and the next Studio release carries it.
+# against the new pins. The pull request also raises Studio's patch version (STU-0572), and Bot release
+# (bot-release.yml) merges it once every check passes and tags the merge, which drafts that Studio release.
 #
-# A pull request opened with the workflow's own token doesn't start other workflows, so CI runs on it only
-# when the BUNDLE_BOT_TOKEN secret holds a token that may open pull requests here (ADR 0055).
+# A pull request opened with the workflow's own token doesn't start other workflows, so CI runs on it, and it
+# merges itself, only when the BUNDLE_BOT_TOKEN secret holds a token that may push and open pull requests here
+# (ADR 0055, issue #153).
 
 on:
   schedule:
@@ -87,12 +89,19 @@ jobs:
           fi
           # package.json now pins the release's Tutors program (STU-0570); the lockfile follows it.
           pnpm install --no-frozen-lockfile
-          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            # The move is a Studio release of its own (STU-0572): Bot release merges and tags it once it is green.
+            echo "studio=$(pnpm -s bot-release version)" >> "$GITHUB_OUTPUT"
+          fi
           echo "version=$(jq -r .tutors tutors-bundle.json)" >> "$GITHUB_OUTPUT"
       - name: Open the pull request
         if: steps.bump.outputs.changed == 'true'
         env:
           VERSION: ${{ steps.bump.outputs.version }}
+          STUDIO: ${{ steps.bump.outputs.studio }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           branch="bot/tutors-$VERSION"
@@ -103,6 +112,6 @@ jobs:
           git config user.name "tutors-studio manifest bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git commit -am "Carry Tutors $VERSION inside Studio"
+          git commit -am "Carry Tutors $VERSION inside Studio $STUDIO"
           git push origin "$branch"
-          gh pr create --base main --head "$branch" --title "Carry Tutors $VERSION inside Studio" --body "tutors-sdk/tutors-mono-repo released [$TAG](https://github.com/$TUTORS/releases/tag/$TAG). This moves \`tutors-bundle.json\` and the pins written from it (ADR 0043) to that release: the reader inside Studio is the release's own reader file, checked by its SHA-256, where the release carries one (ADR 0069), and the Tutors tools are the npm Tutors program it names, inside the official Node it names (ADR 0085). CI runs the bundle journeys against the new pins. Opened by the manifest bot (ADR 0055)."
+          gh pr create --base main --head "$branch" --title "Carry Tutors $VERSION inside Studio $STUDIO" --body "tutors-sdk/tutors-mono-repo released [$TAG](https://github.com/$TUTORS/releases/tag/$TAG). This moves \`tutors-bundle.json\` and the pins written from it (ADR 0043) to that release: the reader inside Studio is the release's own reader file, checked by its SHA-256, where the release carries one (ADR 0069), and the Tutors tools are the npm Tutors program it names, inside the official Node it names (ADR 0085). CI runs the bundle journeys against the new pins. It also raises Studio to $STUDIO: once every check passes, Bot release merges it and tags the merge v$STUDIO, and the release workflow drafts that release for a maintainer to publish (STU-0572 to STU-0574). Opened by the manifest bot (ADR 0055)."

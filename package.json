@@ -22,6 +22,7 @@
     "architecture": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
     "headless": "tsx src/headless.ts",
     "bundle": "tsx scripts/bundle.ts",
+    "bot-release": "tsx scripts/bot-release.ts",
     "doctor": "tsx scripts/doctor.ts",
     "mutation": "stryker run",
     "mutation:floors": "tsx scripts/mutation-floors.ts",

@@ -1,0 +1,84 @@
+name: Bot release
+
+# A Tutors release becomes a Studio release with nothing to press but Publish (STU-0573, STU-0574; Leigh,
+# 2026-12-13). When CI or the installer check finishes on the manifest bot's pull request, this merges it once every
+# check has passed, then tags the merge with Studio's new version, which the bot raised in the same pull request
+# (STU-0572). The tag starts the release workflow, which builds, installs and checks every installer and drafts the
+# release for a maintainer to read and publish.
+#
+# Needs BUNDLE_BOT_TOKEN (issue #153): GitHub starts no workflow for a merge or a tag made with the workflow's own
+# token, so without it nothing here runs further than reading.
+
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: bot-release-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  merge-and-tag:
+    name: Merge the bot's pull request and tag it
+    if: github.event.workflow_run.event == 'pull_request' && startsWith(github.event.workflow_run.head_branch, 'bot/tutors-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      HAS_TOKEN: ${{ secrets.BUNDLE_BOT_TOKEN != '' }}
+    steps:
+      # Main's scripts only: nothing from the pull request runs here.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The pull request, and whether every check passed
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          number=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [ -z "$number" ]; then echo "No open pull request from $BRANCH."; exit 0; fi
+          head=$(gh api "repos/$REPO/pulls/$number" --jq .head.sha)
+          if [ "$head" != "$SHA" ]; then echo "#$number has moved on to $head; its own checks decide."; exit 0; fi
+          gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" > "$RUNNER_TEMP/checks.json"
+          verdict=$(pnpm -s bot-release verdict "$RUNNER_TEMP/checks.json")
+          echo "#$number at $SHA: $verdict"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+      - name: Merge it and tag the merge
+        if: steps.pr.outputs.verdict == 'merge'
+        env:
+          GH_TOKEN: ${{ secrets.BUNDLE_BOT_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::warning::#$NUMBER passed every check, but BUNDLE_BOT_TOKEN isn't set (issue #153), so it waits for a maintainer to merge and tag it."
+            exit 0
+          fi
+          merged=$(gh api -X PUT "repos/$REPO/pulls/$NUMBER/merge" -f merge_method=squash -f sha="$SHA" --jq .sha)
+          version=$(gh api "repos/$REPO/contents/package.json?ref=$merged" --jq .content | base64 -d | jq -r .version)
+          tag="v$version"
+          if gh api "repos/$REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::$tag already exists; #$NUMBER merged as $merged but is not tagged."
+            exit 1
+          fi
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$merged" >/dev/null
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" >/dev/null || true
+          echo "Merged #$NUMBER as $merged and tagged it $tag: the release workflow drafts Studio $version." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: A check failed
+        if: steps.pr.outputs.verdict == 'stop'
+        run: echo "::warning::A check failed on #${{ steps.pr.outputs.number }}, so it waits for a maintainer."
