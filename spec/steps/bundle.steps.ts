@@ -28,6 +28,7 @@ import {
   type Bundle,
 } from "../../scripts/bundle.ts";
 import { GUIDE_NOT_BUILT, guideNeedsBuild, readerNotice } from "../../scripts/tauri.ts";
+import { nextPatch, raiseVersion, REQUIRED_CHECKS, tagFor, VERSION_FILES, verdict, type CheckRun } from "../../scripts/bot-release.ts";
 import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import { createUpdates } from "../../src/application/use-cases/updates.ts";
@@ -529,4 +530,91 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       });
     },
   );
+
+  /** A Studio checkout whose four version files are copies of this repository's, at `version`. */
+  const versionCheckout = (_: unknown, version: string) => {
+    const dir = temporary();
+    const current = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
+    for (const file of VERSION_FILES) {
+      mkdirSync(join(dir, file, ".."), { recursive: true });
+      const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+      const at =
+        file === "src-tauri/Cargo.lock"
+          ? text.replace(`name = "tutors-studio"\nversion = "${current}"`, `name = "tutors-studio"\nversion = "${version}"`)
+          : file === "src-tauri/Cargo.toml"
+            ? text.replace(`version = "${current}"`, `version = "${version}"`)
+            : text.replace(`"version": "${current}"`, `"version": "${version}"`);
+      writeFileSync(join(dir, file), at);
+    }
+  };
+
+  Rule(
+    "When the manifest bot moves tutors-bundle.json to a newer Tutors release, the manifest bot shall raise Studio's patch version in every file that names it, in the same pull request.",
+    ({ RuleScenario }) => {
+      let raised = "";
+      RuleScenario("Tutors 18.1.0 makes Studio 1.0.2", ({ Given, When, Then }) => {
+        Given("a Studio checkout at version {string}", versionCheckout);
+        When("the manifest bot raises Studio's version", () => void (raised = raiseVersion(root)));
+        Then("package.json, tauri.conf.json, Cargo.toml and Cargo.lock name Studio {string}", (_, version: string) => {
+          expect(raised).toBe(version);
+          const read = (file: string) => readFileSync(join(root, file), "utf8");
+          expect((JSON.parse(read("package.json")) as { version: string }).version).toBe(version);
+          expect((JSON.parse(read("src-tauri/tauri.conf.json")) as { version: string }).version).toBe(version);
+          expect(read("src-tauri/Cargo.toml")).toMatch(new RegExp(`^version = "${version}"$`, "m"));
+          expect(read("src-tauri/Cargo.lock")).toContain(`name = "tutors-studio"\nversion = "${version}"`);
+        });
+      });
+      RuleScenario("A Beta becomes its own final version", ({ Then }) => {
+        Then("the version after {string} is {string}", (_, from: string, to: string) => expect(nextPatch(from)).toBe(to));
+      });
+    },
+  );
+
+  Rule("When every check on the manifest bot's pull request has passed and none is running or failed, the bot shall merge it.", ({ RuleScenario }) => {
+    let checks: CheckRun[] = [];
+    const allPassed = () => void (checks = [...REQUIRED_CHECKS, "Install and open (Windows setup)"].map((name) => ({ name, status: "completed", conclusion: "success" })));
+    const but = (change: (check: CheckRun) => CheckRun | null) => (_: unknown, name: string) => {
+      allPassed();
+      checks = checks.flatMap((check) => (check.name === name ? (change(check) ?? []) : [check]));
+    };
+    const shall = (_: unknown, words: string) => expect(verdict(checks)).toBe(words);
+    RuleScenario("Every check passed", ({ Given, Then }) => {
+      Given("the bot's pull request with every required check passed", allPassed);
+      Then("the bot shall {string}", shall);
+    });
+    RuleScenario("The installers are still being checked", ({ Given, Then }) => {
+      Given(
+        "the bot's pull request with every required check passed but {string} still running",
+        but((check) => ({ ...check, status: "in_progress", conclusion: null })),
+      );
+      Then("the bot shall {string}", shall);
+    });
+    RuleScenario("A required check hasn't started", ({ Given, Then }) => {
+      Given(
+        "the bot's pull request with every required check passed but {string} missing",
+        but(() => null),
+      );
+      Then("the bot shall {string}", shall);
+    });
+    RuleScenario("A check failed", ({ Given, Then }) => {
+      Given(
+        "the bot's pull request with every required check passed but {string} failed",
+        but((check) => ({ ...check, conclusion: "failure" })),
+      );
+      Then("the bot shall {string}", shall);
+    });
+  });
+
+  Rule("When the bot merges its pull request, the bot shall tag the merge with Studio's new version, so that the release workflow drafts that release.", ({ RuleScenario }) => {
+    RuleScenario("Studio 1.0.2 is tagged", ({ Given, Then }) => {
+      Given("a Studio checkout at version {string}", versionCheckout);
+      Then("the bot tags the merge {string}, the tag the release workflow takes for that version", (_, tag: string) => {
+        const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
+        expect(tagFor(version)).toBe(tag);
+        const release = readFileSync(".github/workflows/release.yml", "utf8");
+        expect(release).toContain('tags: ["v*"]');
+        expect(readFileSync(".github/workflows/bot-release.yml", "utf8")).toContain('tag="v$version"');
+      });
+    });
+  });
 });

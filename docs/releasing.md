@@ -13,9 +13,15 @@ A pull request that changes `src-tauri/`, the release workflow or dependencies r
 
 ## A new Tutors release
 
-When tutors-mono-repo publishes a release, the **Manifest bot** workflow opens a pull request, "Carry Tutors <version> inside Studio". It runs each morning at 06:13 UTC, or by hand. The pull request moves `tutors-bundle.json` and its pins to that release ([ADR 0055](adr/0055-keeping-pace-with-tutors.md)). Merge it once CI is green; the next release carries it. The same move by hand is `pnpm bundle bump <tag> <commit> <generator version> <tutors-lite version>`.
+When tutors-mono-repo publishes a final release, it becomes a Studio release with nothing to press but **Publish**:
 
-For CI to run on the bot's pull requests, add a token that may push and open pull requests in this repository as the `BUNDLE_BOT_TOKEN` secret. Without it the bot still opens them, but CI waits until someone pushes to the branch.
+1. The **Manifest bot** workflow opens "Carry Tutors <version> inside Studio <Studio version>". It runs when tutors-mono-repo's release dispatches to it (with `STUDIO_DISPATCH_TOKEN` set upstream), each morning at 06:13 UTC, or by hand. The pull request moves `tutors-bundle.json` and its pins to that release, the lockfile to its `tutors` program ([ADR 0055](adr/0055-keeping-pace-with-tutors.md), [ADR 0085](adr/0085-tutors-on-node.md)), and Studio to its next patch version (STU-0572).
+2. CI and the installer check run on it. When every check has passed, **Bot release** merges it and tags the merge `v<Studio version>` (STU-0573, STU-0574). A failed check leaves it open for a maintainer.
+3. The tag starts the release workflow above, which drafts the release. Read the notes (docs/release-notes.md still describes the last hand-written release) and publish it.
+
+The same move by hand is `pnpm bundle bump --release <tutors-release.json URL>`, then `pnpm bot-release version`.
+
+Both tokens are set up as [issue #153](https://github.com/tutors-sdk/tutors-studio/issues/153) describes. Without `BUNDLE_BOT_TOKEN` the bot still opens its pull requests, but GitHub starts no workflow for them: no CI, no merge and no tag until a maintainer pushes to the branch, merges it and tags it.
 
 ## In-app updates
 

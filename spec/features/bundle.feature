@@ -210,3 +210,41 @@ Feature: The Tutors inside Studio
       Given the manifest in the repository names Tutors "18.0.0"
       When Tutors "18.0.1" is released with a tutors-release.json of schema 1
       Then the manifest bot says "names JSR packages and Deno (tutors-release.json schema 1), which this Studio no longer runs"
+
+  @stu-0572 @ears-event
+  Rule: When the manifest bot moves tutors-bundle.json to a newer Tutors release, the manifest bot shall raise Studio's patch version in every file that names it, in the same pull request.
+
+    Scenario: Tutors 18.1.0 makes Studio 1.0.2
+      Given a Studio checkout at version "1.0.1"
+      When the manifest bot raises Studio's version
+      Then package.json, tauri.conf.json, Cargo.toml and Cargo.lock name Studio "1.0.2"
+
+    Scenario: A Beta becomes its own final version
+      Then the version after "1.1.0-beta.2" is "1.1.0"
+
+  @stu-0573 @ears-event
+  Rule: When every check on the manifest bot's pull request has passed and none is running or failed, the bot shall merge it.
+
+    Scenario: Every check passed
+      Given the bot's pull request with every required check passed
+      Then the bot shall "merge"
+
+    Scenario: The installers are still being checked
+      Given the bot's pull request with every required check passed but "Install and open (Windows setup)" still running
+      Then the bot shall "wait"
+
+    Scenario: A required check hasn't started
+      Given the bot's pull request with every required check passed but "Build (macOS)" missing
+      Then the bot shall "wait"
+
+    Scenario: A check failed
+      Given the bot's pull request with every required check passed but "Desktop journeys (Windows)" failed
+      Then the bot shall "stop"
+
+  @stu-0574 @ears-event
+  Rule: When the bot merges its pull request, the bot shall tag the merge with Studio's new version, so that the release workflow drafts that release.
+
+    Scenario: Studio 1.0.2 is tagged
+      Given a Studio checkout at version "1.0.2"
+      Then the bot tags the merge "v1.0.2", the tag the release workflow takes for that version
+
