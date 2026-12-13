@@ -44,8 +44,8 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0040](0040-files-belong-to-what-shows-them.md)                                 | Files belong to what shows them                                                         | Accepted                       |
 | [0041](0041-reference-courses-and-one-template.md)                              | Reference courses and one template                                                      | Accepted                       |
 | [0042](0042-a-live-course-in-the-lecturers-own-tutors.md)                       | A live course in the lecturer's own Tutors                                              | Accepted                       |
-| [0043](0043-one-manifest-names-the-tutors-inside.md)                            | One manifest names the Tutors inside Studio                                             | Accepted                       |
-| [0044](0044-the-tutors-tools-beside-studio.md)                                  | The Tutors tools beside Studio                                                          | Accepted                       |
+| [0043](0043-one-manifest-names-the-tutors-inside.md)                            | One manifest names the Tutors inside Studio                                             | Accepted, amended by 0085      |
+| [0044](0044-the-tutors-tools-beside-studio.md)                                  | The Tutors tools beside Studio                                                          | Accepted, amended by 0085      |
 | [0045](0045-the-tutors-reader-inside-studio.md)                                 | The Tutors reader inside Studio                                                         | Accepted                       |
 | [0046](0046-updates-on-opening-and-two-channels.md)                             | Updates on opening, and two channels                                                    | Accepted                       |
 | [0047](0047-desktop-journeys-on-windows.md)                                     | Desktop journeys on Windows                                                             | Accepted                       |
@@ -79,5 +79,6 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0079](0079-a-starter-wizard-first.md)                                          | A starter wizard first: topics as cards, pictures and icons, PDFs up front              | Accepted                       |
 | [0080](0080-tutors-cards-from-the-catalogue.md)                                 | Tutors cards from the catalogue, added to a topic as a link                             | Accepted, amended by 0081      |
 | [0081](0081-tutors-cards-bring-their-content.md)                                | Tutors cards bring their content: writing carried, files downloaded on Add              | Accepted                       |
+| [0085](0085-tutors-on-node.md)                                                  | The Tutors inside Studio runs on Node, from npm                                         | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.

@@ -2,3 +2,6 @@ allowBuilds:
   edgedriver: false
   esbuild: true
   geckodriver: false
+minimumReleaseAgeExclude:
+  # The Tutors program, moved by the manifest bot to the version a Tutors release names (ADR 0085), often on the day it is out.
+  - tutors

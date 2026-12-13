@@ -7,11 +7,13 @@ import { expect } from "vitest";
 import {
   bumpBundle,
   bundleFromRelease,
+  bundleTools,
+  officialNode,
+  writePins,
   installReader,
   nodeProblem,
   parseReleaseManifest,
   type TutorsReleaseManifest,
-  checkoutAtPin,
   fetchParts,
   parseBundle,
   pinsFor,
@@ -52,35 +54,53 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
 
   const temporary = () => (root ||= mkdtempSync(join(tmpdir(), "studio-bundle-")));
 
-  Rule("The Studio shall build and check courses with the Tutors generator, tutors-lite and Deno that tutors-bundle.json names, and no other.", ({ RuleScenario }) => {
+  Rule("The Studio shall build and check courses with the npm Tutors program and the Node that tutors-bundle.json names, and no other.", ({ RuleScenario }) => {
     RuleScenario("The pins are the manifest's", ({ Given, Then, And }) => {
       Given("the manifest in the repository", () => {
         bundle = readBundle();
       });
       Then("the pins written from it are the ones in the repository", () => expect(stalePins()).toEqual([]));
-      And("Studio builds with {string} and the manifest's generator", (_, scheme: string) => expect(TUTORS_GENERATOR).toBe(`${scheme}${bundle.generator}`));
-      And("Studio builds websites with {string} and the manifest's tutors-lite", (_, scheme: string) => expect(WEBSITE_GENERATOR).toBe(`${scheme}${bundle.website}`));
+      And("Studio builds with the manifest's Tutors program's {string}", (_, command: string) => expect(TUTORS_GENERATOR).toBe(`${bundle.program} ${command}`));
+      And("Studio builds websites with the manifest's Tutors program's {string}", (_, command: string) => expect(WEBSITE_GENERATOR).toBe(`${bundle.program} ${command}`));
     });
     RuleScenario("A changed manifest makes the pins stale", ({ Given, When, Then }) => {
-      Given("a copy of the repository whose manifest names generator {string}", (_, generator: string) => {
+      Given("a copy of the repository whose manifest names the Tutors program {string}", (_, program: string) => {
         const dir = temporary();
         for (const [path, contents] of Object.entries(pinsFor(readBundle()))) {
           mkdirSync(join(dir, path, ".."), { recursive: true });
           writeFileSync(join(dir, path), contents);
         }
-        writeFileSync(join(dir, "tutors-bundle.json"), JSON.stringify({ ...readBundle(), generator }));
+        writeFileSync(join(dir, "tutors-bundle.json"), JSON.stringify({ ...readBundle(), program }));
       });
       When("the pins are checked", () => {
         stale = stalePins(root);
       });
-      Then("the check names {string}, {string} and {string}", (_, first: string, second: string, third: string) => expect(stale).toEqual([first, second, third]));
+      Then("the check names {string}, {string}, {string} and {string}", (_, first: string, second: string, third: string, fourth: string) =>
+        expect(stale).toEqual([first, second, third, fourth]),
+      );
     });
     RuleScenario("A manifest that names no version is refused", ({ Given, When, Then }) => {
       let manifest = "";
-      Given("a manifest whose generator is {string}", (_, generator: string) => {
-        manifest = JSON.stringify({ ...readBundle(), generator });
+      Given("a manifest whose Tutors program is {string}", (_, program: string) => {
+        manifest = JSON.stringify({ ...readBundle(), program });
       });
       When("it is read", () => {
+        try {
+          parseBundle(manifest);
+        } catch (error) {
+          refusal = (error as Error).message;
+        }
+      });
+      Then("it is refused with {string}", (_, words: string) => expect(refusal).toContain(words));
+    });
+    RuleScenario("A manifest from before Tutors 18.0 is refused", ({ Given, When, Then }) => {
+      let manifest = "";
+      Given("a manifest that names a generator, tutors-lite and Deno", () => {
+        const { program: _program, node: _node, ...rest } = readBundle();
+        manifest = JSON.stringify({ ...rest, tutors: "17.1.0", generator: "@tutors/tutors@5.3.0", website: "@tutors/tutors-lite@5.3.0", deno: "2.9.6" });
+      });
+      When("it is read", () => {
+        refusal = "";
         try {
           parseBundle(manifest);
         } catch (error) {
@@ -127,7 +147,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   );
 
   Rule("The Studio shall say in Settings which Tutors release is inside it.", ({ RuleScenario }) => {
-    RuleScenario("Studio 0.1.0 with Tutors 17.1.0", ({ Given, When, Then }) => {
+    RuleScenario("Studio 0.1.0 with Tutors 18.0.0", ({ Given, When, Then }) => {
       Given("Studio 0.1.0 built from a manifest naming Tutors {string}", (_, release: string) => expect(TUTORS_RELEASE).toBe(release));
       When("the lecturer opens Settings", async () => {
         said = await createUpdates(noUpdates("0.1.0")).inside();
@@ -136,40 +156,63 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     });
   });
 
-  Rule("The Studio's Tutors tools shall be compiled from a tutors-mono-repo checkout at the commit that tutors-bundle.json names, and from no other.", ({ RuleScenario }) => {
-    RuleScenario("The tools program takes Tutors from the checkout", ({ Given, Then, And }) => {
-      Given("the manifest in the repository", () => {
-        bundle = readBundle();
+  Rule(
+    "The Studio's Tutors tools shall be made from the npm Tutors program that tutors-bundle.json names, inside the official Node it names, and from no other.",
+    ({ RuleScenario }) => {
+      RuleScenario("The tools program takes Tutors from npm", ({ Given, Then, And }) => {
+        Given("the manifest in the repository", () => {
+          bundle = readBundle();
+        });
+        Then("the tools program imports {string}, which package.json pins at the manifest's version", (_, name: string) => {
+          const tools = readFileSync("tools/main.ts", "utf8");
+          expect(tools).toContain(`from ${JSON.stringify(name)};`);
+          expect(tools).not.toContain("jsr:");
+          expect(tools).not.toContain("Deno.");
+          const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { devDependencies: Record<string, string> };
+          expect(`${name}@${pkg.devDependencies[name]}`).toBe(bundle.program);
+        });
+        And("the tools program's version names the manifest's Tutors program, its Node and its commit", () =>
+          expect(readFileSync("tools/main.ts", "utf8")).toContain(`${bundle.program} on Node ${bundle.node}, from ${bundle.reader.repository}@${bundle.reader.commit.slice(0, 7)}`),
+        );
       });
-      Then("the tools program imports {string} and {string}, which the checkout's workspace answers", (_, generator: string, website: string) => {
-        const tools = readFileSync("tools/main.ts", "utf8");
-        expect(tools).toContain(`await import(${JSON.stringify(generator)})`);
-        expect(tools).toContain(`await import(${JSON.stringify(website)})`);
-        expect(tools).not.toContain(`import("jsr:`);
+      RuleScenario("Another version of the Tutors program is refused", ({ Given, When, Then }) => {
+        Given("a Studio checkout whose node_modules holds {string} {string}", (_, name: string, version: string) => {
+          const dir = temporary();
+          mkdirSync(join(dir, "node_modules", name), { recursive: true });
+          writeFileSync(join(dir, "node_modules", name, "package.json"), JSON.stringify({ name, version }));
+        });
+        When("the tools are made there", async () => {
+          try {
+            await bundleTools(readBundle(), root);
+          } catch (error) {
+            refusal = (error as Error).message;
+          }
+        });
+        Then("it is refused with {string}", (_, words: string) => expect(refusal).toContain(words));
       });
-      And("the tools program's version names the manifest's commit", () =>
-        expect(readFileSync("tools/main.ts", "utf8")).toContain(`from ${bundle.reader.repository}@${bundle.reader.commit.slice(0, 7)}`),
-      );
-    });
-    RuleScenario("A checkout at another commit is refused", ({ Given, When, Then }) => {
-      Given("a tutors-mono-repo checkout at a commit the manifest does not name", () => {
-        const dir = temporary();
-        const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Studio", "-c", "user.email=studio@example.invalid", ...args], { cwd: dir });
-        git("init", "--quiet");
-        writeFileSync(join(dir, "deno.json"), "{}");
-        git("add", ".");
-        git("commit", "--quiet", "-m", "Not the pinned commit");
+      RuleScenario("A Node that isn't the one released is refused", ({ Given, When, Then }) => {
+        let nodejs: typeof fetch;
+        Given("nodejs.org answers a Node for {string} that its SHASUMS256.txt doesn't list that way", () => {
+          const { node } = readBundle();
+          nodejs = (async (url: string) =>
+            String(url).endsWith("SHASUMS256.txt")
+              ? new Response(`${"0".repeat(64)}  node-v${node}-linux-x64.tar.gz\n`)
+              : new Response(text("not the Node that was released"))) as unknown as typeof fetch;
+        });
+        When("the tools are made for {string}", async (_, target: string) => {
+          try {
+            await officialNode(target, readBundle().node, temporary(), nodejs);
+          } catch (error) {
+            refusal = (error as Error).message;
+          }
+        });
+        Then("it is refused with {string}", (_, words: string) => {
+          expect(refusal).toContain(words);
+          expect(existsSync(join(root, ".cache", "node"))).toBe(false);
+        });
       });
-      When("the tools are compiled from it", () => {
-        try {
-          checkoutAtPin(root, readBundle(), "tools");
-        } catch (error) {
-          refusal = (error as Error).message;
-        }
-      });
-      Then("it is refused with {string}", (_, words: string) => expect(refusal).toContain(words));
-    });
-  });
+    },
+  );
 
   Rule(
     "When tutors-mono-repo publishes a release newer than the one tutors-bundle.json names, the manifest bot shall open a pull request that moves the manifest and its pins to that release.",
@@ -179,24 +222,23 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         bundle = readBundle();
         expect(bundle.tutors).toBe(version);
       };
-      const releases = (_: unknown, tag: string, commit: string, version: string) =>
-        void (moved = bumpBundle(bundle, { tutors: tag, commit, generator: version, website: version }));
-      RuleScenario("Tutors 17.2.0 is released", ({ Given, When, Then, And }) => {
+      const releases = (_: unknown, tag: string, commit: string, program: string, node: string) => void (moved = bumpBundle(bundle, { tutors: tag, commit, program, node }));
+      RuleScenario("Tutors 18.1.0 is released", ({ Given, When, Then, And }) => {
         Given("the manifest in the repository names Tutors {string}", names);
-        When("tutors-mono-repo releases {string} at commit {string} with the generator and tutors-lite at {string}", releases);
+        When("tutors-mono-repo releases {string} at commit {string} with the Tutors program at {string} on Node {string}", releases);
         Then("the manifest names Tutors {string}, built from that commit", (_, version: string) => {
           expect(moved?.tutors).toBe(version);
           expect(moved?.reader.commit).toBe("a".repeat(40));
         });
-        And("the pins name {string} and {string}", (_, generator: string, website: string) => {
+        And("the pins name {string} and Node {string}", (_, program: string, node: string) => {
           const pins = pinsFor(moved!)["src/domain/bundle.ts"];
-          expect(pins).toContain(generator);
-          expect(pins).toContain(website);
+          expect(pins).toContain(`TUTORS_PROGRAM = "${program}"`);
+          expect(pins).toContain(`NODE_VERSION = "${node}"`);
         });
       });
       RuleScenario("Nothing newer", ({ Given, When, Then }) => {
         Given("the manifest in the repository names Tutors {string}", names);
-        When("tutors-mono-repo releases {string} at commit {string} with the generator and tutors-lite at {string}", releases);
+        When("tutors-mono-repo releases {string} at commit {string} with the Tutors program at {string} on Node {string}", releases);
         Then("the manifest is left as it is", () => expect(moved).toBeNull());
       });
     },
@@ -287,15 +329,14 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   );
   /** A Tutors release's tutors-release.json, with its reader file's SHA-256 (ADR 0069). */
   const releaseOf = (tutors: string, readerSha = "c".repeat(64)): TutorsReleaseManifest => ({
-    schema: 1,
+    schema: 2,
     tutors,
     tag: `v${tutors}`,
     commit: "d".repeat(40),
     repository: "tutors-sdk/tutors-mono-repo",
     prerelease: tutors.includes("-"),
-    generator: "@tutors/tutors@5.4.0",
-    website: "@tutors/tutors-lite@5.4.0",
-    deno: "2.9.7",
+    program: "tutors@5.5.0",
+    node: "26.14.0",
     parts: [
       {
         name: "reader",
@@ -321,24 +362,32 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         bundle = readBundle();
         expect(bundle.tutors).toBe(version);
       };
-      RuleScenario("Tutors 17.2.0 carries its reader", ({ Given, When, Then, And }) => {
+      RuleScenario("Tutors 18.1.0 carries its reader", ({ Given, When, Then, And }) => {
         Given("the manifest in the repository names Tutors {string}", names);
         When("Tutors {string} is released with a tutors-release.json naming its reader file {string}", (_, tutors: string) => {
           moved = bundleFromRelease(bundle, parseReleaseManifest(JSON.stringify(releaseOf(tutors))));
         });
-        Then("the manifest names Tutors {string}, its packages, its Deno and its commit", (_, version: string) => {
-          expect(moved).toMatchObject({
-            tutors: version,
-            generator: "@tutors/tutors@5.4.0",
-            website: "@tutors/tutors-lite@5.4.0",
-            deno: "2.9.7",
-            reader: { commit: "d".repeat(40) },
-          });
+        Then("the manifest names Tutors {string}, its Tutors program, its Node and its commit", (_, version: string) => {
+          expect(moved).toMatchObject({ tutors: version, program: "tutors@5.5.0", node: "26.14.0", reader: { commit: "d".repeat(40) } });
         });
         And("the manifest's reader part is that file, with its SHA-256", () => {
           expect(moved?.parts).toEqual([
-            { name: "reader", url: releaseOf("17.2.0").parts[0].url, sha256: "c".repeat(64), file: ".cache/parts/tutors-reader-static-17.2.0.tar.gz" },
+            { name: "reader", url: releaseOf("18.1.0").parts[0].url, sha256: "c".repeat(64), file: ".cache/parts/tutors-reader-static-18.1.0.tar.gz" },
           ]);
+        });
+      });
+      RuleScenario("Tutors 18.0.0 as it was released", ({ Given, When, Then }) => {
+        let released: TutorsReleaseManifest;
+        Given("the manifest in the repository", () => {
+          bundle = readBundle();
+        });
+        When("the tutors-release.json Tutors 18.0.0 was released with is read", () => {
+          released = parseReleaseManifest(readFileSync("tests/fixtures/tutors-release-18.0.0.json", "utf8"));
+        });
+        Then("it names the Tutors program {string} on Node {string}, as the manifest does", (_, program: string, node: string) => {
+          expect(released).toMatchObject({ schema: 2, program, node });
+          expect(bundle).toMatchObject({ program, node, reader: { commit: released.commit } });
+          expect(bundle.parts.find((part) => part.name === "reader")?.sha256).toBe(released.parts.find((part) => part.name === "reader")?.sha256);
         });
       });
       RuleScenario("A prerelease is left for testers", ({ Given, When, Then }) => {
@@ -347,9 +396,9 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         Then("the manifest is left as it is", () => expect(moved).toBeNull());
       });
       RuleScenario("A release manifest in a shape Studio doesn't read", ({ When, Then }) => {
-        When("a tutors-release.json of schema 2 is read", () => {
+        When("a tutors-release.json of schema 3 is read", () => {
           try {
-            parseReleaseManifest(JSON.stringify({ ...releaseOf("17.2.0"), schema: 2 }));
+            parseReleaseManifest(JSON.stringify({ ...releaseOf("18.1.0"), schema: 3 }));
           } catch (error) {
             refusal = (error as Error).message;
           }
@@ -427,6 +476,56 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         Given("a tutors-mono-repo checkout that needs Node {string}", needs);
         When("the reader is built on a computer with Node {string}", builtWith);
         Then("the build says nothing about Node", () => expect(problem).toBeNull());
+      });
+    },
+  );
+
+  Rule(
+    "When the manifest bot moves tutors-bundle.json to a Tutors release, the manifest bot shall pin package.json's `tutors` to that release's Tutors program, exactly.",
+    ({ RuleScenario }) => {
+      RuleScenario("Tutors 18.1.0 brings tutors 5.5.0", ({ Given, When, Then, And }) => {
+        Given("a Studio checkout whose package.json has {string} at {string}", (_, name: string, version: string) => {
+          const dir = temporary();
+          for (const path of ["src/domain", "src-tauri/src", "tools"]) mkdirSync(join(dir, path), { recursive: true });
+          writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "tutors-studio", devDependencies: { [name]: version, vite: "^8.3.6" } }, null, 2));
+        });
+        When("its pins are written for a manifest naming {string}", (_, program: string) => {
+          bundle = { ...readBundle(), program };
+          writeFileSync(join(root, "tutors-bundle.json"), JSON.stringify(bundle));
+          writePins(bundle, root);
+        });
+        Then("package.json has {string} at {string}", (_, name: string, version: string) => {
+          const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { devDependencies: Record<string, string> };
+          expect(pkg.devDependencies).toEqual({ [name]: version, vite: "^8.3.6" });
+        });
+        And("the pins check finds nothing stale in package.json", () => expect(stalePins(root)).toEqual([]));
+      });
+    },
+  );
+
+  Rule(
+    "If a newer Tutors release names itself in a tutors-release.json of schema 1, then the manifest bot shall leave tutors-bundle.json as it is and say that Studio no longer runs that release's JSR packages and Deno.",
+    ({ RuleScenario }) => {
+      RuleScenario("A late release of the Deno era", ({ Given, When, Then }) => {
+        let moved: Bundle | null = null;
+        Given("the manifest in the repository names Tutors {string}", (_, version: string) => {
+          bundle = readBundle();
+          expect(bundle.tutors).toBe(version);
+        });
+        When("Tutors {string} is released with a tutors-release.json of schema 1", (_, tutors: string) => {
+          const { program: _program, node: _node, ...rest } = releaseOf(tutors) as Extract<TutorsReleaseManifest, { schema: 2 }>;
+          const denoEra = { ...rest, schema: 1, generator: "@tutors/tutors@5.3.0", website: "@tutors/tutors-lite@5.3.0", deno: "2.9.6" };
+          refusal = "";
+          try {
+            moved = bundleFromRelease(bundle, parseReleaseManifest(JSON.stringify(denoEra)));
+          } catch (error) {
+            refusal = (error as Error).message;
+          }
+        });
+        Then("the manifest bot says {string}", (_, words: string) => {
+          expect(moved).toBeNull();
+          expect(refusal).toContain(words);
+        });
       });
     },
   );

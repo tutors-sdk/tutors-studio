@@ -48,12 +48,12 @@ describeFeature(feature, ({ Rule }) => {
   };
   let validator: string | null = null;
   let lastPublish: LastPublish | null = null;
-  const cleanWithDeno = () => {
+  const cleanWithNode = () => {
     lastPublish = null;
     sites = {};
     validator = null;
     fs = clean();
-    onComputer(["deno"]);
+    onComputer(["npx"]);
   };
   const signedIn = async () => secrets.set(NETLIFY_TOKEN, "good-token");
   const run = async (command: string, site = "") => {
@@ -77,18 +77,18 @@ describeFeature(feature, ({ Rule }) => {
   const publishes = (_: unknown, site: string) => run("publish", site);
   const prints = (_: unknown, line: string) => expect(lines, lines.join("\n")).toContain(line);
   const printsSaying = (_: unknown, part: string) => expect(lines.join("\n")).toContain(part);
-  const generatorRuns = () => computer.calls.filter((call) => call.includes("jsr:@tutors/tutors@") || call.includes("jsr:@tutors/tutors-lite@"));
+  const generatorRuns = () => computer.calls.filter((call) => call.startsWith("npx --yes tutors@") && call !== "npx --version");
 
   Rule(
     "When a lecturer publishes a course, the Studio shall save it with the standard setup it lacks, check it, build it and put it online, all in that one press.",
     ({ RuleScenario }) => {
       RuleScenario("No publishing file", ({ Given, When, Then, And }) => {
-        Given("a course with no publishing file on a computer with Deno but no Docker or Podman", () => {
+        Given("a course with no publishing file on a computer with Node but no Docker or Podman", () => {
           validator = null;
           const files = clean().snapshot();
           delete files["netlify.toml"];
           fs = new MemoryFileSystem(files);
-          onComputer(["deno"]);
+          onComputer(["npx"]);
         });
         And("the lecturer is signed in to Netlify", signedIn);
         When("the lecturer publishes the course as {string}", publishes);
@@ -102,7 +102,7 @@ describeFeature(feature, ({ Rule }) => {
     "The Studio shall remember the site each course was published as, so publishing it again is one press of Publish changes with the students' link beside it.",
     ({ RuleScenario }) => {
       RuleScenario("Published once, remembered after", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         When("the lecturer publishes the course as {string}", publishes);
         Then("Studio shall remember {string} for this course", async (_, site: string) => expect(await sitesFor(ROOT).get()).toBe(site));
@@ -113,7 +113,7 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule("If no Netlify sign-in is kept, then the Studio shall send the lecturer to Settings to sign in instead of asking for a token on the publish screen.", ({ RuleScenario }) => {
     RuleScenario("Publishing before signing in", ({ Given, When, Then, And }) => {
-      Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+      Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
       When("the lecturer publishes the course as {string}", publishes);
       Then("the command shall print a line saying {string}", printsSaying);
       And("Netlify shall hold no site", () => expect(netlify.sites.size).toBe(0));
@@ -185,7 +185,7 @@ describeFeature(feature, ({ Rule }) => {
     "When a lecturer publishes a course to Netlify, the Studio shall build it with the Tutors generator, send only the files Netlify does not already hold, and give the tutors.dev link.",
     ({ RuleScenario }) => {
       RuleScenario("The first publish creates the site", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         When("the lecturer publishes the course as {string}", publishes);
         Then("the command shall print {string}", prints);
@@ -199,7 +199,7 @@ describeFeature(feature, ({ Rule }) => {
       });
 
       RuleScenario("Publishing again sends only what changed", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("Netlify already holds every file but the course's tutors.json", () => {
           for (const text of ["<html></html>", "%PDF", NETLIFY_HEADERS, NETLIFY_REDIRECTS]) netlify.known.add(sha1(text));
@@ -212,11 +212,11 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule("If a course has errors, then the Studio shall refuse to publish it and say how many to fix.", ({ RuleScenario }) => {
     RuleScenario("A course with a Week 3 folder of slides", ({ Given, When, Then, And }) => {
-      Given('a course with a "Week 3" folder of slides on a computer with Deno but no Docker or Podman', async () => {
+      Given('a course with a "Week 3" folder of slides on a computer with Node but no Docker or Podman', async () => {
         fs = clean();
         await fs.write("Week 3/talk-01/talk.md", new TextEncoder().encode("# Layout\n"));
         await fs.write("Week 3/talk-01/slides.pdf", new TextEncoder().encode("%PDF"));
-        onComputer(["deno"]);
+        onComputer(["npx"]);
       });
       And("the lecturer is signed in to Netlify", signedIn);
       When("the lecturer publishes the course as {string}", publishes);
@@ -227,7 +227,7 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule("If Netlify refuses the access token, then the Studio shall publish nothing and say how to make a new token.", ({ RuleScenario }) => {
     RuleScenario("An expired token", ({ Given, When, Then, And }) => {
-      Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+      Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
       And("the lecturer is signed in to Netlify with a token Netlify no longer accepts", () => secrets.set(NETLIFY_TOKEN, "expired-token"));
       When("the lecturer publishes the course as {string}", publishes);
       Then("the command shall print a line saying {string}", printsSaying);
@@ -240,13 +240,13 @@ describeFeature(feature, ({ Rule }) => {
       RuleScenario("Saving the website twice", ({ Given, When, Then, And }) => {
         const FIRST = "/home/lecturer/Desktop/web-dev-website";
         let first: [string, string][] = [];
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         When("the lecturer saves the course as a website in {string}", savesWebsite);
         Then("the command shall print {string}", prints);
         And(`"/home/lecturer/Desktop/web-dev-website" shall hold the course's pages and its slides`, () => {
           first = [...folders.files.entries()].filter(([path]) => path.startsWith(`${FIRST}/`));
           expect(first.map(([path]) => path).sort()).toEqual([`${FIRST}/index.html`, `${FIRST}/topic-01/talk-1/index.html`, `${FIRST}/topic-01/talk-1/slides.pdf`]);
-          expect(generatorRuns()).toEqual(["deno run -A --node-modules-dir=none jsr:@tutors/tutors-lite@5.3.0"]);
+          expect(generatorRuns()).toEqual(["npx --yes tutors@5.4.0 website"]);
         });
         When("the lecturer saves the course as a website in {string} again", async (_, parent: string) => {
           await fs.write("html/index.html", new TextEncoder().encode("<h1>Web Development, week 2</h1>"));
@@ -262,11 +262,11 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule("If a course has errors, then the Studio shall refuse to save it as a website and say how many to fix.", ({ RuleScenario }) => {
     RuleScenario("A course with a Week 3 folder of slides", ({ Given, When, Then, And }) => {
-      Given('a course with a "Week 3" folder of slides on a computer with Deno but no Docker or Podman', async () => {
+      Given('a course with a "Week 3" folder of slides on a computer with Node but no Docker or Podman', async () => {
         fs = clean();
         await fs.write("Week 3/talk-01/talk.md", new TextEncoder().encode("# Layout\n"));
         await fs.write("Week 3/talk-01/slides.pdf", new TextEncoder().encode("%PDF"));
-        onComputer(["deno"]);
+        onComputer(["npx"]);
       });
       When("the lecturer saves the course as a website in {string}", savesWebsite);
       Then("the command shall print {string}", prints);
@@ -277,8 +277,8 @@ describeFeature(feature, ({ Rule }) => {
   Rule(
     "When a lecturer saves a course from Publish, the Studio shall confirm it passes the Tutors rules and add the standard setup it lacks in the course's own folder, without building it or sending it anywhere.",
     ({ RuleScenario }) => {
-      RuleScenario("A course with no publishing file, on a computer with neither Deno nor containers", ({ Given, When, Then, And }) => {
-        Given("a course with no publishing file on a computer with no Deno, Docker or Podman", () => {
+      RuleScenario("A course with no publishing file, on a computer with neither Node nor containers", ({ Given, When, Then, And }) => {
+        Given("a course with no publishing file on a computer with no Node, Docker or Podman", () => {
           const files = clean().snapshot();
           delete files["netlify.toml"];
           fs = new MemoryFileSystem(files);
@@ -294,8 +294,8 @@ describeFeature(feature, ({ Rule }) => {
 
       RuleScenario("Saving a course that already has its setup", ({ Given, When, Then, And }) => {
         let before: Record<string, string> = {};
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", async () => {
-          cleanWithDeno();
+        Given("a course with no errors on a computer with Node but no Docker or Podman", async () => {
+          cleanWithNode();
           await fs.write(".gitignore", new TextEncoder().encode("json/\n/.tutors-bin/\n"));
           before = fs.snapshot();
         });
@@ -308,13 +308,13 @@ describeFeature(feature, ({ Rule }) => {
 
   Rule("If a course has errors when the lecturer saves it, then the Studio shall change nothing and say how many to fix.", ({ RuleScenario }) => {
     RuleScenario("A course with a Week 3 folder of slides", ({ Given, When, Then, And }) => {
-      Given('a course with a "Week 3" folder of slides and no publishing file on a computer with Deno but no Docker or Podman', async () => {
+      Given('a course with a "Week 3" folder of slides and no publishing file on a computer with Node but no Docker or Podman', async () => {
         const files = clean().snapshot();
         delete files["netlify.toml"];
         fs = new MemoryFileSystem(files);
         await fs.write("Week 3/talk-01/talk.md", new TextEncoder().encode("# Layout\n"));
         await fs.write("Week 3/talk-01/slides.pdf", new TextEncoder().encode("%PDF"));
-        onComputer(["deno"]);
+        onComputer(["npx"]);
       });
       When("the lecturer saves the course", saves);
       Then("the command shall print {string}", prints);
@@ -327,7 +327,7 @@ describeFeature(feature, ({ Rule }) => {
     const files = clean().snapshot();
     delete files["netlify.toml"];
     fs = new MemoryFileSystem(files);
-    onComputer(["deno"]);
+    onComputer(["npx"]);
   };
   const carries = (_: unknown, spec: string) => {
     validator = spec;
@@ -337,14 +337,14 @@ describeFeature(feature, ({ Rule }) => {
     "When a lecturer saves or publishes a course and the Studio carries a Tutors command line that validates, the Studio shall run its `tutors validate --format json` as the last check before changing anything.",
     ({ RuleScenario }) => {
       RuleScenario("The command line checks a course before it is saved", ({ Given, When, Then, And }) => {
-        Given("a course with no publishing file on a computer with Deno but no Docker or Podman", noPublishingFile);
+        Given("a course with no publishing file on a computer with Node but no Docker or Podman", noPublishingFile);
         And("the Studio carries the Tutors command line {string}", carries);
         When("the lecturer saves the course", saves);
         Then("the computer shall have run {string}", (_, call: string) => expect(computer.calls).toContain(call));
         And("the command shall print a line saying {string}", printsSaying);
       });
       RuleScenario("No command line that validates yet", ({ Given, When, Then }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         When("the lecturer saves the course", saves);
         Then("nothing shall have been run on the computer", () => expect(computer.calls).toEqual([]));
       });
@@ -355,7 +355,7 @@ describeFeature(feature, ({ Rule }) => {
     "If the Tutors command line reports an error the course map missed, then the Studio shall change nothing, put nothing online and show the command line's own words.",
     ({ RuleScenario }) => {
       RuleScenario("The command line finds a problem", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("the Studio carries the Tutors command line {string}", carries);
         And("the command line reports the error {string} on {string}", (_, message: string, path: string) => {
@@ -367,7 +367,7 @@ describeFeature(feature, ({ Rule }) => {
         And("Netlify shall hold no site", () => expect(netlify.sites.size).toBe(0));
       });
       RuleScenario("The command line can't check the course", ({ Given, When, Then, And }) => {
-        Given("a course with no publishing file on a computer with Deno but no Docker or Podman", noPublishingFile);
+        Given("a course with no publishing file on a computer with Node but no Docker or Podman", noPublishingFile);
         And("the Studio carries the Tutors command line {string}", carries);
         And("the command line answers with something other than a report", () => {
           computer.validateReport = "Unknown command validate";
@@ -390,7 +390,7 @@ describeFeature(feature, ({ Rule }) => {
     "When a lecturer opens Publish on a course published from Studio before, the Studio shall say when it last went online and list the items added, changed and removed since, by their titles.",
     ({ RuleScenario }) => {
       RuleScenario("A lab added and a talk rewritten", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("the course was published as {string} on 10 November 2026", publishedBefore);
         When("the lecturer writes a lab {string} called {string}", (_, path: string, title: string) => fs.write(path, text(`# ${title}\n`)));
@@ -401,7 +401,7 @@ describeFeature(feature, ({ Rule }) => {
         And("the command shall print a line saying {string}", printsSaying);
       });
       RuleScenario("A week removed", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("the course was published as {string} on 10 November 2026", publishedBefore);
         When("the lecturer removes the folder {string}", async (_, folder: string) => {
@@ -411,14 +411,14 @@ describeFeature(feature, ({ Rule }) => {
         Then("the command shall print {string}", prints);
       });
       RuleScenario("Nothing changed", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("the course was published as {string} on 10 November 2026", publishedBefore);
         When("the lecturer asks what changed since the last publish", asksChanges);
         Then("the command shall print {string}", prints);
       });
       RuleScenario("Never published from Studio", ({ Given, When, Then }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         When("the lecturer asks what changed since the last publish", asksChanges);
         Then("the command shall print {string}", prints);
       });
@@ -429,7 +429,7 @@ describeFeature(feature, ({ Rule }) => {
     "While a course has been published from Studio, the Studio shall mark each week on the course home whose files changed since then as changed since you published.",
     ({ RuleScenario }) => {
       RuleScenario("Week 1's talk rewritten after publishing", ({ Given, When, Then, And }) => {
-        Given("a course with no errors on a computer with Deno but no Docker or Podman", cleanWithDeno);
+        Given("a course with no errors on a computer with Node but no Docker or Podman", cleanWithNode);
         And("the lecturer is signed in to Netlify", signedIn);
         And("the course was published as {string} on 10 November 2026", publishedBefore);
         When("the lecturer rewrites the talk {string}", (_, path: string) => fs.write(path, text("# Intro\n\nNew words.\n")));
@@ -439,36 +439,36 @@ describeFeature(feature, ({ Rule }) => {
     },
   );
   const onlyTools = () => {
-    cleanWithDeno();
+    cleanWithNode();
     onComputer(["tutors-tools"]);
   };
   const ranTools = (_: unknown, call: string) => {
     expect(computer.calls).toContain(call);
-    expect(computer.calls.filter((c) => c.startsWith("deno ") && c !== "deno --version")).toEqual([]);
+    expect(computer.calls.filter((c) => c.startsWith("npx ") && c !== "npx --version")).toEqual([]);
   };
 
   Rule(
-    "Where this copy of Studio carries its own Tutors tools, the Studio shall build courses and websites with them, needing neither Deno nor a container.",
+    "Where this copy of Studio carries its own Tutors tools, the Studio shall build courses and websites with them, needing neither Node nor a container.",
     ({ RuleScenario }) => {
       RuleScenario("Publishing with Studio's own tools", ({ Given, When, Then, And }) => {
         Given("a course with no errors on a computer with only Studio's own Tutors tools", onlyTools);
         And("the lecturer is signed in to Netlify", signedIn);
         When("the lecturer publishes the course as {string}", publishes);
         Then("the command shall print {string}", prints);
-        And("the computer shall have run {string} in the course folder and no Deno", ranTools);
+        And("the computer shall have run {string} in the course folder and no npx", ranTools);
       });
       RuleScenario("Saving a website with Studio's own tools", ({ Given, When, Then }) => {
         Given("a course with no errors on a computer with only Studio's own Tutors tools", onlyTools);
         When("the lecturer saves the course as a website in {string}", savesWebsite);
-        Then("the computer shall have run {string} in the course folder and no Deno", ranTools);
+        Then("the computer shall have run {string} in the course folder and no npx", ranTools);
       });
     },
   );
 
-  Rule("If a copy of Studio has neither its own Tutors tools nor Deno, then the Studio shall build nothing and say to install Studio again.", ({ RuleScenario }) => {
+  Rule("If a copy of Studio has neither its own Tutors tools nor Node, then the Studio shall build nothing and say to install Studio again.", ({ RuleScenario }) => {
     RuleScenario("A copy with its tools missing", ({ Given, When, Then, And }) => {
-      Given("a course with no errors on a computer with neither Studio's own Tutors tools nor Deno", () => {
-        cleanWithDeno();
+      Given("a course with no errors on a computer with neither Studio's own Tutors tools nor Node", () => {
+        cleanWithNode();
         onComputer([]);
       });
       And("the lecturer is signed in to Netlify", signedIn);

@@ -1,11 +1,17 @@
 {
-  "tutors": "17.1.0",
-  "generator": "@tutors/tutors@5.3.0",
-  "website": "@tutors/tutors-lite@5.3.0",
-  "deno": "2.9.6",
+  "tutors": "18.0.0",
+  "program": "tutors@5.4.0",
+  "node": "26.13.0",
   "reader": {
     "repository": "tutors-sdk/tutors-mono-repo",
-    "commit": "9f427d71af898843442555042ff2f824a73fe8b7"
+    "commit": "0d83a7c25e592cbb37b24791f271304d3e18cb88"
   },
-  "parts": []
+  "parts": [
+    {
+      "name": "reader",
+      "url": "https://github.com/tutors-sdk/tutors-mono-repo/releases/download/v18.0.0/tutors-reader-static-18.0.0.tar.gz",
+      "sha256": "802564dccf0eee7f4aeec76308ca2cfca978c8a8388e749749d480f9999db3c1",
+      "file": ".cache/parts/tutors-reader-static-18.0.0.tar.gz"
+    }
+  ]
 }

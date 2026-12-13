@@ -11,7 +11,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: When a lecturer publishes a course to Netlify, the Studio shall build it with the Tutors generator, send only the files Netlify does not already hold, and give the tutors.dev link.
 
     Scenario: The first publish creates the site
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print "Published to Netlify: https://web-dev-2026.netlify.app (5 files sent)."
@@ -19,7 +19,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       And Netlify shall hold the site "web-dev-2026" with the headers file that lets the reader fetch it
 
     Scenario: Publishing again sends only what changed
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       And Netlify already holds every file but the course's tutors.json
       When the lecturer publishes the course as "web-dev-2026"
@@ -29,7 +29,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If a course has errors, then the Studio shall refuse to publish it and say how many to fix.
 
     Scenario: A course with a Week 3 folder of slides
-      Given a course with a "Week 3" folder of slides on a computer with Deno but no Docker or Podman
+      Given a course with a "Week 3" folder of slides on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print "Fix the 1 problem the course map shows before publishing, so students see the whole course."
@@ -39,7 +39,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If Netlify refuses the access token, then the Studio shall publish nothing and say how to make a new token.
 
     Scenario: An expired token
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify with a token Netlify no longer accepts
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print a line saying "Make a new one in Netlify"
@@ -49,7 +49,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: When a lecturer publishes a course, the Studio shall save it with the standard setup it lacks, check it, build it and put it online, all in that one press.
 
     Scenario: No publishing file
-      Given a course with no publishing file on a computer with Deno but no Docker or Podman
+      Given a course with no publishing file on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print "Students read it at https://tutors.dev/course/web-dev-2026"
@@ -59,7 +59,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: The Studio shall remember the site each course was published as, so publishing it again is one press of Publish changes with the students' link beside it.
 
     Scenario: Published once, remembered after
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then Studio shall remember "web-dev-2026" for this course
@@ -69,7 +69,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If no Netlify sign-in is kept, then the Studio shall send the lecturer to Settings to sign in instead of asking for a token on the publish screen.
 
     Scenario: Publishing before signing in
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print a line saying "Sign in to Netlify first"
       And Netlify shall hold no site
@@ -106,7 +106,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: When a lecturer saves a course as a website, the Studio shall build it with tutors-lite and save the web pages as a new folder in the folder the lecturer chose, never over a folder already there.
 
     Scenario: Saving the website twice
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       When the lecturer saves the course as a website in "/home/lecturer/Desktop"
       Then the command shall print "Saved the course as a website in /home/lecturer/Desktop/web-dev-website. Open /home/lecturer/Desktop/web-dev-website/index.html in any browser."
       And "/home/lecturer/Desktop/web-dev-website" shall hold the course's pages and its slides
@@ -118,7 +118,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If a course has errors, then the Studio shall refuse to save it as a website and say how many to fix.
 
     Scenario: A course with a Week 3 folder of slides
-      Given a course with a "Week 3" folder of slides on a computer with Deno but no Docker or Podman
+      Given a course with a "Week 3" folder of slides on a computer with Node but no Docker or Podman
       When the lecturer saves the course as a website in "/home/lecturer/Desktop"
       Then the command shall print "Fix the 1 problem the course map shows before publishing, so students see the whole course."
       And the generator shall not have run
@@ -127,8 +127,8 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   @stu-0089 @ears-event
   Rule: When a lecturer saves a course from Publish, the Studio shall confirm it passes the Tutors rules and add the standard setup it lacks in the course's own folder, without building it or sending it anywhere.
 
-    Scenario: A course with no publishing file, on a computer with neither Deno nor containers
-      Given a course with no publishing file on a computer with no Deno, Docker or Podman
+    Scenario: A course with no publishing file, on a computer with neither Node nor containers
+      Given a course with no publishing file on a computer with no Node, Docker or Podman
       When the lecturer saves the course
       Then the command shall print "Added the standard setup: netlify.toml, .gitignore."
       And the command shall also print "The course passes the Tutors rules and has the setup Tutors expects. It is saved in its own folder, ready to publish to Netlify whenever you like."
@@ -137,7 +137,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       And Netlify shall hold no site
 
     Scenario: Saving a course that already has its setup
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       When the lecturer saves the course
       Then the command shall print "The course passes the Tutors rules and has the setup Tutors expects. It is saved in its own folder, ready to publish to Netlify whenever you like."
       And the course shall be as it was, with the json folder and the bin left out of git
@@ -146,7 +146,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If a course has errors when the lecturer saves it, then the Studio shall change nothing and say how many to fix.
 
     Scenario: A course with a Week 3 folder of slides
-      Given a course with a "Week 3" folder of slides and no publishing file on a computer with Deno but no Docker or Podman
+      Given a course with a "Week 3" folder of slides and no publishing file on a computer with Node but no Docker or Podman
       When the lecturer saves the course
       Then the command shall print "Fix the 1 problem the course map shows before saving, so the course is complete."
       And the course shall still have no publishing file
@@ -155,14 +155,14 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: When a lecturer saves or publishes a course and the Studio carries a Tutors command line that validates, the Studio shall run its `tutors validate --format json` as the last check before changing anything.
 
     Scenario: The command line checks a course before it is saved
-      Given a course with no publishing file on a computer with Deno but no Docker or Podman
-      And the Studio carries the Tutors command line "jsr:@tutors/tutors@6.0.0"
+      Given a course with no publishing file on a computer with Node but no Docker or Podman
+      And the Studio carries the Tutors command line "tutors@6.0.0"
       When the lecturer saves the course
-      Then the computer shall have run "deno run -A --node-modules-dir=none jsr:@tutors/tutors@6.0.0 validate . --format json"
+      Then the computer shall have run "npx --yes tutors@6.0.0 validate . --format json"
       And the command shall print a line saying "passes the Tutors rules"
 
     Scenario: No command line that validates yet
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       When the lecturer saves the course
       Then nothing shall have been run on the computer
 
@@ -170,9 +170,9 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: If the Tutors command line reports an error the course map missed, then the Studio shall change nothing, put nothing online and show the command line's own words.
 
     Scenario: The command line finds a problem
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
-      And the Studio carries the Tutors command line "jsr:@tutors/tutors@6.0.0"
+      And the Studio carries the Tutors command line "tutors@6.0.0"
       And the command line reports the error "A new rule this course breaks." on "topic-01"
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print a line saying "The Tutors command line found 1 problem to fix first"
@@ -180,8 +180,8 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       And Netlify shall hold no site
 
     Scenario: The command line can't check the course
-      Given a course with no publishing file on a computer with Deno but no Docker or Podman
-      And the Studio carries the Tutors command line "jsr:@tutors/tutors@6.0.0"
+      Given a course with no publishing file on a computer with Node but no Docker or Podman
+      And the Studio carries the Tutors command line "tutors@6.0.0"
       And the command line answers with something other than a report
       When the lecturer saves the course
       Then the command shall print a line saying "couldn't check the course"
@@ -191,7 +191,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: When a lecturer opens Publish on a course published from Studio before, the Studio shall say when it last went online and list the items added, changed and removed since, by their titles.
 
     Scenario: A lab added and a talk rewritten
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       And the course was published as "web-dev-2026" on 10 November 2026
       When the lecturer writes a lab "topic-01/book-setup/00.setup.md" called "Set up"
@@ -202,7 +202,7 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       And the command shall print a line saying 'Changed: Talk "Intro".'
 
     Scenario: A week removed
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       And the course was published as "web-dev-2026" on 10 November 2026
       When the lecturer removes the folder "topic-01"
@@ -210,14 +210,14 @@ Feature: Saving a course, as a website, or publishing it to Netlify
       Then the command shall print "Removed: Week 1."
 
     Scenario: Nothing changed
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       And the course was published as "web-dev-2026" on 10 November 2026
       When the lecturer asks what changed since the last publish
       Then the command shall print "Nothing has changed since you last published."
 
     Scenario: Never published from Studio
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       When the lecturer asks what changed since the last publish
       Then the command shall print "This course hasn't been published from Studio yet."
 
@@ -225,33 +225,33 @@ Feature: Saving a course, as a website, or publishing it to Netlify
   Rule: While a course has been published from Studio, the Studio shall mark each week on the course home whose files changed since then as changed since you published.
 
     Scenario: Week 1's talk rewritten after publishing
-      Given a course with no errors on a computer with Deno but no Docker or Podman
+      Given a course with no errors on a computer with Node but no Docker or Podman
       And the lecturer is signed in to Netlify
       And the course was published as "web-dev-2026" on 10 November 2026
       When the lecturer rewrites the talk "topic-01/talk-1/talk.md"
       And asks what changed since the last publish
       Then the command shall print 'Weeks marked "Changed since you published": topic-01.'
 
-  @stu-0174 @ears-optional
-  Rule: Where this copy of Studio carries its own Tutors tools, the Studio shall build courses and websites with them, needing neither Deno nor a container.
+  @stu-0568 @ears-optional
+  Rule: Where this copy of Studio carries its own Tutors tools, the Studio shall build courses and websites with them, needing neither Node nor a container.
 
     Scenario: Publishing with Studio's own tools
       Given a course with no errors on a computer with only Studio's own Tutors tools
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print "Published to Netlify: https://web-dev-2026.netlify.app (5 files sent)."
-      And the computer shall have run "tutors-tools build" in the course folder and no Deno
+      And the computer shall have run "tutors-tools build" in the course folder and no npx
 
     Scenario: Saving a website with Studio's own tools
       Given a course with no errors on a computer with only Studio's own Tutors tools
       When the lecturer saves the course as a website in "/home/lecturer"
-      Then the computer shall have run "tutors-tools website" in the course folder and no Deno
+      Then the computer shall have run "tutors-tools website" in the course folder and no npx
 
-  @stu-0175 @ears-unwanted
-  Rule: If a copy of Studio has neither its own Tutors tools nor Deno, then the Studio shall build nothing and say to install Studio again.
+  @stu-0569 @ears-unwanted
+  Rule: If a copy of Studio has neither its own Tutors tools nor Node, then the Studio shall build nothing and say to install Studio again.
 
     Scenario: A copy with its tools missing
-      Given a course with no errors on a computer with neither Studio's own Tutors tools nor Deno
+      Given a course with no errors on a computer with neither Studio's own Tutors tools nor Node
       And the lecturer is signed in to Netlify
       When the lecturer publishes the course as "web-dev-2026"
       Then the command shall print "This copy of Studio is missing its Tutors tools, so it can't build the course. Download Studio again from the release page and install it over this one; your courses and settings stay as they are."
