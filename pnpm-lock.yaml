@@ -145,8 +145,8 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
       tutors:
-        specifier: 5.4.0
-        version: 5.4.0(@types/markdown-it@14.2.0)(bare-buffer@3.7.3)
+        specifier: 5.5.0
+        version: 5.5.0(@types/markdown-it@14.2.0)(bare-buffer@3.7.3)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -3264,8 +3264,8 @@ packages:
     resolution: {integrity: sha512-1h/Lnq9yajKY2PEbBadPXj3VxsDDu844OnaAo52UVmIzIvwwtBPIuNvkjuzBlTWpfJyUbG3ez0KSBibQkj4ojg==}
     engines: {node: '>=0.6.11 <=0.7.0 || >=0.7.3'}
 
-  tutors@5.4.0:
-    resolution: {integrity: sha512-KCoFb5ld+hNdV0BzDpkIuETJxyho0nXWU8wfGkEKkBesnXYlKZnGVwZbUhuZisilE5fjUg4W2KW1C48W6s3xRg==}
+  tutors@5.5.0:
+    resolution: {integrity: sha512-BUeSLKgO9tIVu6cTW8+qy2satEJkDa+sLHd11Og9z87Ir/YT3L5iE7ftLPcjKUvTfRUC89O3f0xx9Pdd2bjyGQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -6789,7 +6789,7 @@ snapshots:
 
   tunnel@0.0.6: {}
 
-  tutors@5.4.0(@types/markdown-it@14.2.0)(bare-buffer@3.7.3):
+  tutors@5.5.0(@types/markdown-it@14.2.0)(bare-buffer@3.7.3):
     dependencies:
       '@marp-team/marp-core': 4.4.0
       '@mdit/plugin-katex': 1.1.5(markdown-it@15.0.3)
