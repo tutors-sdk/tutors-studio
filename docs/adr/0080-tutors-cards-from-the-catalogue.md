@@ -1,6 +1,6 @@
 # 0080. Tutors cards from the catalogue
 
-**Status:** Accepted
+**Status:** Accepted, amended by [0081](0081-tutors-cards-bring-their-content.md): a card's content is copied into the course, not linked
 **Date:** 2026-12-03
 **Builds on:** ADRs 0002, 0061, 0063, 0070
 **Part of:** the content registry ("Tutors Studio: a content registry"), a read-only registry of what is already published

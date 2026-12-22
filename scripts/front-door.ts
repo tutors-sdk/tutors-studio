@@ -8,10 +8,10 @@
  * tutors-lite at the version tutors-bundle.json pins. The Front door workflow publishes the folder to
  * GitHub Pages. Out folder defaults to _site.
  */
-import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { film } from "./film.ts";
+import { readBundle, runTutorsProgram } from "./bundle.ts";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -43,9 +43,9 @@ function fixPages(folder: string, depth: number): void {
 /** The Studio guide as a website, into out/guide. */
 export function guideSite(out: string): void {
   const guide = join(root, "guide");
-  const bundle = JSON.parse(readFileSync(join(root, "tutors-bundle.json"), "utf8")) as { website: string; deno: string };
   rmSync(join(guide, "html"), { recursive: true, force: true });
-  execFileSync("npx", ["-y", `deno@${bundle.deno}`, "run", "-A", "--no-lock", "--node-modules-dir=none", `jsr:${bundle.website}`], { cwd: guide, stdio: "inherit" });
+  // The pinned Tutors program builds the website (ADR 0085), as Studio's Save as a website does.
+  runTutorsProgram(readBundle(root), ["website"], guide, root);
   const site = join(out, "guide");
   cpSync(join(guide, "html"), site, { recursive: true });
   rmSync(join(guide, "html"), { recursive: true, force: true });

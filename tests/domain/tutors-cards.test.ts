@@ -6,15 +6,23 @@ import {
   cardLine,
   cardTopics,
   cardIndex,
-  cardLinkFiles,
   cardsCount,
   cardWhere,
+  cardCopy,
+  CONTENT_SCHEMA,
   findCards,
+  pickCard,
+  picksAddedLine,
+  picksByTopic,
+  readCardContent,
   readTutorsCards,
-  reuseLine,
+  sameCard,
+  type CardContent,
   typeName,
   type TutorsCards,
 } from "../../src/domain/tutors-cards.ts";
+import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
+import { SAMPLE_TUTORS_CONTENT } from "../../src/adapters/tutors-content/memory/sample-content.ts";
 
 const harvest = (courses: unknown[]) => JSON.stringify({ schema: "tutors-card-catalogue/1", harvestedAt: "2026-12-03T06:23:00Z", courses });
 const course = (over: Record<string, unknown> = {}) => ({
@@ -59,11 +67,10 @@ describe("reading the harvest (ADR 0080)", () => {
     expect(readTutorsCards(JSON.stringify({ schema: "tutors-card-catalogue/1" }))).toMatchObject({ ok: false });
   });
 
-  it("a licence named makes the course licensed; none is link only (STU-0503)", () => {
+  it("records a licence a course names, for when licences are handled", () => {
     const [named, none] = read(harvest([course({ licence: "CC-BY-4.0" }), course({ id: "b" })])).courses;
     expect(named.reuse).toBe("licensed");
-    expect(reuseLine(named)).toBe("Licence CC-BY-4.0");
-    expect(reuseLine(none)).toBe("Link only: the course names no licence");
+    expect(none.licence).toBeNull();
   });
 });
 
@@ -82,20 +89,7 @@ describe("searching the cards (STU-0501)", () => {
   });
 });
 
-describe("a card as a link (STU-0502, STU-0503)", () => {
-  const index = cardIndex(read(harvest([course({ icon: { type: "fluent:globe-24" } })])));
-  it("a course card: its icon, title, summary and credit, and its link", () => {
-    expect(cardLinkFiles(index[0])).toEqual([
-      { path: "web.md", content: "---\nicon:\n  type: fluent:globe-24\n---\n\n# Web Development\n\nBuild web apps. A Tutors course by SETU.\n" },
-      { path: "weburl", content: "https://tutors.dev/course/web\n" },
-    ]);
-  });
-  it("a topic card with no summary says where it is from", () => {
-    expect(cardLinkFiles(index[1])[0].content).toBe("---\nicon:\n  type: fluent:branch-24\n  color: ff0000\n---\n\n# Git\n\nFrom Web Development on Tutors.\n");
-  });
-});
-
-describe("the topics a card can go into (STU-0507)", () => {
+describe("the topics a card can go into (STU-0513)", () => {
   const node = (path: string, kind: string | null, title: string | null, children: MapNode[] = [], excluded = false): MapNode => ({
     path,
     name: path.split("/").pop() ?? "",
@@ -161,7 +155,7 @@ describe("cards at every size (STU-0510, STU-0511)", () => {
     expect(findCards(index, "lab").map((entry) => entry.card.title)).toEqual(["Branching"]);
   });
 
-  it("names where each card comes from, and a step's link credits its lab with the lab's icon", () => {
+  it("names where each card comes from", () => {
     expect(index.map(cardWhere)).toEqual([
       "Course by SETU",
       "Topic from Web Development",
@@ -171,8 +165,97 @@ describe("cards at every size (STU-0510, STU-0511)", () => {
     ]);
     expect(typeName("paneltalk")).toBe("Talk");
     expect(typeName("")).toBe("Item");
-    const step = index[3];
-    expect(cardLinkFiles(step)[0].content).toBe("# Merge\n\nA step of Branching in Web Development on Tutors.\n");
-    expect(cardLinkFiles(index[4])[0].content).toBe("# Demo\n\nWatch it. A video from Git in Web Development on Tutors.\n");
+  });
+});
+
+describe("picking cards for a course (STU-0513 to STU-0515)", () => {
+  const sample = read(SAMPLE_TUTORS_CARDS);
+  const index = cardIndex(sample);
+  const topics = [
+    { path: "unit-1/topic-01", title: "Week 1" },
+    { path: "unit-1/topic-02", title: "Week 2" },
+  ];
+  const sql = findCards(index, "sql", 1)[0];
+  const git = findCards(index, "git", 1)[0];
+
+  it("a pick goes to the first topic, and picking it again takes it out", () => {
+    const picked = pickCard([], sql, topics);
+    expect(picked).toEqual([{ entry: sql, topic: "unit-1/topic-01" }]);
+    expect(pickCard(picked, findCards(index, "sql queries", 1)[0], topics)).toEqual([]);
+    expect(pickCard([], sql, [])).toEqual([]);
+    expect(sameCard(sql, git)).toBe(false);
+  });
+
+  it("groups picks under their topics in course order; a pick whose topic went goes to the first", () => {
+    const grouped = picksByTopic(topics, [
+      { entry: sql, topic: "unit-1/topic-02" },
+      { entry: git, topic: "gone" },
+    ]);
+    expect(grouped.map((topic) => [topic.title, topic.picks.map((pick) => pick.entry.card.title)])).toEqual([
+      ["Week 1", ["Git and GitHub"]],
+      ["Week 2", ["SQL queries"]],
+    ]);
+    expect(picksByTopic([], [{ entry: sql, topic: "x" }])).toEqual([]);
+  });
+
+  it("says how many went into each topic", () => {
+    expect(picksAddedLine("Mobile", [{ title: "Week 1" }])).toBe("Added 1 card to Mobile: 1 in Week 1.");
+    expect(picksAddedLine("Mobile", [{ title: "Week 1" }, { title: "Week 1" }, { title: "Week 2" }, { title: "Week 3" }])).toBe(
+      "Added 4 cards to Mobile: 2 in Week 1, 1 in Week 2 and 1 in Week 3.",
+    );
+  });
+});
+
+describe("a card's content (STU-0516, STU-0517)", () => {
+  const index = cardIndex(read(SAMPLE_TUTORS_CARDS));
+  const content = (readCardContent(SAMPLE_TUTORS_CONTENT["intro-databases"]) as { ok: true; content: CardContent }).content;
+
+  it("reads a course's content, keeping only safe paths and a site to download from", () => {
+    expect(content.origin).toBe("https://intro-databases.netlify.app");
+    expect(content.assets).toContain("topic-01/joins-lab/img/orders.png");
+    expect(readCardContent("nope")).toEqual({ ok: false, problem: "The card's content isn't JSON." });
+    expect(readCardContent(JSON.stringify({ schema: "other", files: {} }))).toEqual({ ok: false, problem: "The card's content isn't tutors-card-content/1." });
+    expect(readCardContent(JSON.stringify({ schema: CONTENT_SCHEMA, files: {}, origin: "http://x.org" }))).toMatchObject({ ok: false });
+    const unsafe = readCardContent(
+      JSON.stringify({
+        schema: CONTENT_SCHEMA,
+        id: "c",
+        origin: "https://c.netlify.app",
+        files: { "../x.md": "x", "a/b.md": "b", "c\\d.md": "d" },
+        assets: ["a/../../e.png", "a/f.png", "a/b.md", 3],
+      }),
+    );
+    expect(unsafe).toEqual({ ok: true, content: { id: "c", origin: "https://c.netlify.app", files: { "a/b.md": "b" }, assets: ["a/f.png"] } });
+  });
+
+  it("a topic brings its talks, labs and notes; a talk itself; a whole course nothing", () => {
+    const topic = cardCopy(content, findCards(index, "sql queries", 1, "topic")[0])!;
+    expect(topic).toMatchObject({ from: "topic-01", folder: "topic-01", kind: "topic", title: "SQL queries" });
+    expect(Object.keys(topic.files).sort()).toEqual(["joins-lab/01.00.md", "joins-lab/02.01.md", "talk-1/talk.md", "topic.md"]);
+    expect(topic.assets).toEqual(["talk-1/relational.pdf", "joins-lab/img/orders.png", "joins-lab/img/install.png"]);
+    const talk = cardCopy(content, findCards(index, "relational", 1, "item")[0])!;
+    expect(talk).toEqual({
+      from: "topic-01/talk-1",
+      folder: "topic-01/talk-1",
+      kind: "talk",
+      title: "Relational design",
+      files: { "talk.md": "# Relational design\n\nTables, keys and normal forms.\n" },
+      assets: ["relational.pdf"],
+    });
+    expect(cardCopy(content, findCards(index, "introduction", 1, "course")[0])).toBeNull();
+  });
+
+  it("a lab step becomes a lab of its own with the step and only the files it names", () => {
+    const step = cardCopy(content, findCards(index, "inner joins", 1, "step")[0])!;
+    expect(step).toEqual({
+      from: "topic-01/joins-lab",
+      folder: "topic-01/joins-lab-01",
+      kind: "lab",
+      title: "Inner joins",
+      files: { "01.01.md": "# Inner joins\n\n![orders](img/orders.png)\n" },
+      assets: ["img/orders.png"],
+    });
+    const none = cardCopy({ ...content, files: {} }, findCards(index, "inner joins", 1, "step")[0])!;
+    expect(none.files).toEqual({});
   });
 });

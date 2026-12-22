@@ -247,8 +247,16 @@ const SHOTS: Record<string, { file: string; take: (page: Page, url: string) => P
       await starter(page, url, 5);
       await button(page, "Your library").first().click();
       await page.getByText("Tutors cards", { exact: true }).first().waitFor();
-      await page.getByLabel("Search Tutors cards by name").fill("developer operations");
-      await page.getByLabel("Card size").selectOption("course");
+      await page.getByLabel("Search Tutors cards by name").fill("install python");
+      await page.getByLabel("Card size").selectOption("step");
+      await page.waitForTimeout(300);
+      const pick = page.getByRole("button", { name: /^Pick .* for Programming Fundamentals$/ });
+      for (let n = 0; n < 3; n++) await pick.nth(n).click();
+      const last = page
+        .getByRole("complementary", { name: /^Picked for/ })
+        .getByRole("combobox")
+        .last();
+      await last.selectOption({ label: "Loops" });
       await scrollTo(page, "Tutors cards");
       await page.waitForTimeout(500);
     },

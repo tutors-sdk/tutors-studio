@@ -79,7 +79,7 @@ export function createUpdates(port: UpdatesPort, preferences: UpdatePreferences 
     setChannel: (channel: UpdateChannel) => preferences.channel.set(channel),
     keepUpToDate: () => preferences.keepUpToDate.get(),
     setKeepUpToDate: (on: boolean) => preferences.keepUpToDate.set(on),
-    /** "This is Studio 0.1.0, with Tutors 17.1.0 inside." (STU-0173) */
+    /** "This is Studio 0.1.0, with Tutors 18.0.0 inside." (STU-0173) */
     inside: async () => insideWords(await port.version(), TUTORS_RELEASE),
     /** What to say beside the preview when tutors.dev runs a newer Tutors than the one inside (STU-0221). */
     productionAhead: async () => productionAheadWords(TUTORS_RELEASE, (await port.productionTutors?.()) ?? null),

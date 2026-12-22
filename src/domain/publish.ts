@@ -1,4 +1,4 @@
-import { GENERATOR_PACKAGE, WEBSITE_PACKAGE } from "./bundle.ts";
+import { TUTORS_PROGRAM } from "./bundle.ts";
 import { slugify } from "./slug.ts";
 
 /**
@@ -8,21 +8,24 @@ import { slugify } from "./slug.ts";
  */
 export type PublishTarget = "this-computer" | "netlify" | "website";
 
-/** The pinned Tutors generator Studio builds with (tutors-bundle.json): the same `tutors` the course's netlify.toml runs. */
-export const TUTORS_GENERATOR = `jsr:${GENERATOR_PACKAGE}`;
+/** The pinned Tutors program's build Studio builds with (tutors-bundle.json, ADR 0085): the same `tutors build` the course's netlify.toml runs. */
+export const TUTORS_GENERATOR = `${TUTORS_PROGRAM} build`;
 
 /**
  * The pinned Tutors command line whose `tutors validate --format json` is the last check before a course is
- * saved or put online (feature 14, ADR 0034). Null until a release of `@tutors/tutors` carries `validate`:
- * until then the same rules, in Studio, are the whole check.
+ * saved or put online (feature 14, ADR 0034). Null while the same rules, in Studio, are the whole check; the pinned
+ * Tutors program carries `validate` since Tutors 18.0, so turning it on is one change here.
  */
 export const TUTORS_VALIDATOR: string | null = null;
 
 /** The folder the generator writes into, inside the course folder (the netlify.toml publish folder). */
 export const BUILD_FOLDER = "json";
 
-/** The pinned generator that builds a course as a website of its own, which any browser opens with no reader. */
-export const WEBSITE_GENERATOR = `jsr:${WEBSITE_PACKAGE}`;
+/** The pinned Tutors program's build of a course as a website of its own, which any browser opens with no reader. */
+export const WEBSITE_GENERATOR = `${TUTORS_PROGRAM} website`;
+
+/** The pinned npm Tutors program, which Studio runs with npx where it carries no Tutors tools: `npx --yes tutors@5.4.0 build`. */
+export { TUTORS_PROGRAM };
 
 /** The folder the website generator writes into, inside the course folder. */
 export const WEBSITE_FOLDER = "html";

@@ -1,9 +1,7 @@
 import type { BuildOutcome, CourseBuildPort, GateOutcome } from "../../../application/ports/course-build.ts";
 import type { ProcessPort, ProcessResult, Tool } from "../../../application/ports/process.ts";
 import type { Finding } from "../../../domain/finding.ts";
-import { BUILD_FOLDER, TUTORS_GENERATOR, TUTORS_VALIDATOR, WEBSITE_FOLDER, WEBSITE_GENERATOR } from "../../../domain/publish.ts";
-
-const generate = (generator: string) => ["run", "-A", "--node-modules-dir=none", generator];
+import { BUILD_FOLDER, TUTORS_GENERATOR, TUTORS_PROGRAM, TUTORS_VALIDATOR, WEBSITE_FOLDER, WEBSITE_GENERATOR } from "../../../domain/publish.ts";
 
 const lastLines = (text: string, count = 12) => text.trim().split("\n").slice(-count).join("\n");
 
@@ -29,27 +27,29 @@ export function findingsIn(stdout: string): Finding[] | null {
   }
 }
 
-/** STU-0175: a copy with neither its own Tutors tools nor Deno. */
+/** STU-0569: a copy with neither its own Tutors tools nor Node. */
 export const NO_TOOLS =
   "This copy of Studio is missing its Tutors tools, so it can't build the course. Download Studio again from the release page and install it over this one; your courses and settings stay as they are.";
 
 const noEngine = { ok: false as const, reason: NO_TOOLS, detail: "" };
 
 /**
- * Builds the course with the Tutors generator itself, so what Studio previews and publishes is what Netlify
- * would build. Uses the Tutors tools program bundled beside Studio (STU-0174, ADR 0044), which holds the
- * pinned generator and tutors-lite; a copy built without it (development, the headless CLI) uses Deno and
- * `jsr:`. The pinned command line (`validator`, ADR 0034) checks the course with Deno until the tools carry it.
+ * Builds the course with the Tutors program itself, so what Studio previews and publishes is what Netlify would
+ * build. Uses the Tutors tools program bundled beside Studio (STU-0568, ADR 0085), which holds the pinned npm
+ * Tutors program; a copy built without it (development, the headless CLI) runs the same program with npx. The
+ * pinned command line (`validator`, ADR 0034) checks the course the same way when it is on.
  */
 export function tutorsGenBuild(process: ProcessPort, courseRoot: string, validator: string | null = TUTORS_VALIDATOR): CourseBuildPort {
   const installed = async (tool: Tool) => (await process.run(tool, ["--version"])).code === 0;
-  /** Runs Deno with these arguments in the course folder; null when Deno is not on the computer. */
-  const deno = async (args: string[]): Promise<ProcessResult | null> => ((await installed("deno")) ? process.run("deno", args, { cwd: courseRoot }) : null);
-  /** Runs the bundled tools' `build` or `website` in the course folder, else the same generator with Deno. */
-  const generate_ = async (command: "build" | "website", generator: string): Promise<ProcessResult | null> =>
-    (await installed("tutors-tools")) ? process.run("tutors-tools", [command], { cwd: courseRoot }) : deno(generate(generator));
+  /** Runs the pinned Tutors program: the bundled tools, else `program` with npx; null when neither is on the computer. */
+  const tutors = async (args: string[], program = TUTORS_PROGRAM): Promise<ProcessResult | null> => {
+    if (await installed("tutors-tools")) return process.run("tutors-tools", args, { cwd: courseRoot });
+    if (await installed("npx")) return process.run("npx", ["--yes", program, ...args], { cwd: courseRoot });
+    return null;
+  };
+  const generate_ = (command: "build" | "website") => tutors([command]);
   const run = async (command: "build" | "website", generator: string, folder: string): Promise<BuildOutcome> => {
-    const result = await generate_(command, generator);
+    const result = await generate_(command);
     if (result === null) return noEngine;
     if (result.code !== 0)
       return {
@@ -65,7 +65,7 @@ export function tutorsGenBuild(process: ProcessPort, courseRoot: string, validat
     validates: validator !== null,
     async validate(): Promise<GateOutcome> {
       if (validator === null) return null;
-      const result = await deno([...generate(validator), "validate", ".", "--format", "json"]);
+      const result = await tutors(["validate", ".", "--format", "json"], validator);
       if (result === null) return noEngine;
       // Exit 0 is clean and 1 is errors; either way the report is on stdout. 3 is a folder it couldn't read.
       const findings = result.code === 0 || result.code === 1 || result.code === 2 ? findingsIn(result.stdout) : null;

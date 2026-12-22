@@ -54,15 +54,17 @@ Everything is a copy. A page called **Borrowed material** in the new course list
 
 ## Tutors cards
 
-![Tutors cards in Your library: developer operations found among the courses, each with a topic to add it to](img/library-cards.png)
+Below your own courses, **Your library** has **Tutors cards**: the courses lecturers publish on Tutors, with their topics, talks, labs and lab steps, as cards. Studio carries them with it, so you can search them offline too. The most visited courses come first.
 
-Below your own courses, **Your library** has **Tutors cards**: the courses lecturers publish on Tutors, with their topics, talks, labs and lab steps, as cards. Studio carries them with it, so they're there offline too. The most visited courses come first.
+1. Open your course first. With no course open, Studio says **Open a course to pick cards for its topics.**
+2. Type a few words under **Search Tutors cards by name**, and choose a **Card size**: **Topics**, **Talks, labs and notes**, or **Lab steps**. A whole course is too big for one card, so it has no **Pick**: pick its topics, talks or labs instead.
+3. Press **Pick** on each card you want. It reads **Picked**, and the card gathers on the left, under **Picked for** your course.
 
-1. Type a few words under **Search Tutors cards by name**.
-2. Choose a **Card size**: **Courses**, **Topics**, **Talks, labs and notes**, or **Lab steps**.
-3. With a course open, each card has a list of your topics beside it. Choose one and press **Add**.
+![Tutors cards in Your library: three cards picked, gathered on the left under the topics they're going to, with Add 3 cards](img/library-cards.png)
 
-The card goes into that topic as a link that students open on tutors.dev, with the original's title and summary and the course it comes from. Studio copies nothing else of the other course. Each topic's page has the same search, as **Add a card from Tutors**.
+On the left, each pick sits under the topic it's going to: your first topic, until you choose another from its list. **Remove** takes a pick off. When the list is right, press **Add 3 cards to** your course (the number is how many you picked). Studio copies their writing, pictures and PDFs into your topics together, then says where each went, such as **2 in Getting started and 1 in Loops**.
+
+Each copy is your own to change, and **Borrowed material** in your course says where it came from. **Changes** takes the cards out again. Each topic's page has the same search, as **Add a card from Tutors**, for one card at a time.
 
 ## Share with colleagues
 

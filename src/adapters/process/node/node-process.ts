@@ -10,7 +10,8 @@ export const nodeProcess: ProcessPort = {
     return new Promise((resolve) => {
       const program = tool === "tutors-tools" ? process.env.TUTORS_TOOLS : tool;
       if (!program) return resolve({ code: null, stdout: "", stderr: "TUTORS_TOOLS names no Tutors tools program" });
-      const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"] });
+      // npx is a batch file on Windows, which only a shell starts; Studio's arguments to it hold no spaces or quotes.
+      const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"], shell: tool === "npx" && process.platform === "win32" });
       let stdout = "";
       let stderr = "";
       child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
