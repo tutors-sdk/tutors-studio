@@ -81,4 +81,5 @@ jobs:
           echo "Merged #$NUMBER as $merged and tagged it $tag: the release workflow drafts Studio $version." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: A check failed
         if: steps.pr.outputs.verdict == 'stop'
-        run: echo "::warning::A check failed on #${{ steps.pr.outputs.number }}, so it waits for a maintainer."
+        run: |
+          echo "::warning::A check failed on #${{ steps.pr.outputs.number }}, so it waits for a maintainer."
