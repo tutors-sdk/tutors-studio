@@ -14,7 +14,7 @@ if (command === "studio") {
   process.argv.splice(2, 1);
   await import("../src/headless.ts");
 } else if (command === "--version") {
-  console.log("tutors-tools: Tutors 18.0.0, tutors@5.4.0 on Node 26.13.0, from tutors-sdk/tutors-mono-repo@0d83a7c");
+  console.log("tutors-tools: Tutors 18.1.0, tutors@5.5.0 on Node 26.13.0, from tutors-sdk/tutors-mono-repo@6fe4c94");
 } else {
   process.exitCode = await runTutors(process.argv.slice(2));
 }
