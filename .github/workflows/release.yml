@@ -319,8 +319,12 @@ jobs:
           sudo apt-get install -y xvfb
           sudo apt-get install -y "./${{ matrix.file }}"
           pkg="$(dpkg-deb -f "${{ matrix.file }}" Package)"
-          bin="$(dpkg -L "$pkg" | grep '^/usr/bin/' | head -1)"
-          dpkg -L "$pkg" | grep -q '\.desktop$' || { echo "::error::no menu entry (.desktop file)"; exit 1; }
+          menu="$(dpkg -L "$pkg" | grep '\.desktop$' | head -1)"
+          [ -n "$menu" ] || { echo "::error::no menu entry (.desktop file)"; exit 1; }
+          # What the menu entry opens. The package also puts tutors-tools in /usr/bin, in no fixed order.
+          bin="$(sed -n 's/^Exec=//p' "$menu" | head -1 | awk '{print $1}')"
+          echo "the menu entry opens: $bin"
+          [ "$(basename "$bin")" != "tutors-tools" ] && command -v "$bin" || { echo "::error::the menu entry does not open Studio: $bin"; exit 1; }
           # The Tutors inside Studio (ADRs 0044, 0045): the tools program and the reader's files.
           tools="$(dpkg -L "$pkg" | grep '/tutors-tools$' | head -1)"
           [ -n "$tools" ] || { echo "::error::no Tutors tools in the package"; exit 1; }
