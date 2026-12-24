@@ -21,6 +21,7 @@
   import EnrollmentForm from "./EnrollmentForm.svelte";
   import OutcomesForm from "./Outcomes.svelte";
   import ItemOutcomes from "./ItemOutcomes.svelte";
+  import TutorLimits from "./TutorLimits.svelte";
   import TermView from "./TermView.svelte";
   import ReleaseDate from "./ReleaseDate.svelte";
   import RollOver from "./RollOver.svelte";
@@ -407,6 +408,7 @@
     {#if onRollOver}<RollOver courseName={details.title} {onRollOver} />{/if}
   {/if}
 
+  {#if arrange?.tutor && !node.excluded}<TutorLimits tutor={arrange.tutor} path={node.path} reading={arrange.root} onPropose={arrange.onPropose} />{/if}
   {#if (pages.length > 0 && (((onWrite || onEdit) && !node.excluded) || removeFile)) || (files.length > 0 && removeFile)}
     <PageList
       {heading}

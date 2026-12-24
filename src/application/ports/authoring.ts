@@ -8,6 +8,7 @@ import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
 import type { CourseSettings } from "../../domain/course-settings.ts";
 import type { Enrollment } from "../../domain/enrollment.ts";
+import type { TutorDepth, TutorHints, TutorLevel, TutorLimit, TutorPolicy, TutorWish } from "../../domain/tutor-limits.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
 import type { QuizForm } from "../../domain/quiz.ts";
@@ -89,6 +90,24 @@ export type ArrangePlan = { ok: true; plan: Plan; notes: string[]; select: strin
  * Driving port: everything a lecturer can do, as one facade. The UI, the headless CLI and (later) the
  * MCP server all call this, so a journey one of them drives is the journey the others drive.
  */
+/** The AI tutor at one place, as the lecturer sets it (ADR 0086). */
+export type TutorView =
+  | { state: "off"; levels: TutorLevel[] }
+  | { state: "unreadable"; levels: TutorLevel[]; message: string }
+  | {
+      state: "on";
+      levels: TutorLevel[];
+      policy: TutorPolicy;
+      /** What it comes to here, as the platform works it out. */
+      limit: TutorLimit;
+      /** What it would be with nothing set here: the most this place can allow. */
+      above: TutorLimit;
+      /** What is set here and nowhere else. */
+      own: { hints?: TutorHints; depth?: TutorDepth };
+      /** For a lab: its steps, and which hold a solution. */
+      steps: { file: string; title: string; solution: boolean }[];
+    };
+
 export interface AuthoringPort {
   /** Reads and checks the open course. */
   refresh(): Promise<CourseView>;
@@ -123,6 +142,12 @@ export interface AuthoringPort {
   courseEnrollment(): Promise<Enrollment>;
   /** The plan that sets who may see the course, or why it can't (STU-0541 to STU-0543). */
   planEnrollment(wanted: Enrollment): Promise<ArrangePlan>;
+  /** What the AI tutor may do at a place ("" for the course), and what set it; null where Studio has no platform to ask (STU-0582). Reads only. */
+  tutor(path: string): Promise<TutorView | null>;
+  /** The plan that turns the AI tutor on for the course at a level, changes that, or with null takes it away (STU-0576, STU-0577). */
+  planTutor(wanted: { level: string; hints: TutorHints } | null): Promise<ArrangePlan>;
+  /** The plan that narrows the tutor at a topic or item, or marks a lab's steps as solutions (STU-0578 to STU-0581). */
+  planTutorLimit(path: string, wish: TutorWish): Promise<ArrangePlan>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */

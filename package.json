@@ -80,6 +80,8 @@
     "@tiptap/markdown": "3.32.0",
     "@tiptap/pm": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",
+    "@tutors-ai/contract": "file:vendor/tutors-ai/tutors-ai-contract-0.2.0.tgz",
+    "@tutors-ai/core": "file:vendor/tutors-ai/tutors-ai-core-0.2.0.tgz",
     "@tutors/tutors-model-lib": "jsr:^5.3.0",
     "fflate": "0.8.3",
     "js-yaml": "^4.3.2",

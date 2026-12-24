@@ -63,6 +63,8 @@ pnpm headless <course> details                        # print title, credits and
 pnpm headless <course> details "title=Web Dev|credits=A. Lecturer|start=2026-09-14"
 pnpm headless <course> picture topic-01 ~/Pictures/week1.png
 pnpm headless <course> picture-off topic-01           # back to the usual icon
+pnpm headless <course> tutor "level=first-year|hints=reviewed"   # what the AI tutor may do; `tutor` alone says it, `tutor off` takes it away
+pnpm headless <course> tutor-limit topic-02 hints=off  # less at one place; `none` takes it off, no words says what applies there
 pnpm headless <course> outcomes                       # the outcomes and the map of where each is served, with its flags
 pnpm headless <course> outcomes "Understand: Students can explain how a web page is built|Apply: Students can build a page with a form"
 pnpm headless <course> tag topic-01/book-01 LO1,LO2    # or "none" to take them off

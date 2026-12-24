@@ -80,5 +80,6 @@ One file per decision: context, decision, consequences, and the EARS ids the dec
 | [0080](0080-tutors-cards-from-the-catalogue.md)                                 | Tutors cards from the catalogue, added to a topic as a link                             | Accepted, amended by 0081      |
 | [0081](0081-tutors-cards-bring-their-content.md)                                | Tutors cards bring their content: writing carried, files downloaded on Add              | Accepted                       |
 | [0085](0085-tutors-on-node.md)                                                  | The Tutors inside Studio runs on Node, from npm                                         | Accepted                       |
+| [0086](0086-what-the-ai-tutor-may-do.md)                                        | What the AI tutor may do, kept with the course and worked out by the platform           | Accepted                       |
 
 Expected soon after, listed so they are not forgotten: 0013, the anonymised lecturer-folder corpus for proposeShape (how folders are collected, scrubbed and licensed); 0014, publishing @tutors/assistant-port to JSR once the contract has survived a release.

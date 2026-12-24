@@ -38,6 +38,8 @@ import { applyPlan } from "./apply-plan.ts";
 import { courseDetailsUseCases } from "./course-details.ts";
 import { courseEnrollmentUseCases } from "./course-enrollment.ts";
 import { outcomeUseCases } from "./outcomes.ts";
+import { tutorLimitUseCases } from "./tutor-limits.ts";
+import type { TutorLimitsPort } from "../ports/tutor-limits.ts";
 import { termUseCases } from "./term.ts";
 import type { EngagementPort, WeekEngagement } from "../ports/engagement.ts";
 import { labBuilderUseCases } from "./lab-builder.ts";
@@ -58,6 +60,8 @@ export interface AuthoringDeps {
   now?: () => Date;
   /** How students used the published course (ADR 0050); `none` or left out, no figures. */
   engagement?: EngagementPort;
+  /** What the AI platform makes of the course's limits on its tutor (ADR 0086); left out, Studio offers none. */
+  tutorLimits?: TutorLimitsPort;
 }
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -134,10 +138,12 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
     return found;
   };
   const { cardOf, cardPages, planCard } = cardUseCases(deps);
+  const { withTutorLimits, ...tutorLimits } = tutorLimitUseCases(deps);
   return {
     ...courseDetailsUseCases(deps),
     ...courseEnrollmentUseCases(deps),
     ...outcomeUseCases(deps),
+    ...tutorLimits,
     ...termUseCases(deps),
     /** Each week's figures by its folder, only for weeks the course still has; null with no figures to show (STU-0200, STU-0201). */
     async engagement(): Promise<Record<string, WeekEngagement> | null> {
@@ -179,7 +185,8 @@ export function createAuthoring(deps: AuthoringDeps): AuthoringPort {
       return { id: deps.newId(), summary: `Make the ${ops.length} safe fix${ops.length === 1 ? "" : "es"} the course map suggests`, ops };
     },
 
-    async apply(plan: Plan): Promise<ApplyResult> {
+    async apply(accepted: Plan): Promise<ApplyResult> {
+      const plan = await withTutorLimits(accepted);
       const result = await applyPlan(fs, plan);
       telemetry.event(result.ok ? "plan.applied" : "plan.rolled-back", { plan: plan.id, ops: plan.ops.length });
       if (!result.ok) return result;

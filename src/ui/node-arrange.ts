@@ -43,6 +43,11 @@ export const nodeArrange = (root: MapNode, session: CourseSession, authoring: Au
     draft: (description) => authoring.planOutcomeDraft(description),
     suggestServes: (week) => authoring.planServesSuggestion(week),
   },
+  tutor: {
+    read: (path) => authoring.tutor(path),
+    plan: (wanted) => authoring.planTutor(wanted),
+    planLimit: (path, wish) => authoring.planTutorLimit(path, wish),
+  },
   term: {
     read: () => authoring.term(),
     hidden: () => authoring.hiddenFromStudents(),

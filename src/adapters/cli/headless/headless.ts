@@ -5,6 +5,7 @@ import { publishedOn } from "../../../domain/changes.ts";
 import { tookFor } from "../../../domain/live-tutors.ts";
 import { defaultShape, SAMPLE_COURSE, SAMPLE_NOTICE, type CourseAnswers } from "../../../domain/new-course.ts";
 import { courseTemplates, TEMPLATE_LENGTHS, type TemplateId } from "../../../domain/templates.ts";
+import { runTutorLimits } from "./tutor-limits.ts";
 import { cellWords } from "../../../domain/outcomes.ts";
 import { readableDate, termWords } from "../../../domain/term.ts";
 import { engagementWords } from "../../../domain/engagement.ts";
@@ -47,6 +48,7 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "arrange") return runArrange(authoring, target, print);
   if (command === "details") return runDetails(authoring, target, print);
   if (command === "outcomes") return runOutcomes(authoring, target, print);
+  if (command === "tutor" || command === "tutor-limit") return runTutorLimits(authoring, command, target, print, (planned) => applyPlanned(authoring, planned, print));
   if (command === "tag") return runTag(authoring, target, print);
   if (command === "term") return runTerm(authoring, print);
   if (command === "release") return runRelease(authoring, target, print);
@@ -76,7 +78,7 @@ export async function runHeadless(authoring: AuthoringPort, command: string, pri
   if (command === "lab-names") return applyPlanned(authoring, await authoring.planLabNames(), print);
   if (command !== "check" && command !== "fix") {
     print(
-      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, settings, enrollment, outcomes, tag, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
+      `Unknown command "${command}". Use check, fix, quiz, add-quiz, save-quiz, history, undo, arrange, details, settings, enrollment, outcomes, tag, tutor, tutor-limit, term, release, show-due, roll-over, engagement, files, picture, picture-off, icon, video, video-off or lab-names.`,
     );
     return 2;
   }

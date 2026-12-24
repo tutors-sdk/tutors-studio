@@ -8,6 +8,7 @@ import { nodeProcess } from "./adapters/process/node/node-process.ts";
 import { EnvSecrets } from "./adapters/secrets/env/env-secrets.ts";
 import { createAuthoring } from "./application/use-cases/authoring.ts";
 import { noAssistant } from "./adapters/assistant/none/none-assistant.ts";
+import { platformLimits } from "./adapters/tutor/platform/platform-limits.ts";
 import { noEngagement } from "./adapters/engagement/none/none-engagement.ts";
 import { nodeAgentAccess, studioConfigFolder } from "./adapters/agent-access/node/node-agent-access.ts";
 import { nodeAgentPlans } from "./adapters/agent-plans/node/node-agent-plans.ts";
@@ -52,7 +53,7 @@ import { gitPublish } from "./adapters/publish/git/git-publish.ts";
 import { createHandOff } from "./application/use-cases/hand-off.ts";
 
 /**
- * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|picture <folder> <file>|picture-off <folder>|icon <folder> <iconify name>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless cards [--from <file or URL>] [--find "<words>" [--size course|topic|item|step] [--add <course> <topic>]]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
+ * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|tutor ["level=...|hints=..."\|off]|tutor-limit <item> [hints=...] [depth=...] [solutions=...]|picture <folder> <file>|picture-off <folder>|icon <folder> <iconify name>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless cards [--from <file or URL>] [--find "<words>" [--size course|topic|item|step] [--add <course> <topic>]]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
  * without a window. Same use cases as the app, over node:fs, so any journey can be replayed from a
  * terminal or CI.
  */
@@ -117,6 +118,7 @@ if (args[0] === "compose") {
     telemetry: new LocalTelemetry(),
     newId,
     engagement: noEngagement,
+    tutorLimits: platformLimits,
   });
   if (["save", "publish", "save-website", "changes"].includes(command)) {
     const publishing = createPublishing({
@@ -178,10 +180,10 @@ if (args[0] === "compose") {
   } else if (command === "picture") {
     process.exitCode = await runPicture(authoring, target, { path: basename(formFile ?? ""), bytes: new Uint8Array(readFileSync(formFile ?? "")) }, print);
   } else {
-    const form = formFile === undefined ? undefined : JSON.parse(readFileSync(formFile, "utf8"));
-    // `tag <item> LO1,LO3`, `release <week> YYYY-MM-DD`, `icon <folder> <iconify name>` and `video <folder> <address> [start] [stop]` take more than one word; every other command one.
-    const twoWords = command === "tag" || command === "release" || command === "icon" || command === "video";
+    // `tag <item> LO1,LO3`, `release <week> YYYY-MM-DD`, `icon <folder> <iconify name>`, `video <folder> <address> [start] [stop]` and `tutor-limit <item> hints=off` take more than one word; every other command one.
+    const twoWords = command === "tag" || command === "release" || command === "icon" || command === "video" || command === "tutor-limit";
+    const form = twoWords || formFile === undefined ? undefined : JSON.parse(readFileSync(formFile, "utf8"));
     const given = twoWords ? args.slice(2).join(" ") : target;
-    process.exitCode = await runHeadless(authoring, command, print, given, twoWords ? undefined : form);
+    process.exitCode = await runHeadless(authoring, command, print, given, form);
   }
 }
