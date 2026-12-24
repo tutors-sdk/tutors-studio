@@ -118,7 +118,7 @@ const tutorTrialFor = (courseRoot: string): TutorTrialDeps => {
     },
   });
   return {
-    tutor: { ...chosen, ask: (question) => assistantLane.run(() => chosen.ask(question)) },
+    tutor: { ...chosen, ask: (question) => assistantLane.run(() => chosen.ask(question)), judge: (...asked) => assistantLane.run(() => chosen.judge(...asked)) },
     build: async () => {
       const [{ tauriProcess }, { tutorsGenBuild }] = await Promise.all([
         import("./adapters/process/tauri/tauri-process.ts"),
@@ -140,6 +140,10 @@ const authoringOver = (fs: FileSystemPort, course: string, onDisk = false): Auth
     engagement: noEngagement,
     tutorLimits: platformLimits,
     tutorTrial: onDisk ? tutorTrialFor(course) : undefined,
+    lastTutorRun: {
+      get: async () => (await settings.get("tutorRuns"))[course] ?? null,
+      set: async (run) => settings.set("tutorRuns", { ...(await settings.get("tutorRuns")), [course]: run }),
+    },
   });
 
 const inTauri = "__TAURI_INTERNALS__" in window;

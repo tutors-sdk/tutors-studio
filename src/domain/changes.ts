@@ -19,7 +19,18 @@ export interface LastPublish {
 }
 
 /** What never reaches students or is Studio's own: built output, the bin, git, and the setup Studio adds. */
-const LEFT_OUT = [/^json\//, /^html\//, /^\.git\//, /^\.tutors-bin\//, /^node_modules\//, /^\.netlify\//, /(^|\/)\.DS_Store$/, /^netlify\.toml$/, /^\.gitignore$/];
+const LEFT_OUT = [
+  /^json\//,
+  /^html\//,
+  /^\.git\//,
+  /^\.tutors-bin\//,
+  /^node_modules\//,
+  /^\.netlify\//,
+  /(^|\/)\.DS_Store$/,
+  /^netlify\.toml$/,
+  /^\.gitignore$/,
+  /^ai-golden\.yaml$/,
+];
 export const isPublishedFile = (path: string): boolean => !LEFT_OUT.some((pattern) => pattern.test(path));
 
 /** A short, stable hash of a file's bytes (two FNV-1a passes), enough to tell an edited file from an unchanged one. */

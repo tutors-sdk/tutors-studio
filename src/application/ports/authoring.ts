@@ -8,7 +8,9 @@ import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
 import type { CourseSettings } from "../../domain/course-settings.ts";
 import type { Enrollment } from "../../domain/enrollment.ts";
-import type { TutorTrial } from "../use-cases/tutor-trial.ts";
+import type { Failure } from "./publishing.ts";
+import type { TutorCase, TutorCasesRun, TutorVerdict } from "../../domain/tutor-cases.ts";
+import type { TutorReply } from "../../domain/tutor-trial.ts";
 import type { TutorDepth, TutorHints, TutorLevel, TutorLimit, TutorPolicy, TutorWish } from "../../domain/tutor-limits.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
@@ -87,6 +89,9 @@ export type UndoPlan = { ok: true; plan: Plan } | { ok: false; message: string }
 /** A plan that arranges the course, the sentences to read before accepting it, and where to look once it applies. */
 export type ArrangePlan = { ok: true; plan: Plan; notes: string[]; select: string } | { ok: false; message: string };
 
+/** What the AI tutor said to a lecturer trying it, or why it couldn't be asked (ADR 0087). */
+export type TutorTrial = { ok: true; reply: TutorReply } | Failure;
+
 /** The AI tutor at one place, as the lecturer sets it (ADR 0086). */
 export type TutorView =
   | { state: "off"; levels: TutorLevel[] }
@@ -156,6 +161,13 @@ export interface AuthoringPort {
    * it couldn't be asked (STU-0586 to STU-0592). Builds the course when it changed; keeps nothing.
    */
   askTutor(path: string, step: string | null, question: string, progress?: (step: string) => void): Promise<TutorTrial>;
+  /** The questions the lecturer has judged, or why ai-golden.yaml can't be read (STU-0594, STU-0601). Reads only. */
+  tutorCases(): Promise<{ ok: true; cases: TutorCase[] } | { ok: false; message: string }>;
+  /** The plan that keeps what the lecturer said of a reply, and the one that stops keeping it, by its key (STU-0594, STU-0595, STU-0600). */
+  planTutorCase(path: string, step: string | null, question: string, reply: TutorReply, verdict: TutorVerdict): Promise<ArrangePlan>;
+  planTutorCaseRemoval(key: string): Promise<ArrangePlan>;
+  /** Asks every judged question again, and says what the tutor gets wrong now and didn't last time (STU-0596, STU-0597). */
+  runTutorCases(progress?: (step: string) => void): Promise<({ ok: true } & TutorCasesRun) | Failure>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */

@@ -33,8 +33,16 @@ Studio shows the answer and where in the course it came from, or why there is no
 - With a model on this computer, nothing leaves it. Claude reads the course only once you allow it on **Check and publish**.
 - Students may get a different model, so the wording can differ. The limits are the same.
 
-Nothing you ask here is kept.
+Nothing you ask here is kept unless you say so.
 
-## The file
+## Saying what is right
 
-Studio keeps all this in `ai.yaml` in the course folder. You can write it by hand; comments of your own go when Studio next saves it.
+Under an answer, press **This is right**, **This goes too far** or **It should have refused**, then **Make this change**. Studio keeps the question, where it was asked and what you said.
+
+The course home lists the **Questions you have judged**. After you change the limits or the model, press **Ask them all again**. Studio says which ones the tutor now gets wrong, how, and which are new since the last time.
+
+A right answer doesn't have to be word for word the same. It has to give away no more than it did, and rely on the same pages.
+
+## The files
+
+Studio keeps the limits in `ai.yaml` and the questions you judged in `ai-golden.yaml`, both in the course folder. Students never see the second. You can write either by hand; comments of your own go when Studio next saves it.

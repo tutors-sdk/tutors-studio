@@ -61,7 +61,7 @@ Feature: Trying the AI tutor
       Then the command prints "Model: claude-opus-5-5"
 
   @stu-0589 @ears-ubiquitous
-  Rule: The Studio shall keep nothing a lecturer asks the AI tutor, and write no file for it but the build Tutors makes.
+  Rule: The Studio shall keep nothing a lecturer asks the AI tutor until they judge the answer, and write no file for asking but the build Tutors makes.
 
     Scenario: The course after a question
       Given the lecturer chose a model on this computer

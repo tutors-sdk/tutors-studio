@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TutorView } from "../../application/ports/authoring.ts";
   import { DEPTH_WORDS, HINT_WORDS, levelWords, limitWords, TUTOR_DEPTHS, TUTOR_HINTS, TUTOR_WORDS, type TutorDepth, type TutorHints } from "../../domain/tutor-limits.ts";
+  import TutorCases from "./TutorCases.svelte";
   import TryTutor from "./TryTutor.svelte";
   import type { NodeArrange } from "./node-detail-props.ts";
 
@@ -101,7 +102,8 @@
       {/if}
       <div class="actions"><button class="quiet" type="submit">Save what the tutor may do</button></div>
     </form>
-    {#if view.state === "on" && tutor.ask}<TryTutor ask={tutor.ask} {path} steps={view.steps} />{/if}
+    {#if view.state === "on" && tutor.ask}<TryTutor ask={tutor.ask} {path} steps={view.steps} judge={tutor.judge} {onPropose} />{/if}
+    {#if path === "" && view.state === "on" && tutor.ask && tutor.cases}<TutorCases cases={tutor.cases} {reading} {onPropose} />{/if}
   </section>
 {/if}
 

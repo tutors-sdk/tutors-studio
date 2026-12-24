@@ -84,5 +84,6 @@ export function chosenTutor(deps: ChosenDeps<TutorPort>): TutorPort {
       }
     },
     ask: async (question) => (await bound()).ask(question),
+    judge: async (question, expected) => (await bound()).judge(question, expected),
   };
 }

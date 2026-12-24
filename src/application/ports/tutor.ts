@@ -1,4 +1,5 @@
 import type { TutorPolicy } from "../../domain/tutor-limits.ts";
+import type { TutorCase, TutorMistake } from "../../domain/tutor-cases.ts";
 import type { TutorReply } from "../../domain/tutor-trial.ts";
 
 export interface TutorQuestion {
@@ -24,4 +25,6 @@ export interface TutorPort {
   problem(): Promise<string | null>;
   /** Throws AssistantUnavailable, in a lecturer's words, when the model can't answer. */
   ask(question: TutorQuestion): Promise<TutorReply>;
+  /** Asks, and has the platform's own judges hold the reply to what the lecturer said of it (ADR 0088). */
+  judge(question: TutorQuestion, expected: Pick<TutorCase, "expect" | "depth" | "from">): Promise<{ reply: TutorReply; mistakes: TutorMistake[] }>;
 }

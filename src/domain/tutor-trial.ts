@@ -22,8 +22,9 @@ export type TutorRefusal =
   | "solution-disclosed"
   | "model-unavailable";
 
+/** `sources` are the titles of what an answer relied on, `from` their published paths. */
 export type TutorReply =
-  | { kind: "answered"; text: string; depth: TutorDepth; limit: TutorLimit; sources: string[]; cut: boolean; model: TutorModel }
+  | { kind: "answered"; text: string; depth: TutorDepth; limit: TutorLimit; sources: string[]; from: string[]; cut: boolean; model: TutorModel }
   | { kind: "refused"; reason: TutorRefusal; limit: TutorLimit | null; model: TutorModel | null };
 
 /** What a student would be told no for, in a lecturer's words. */
@@ -45,7 +46,7 @@ export const modelWords = (model: TutorModel): string => (model.digest === null 
 
 export const TRIAL_WORDS = {
   heading: "Try the tutor",
-  lead: "Ask what a student might ask here. It answers under the limits you saved, and nothing you ask is kept.",
+  lead: "Ask what a student might ask here. It answers under the limits you saved, and keeps nothing unless you say what you think of it.",
   /** The limits are exact; the model that students get may word things differently. */
   model: "Students may get a different model, so the wording can differ. The limits won't.",
   noModel: "Choose an assistant in Settings to try the tutor. With a model on this computer, nothing leaves it.",

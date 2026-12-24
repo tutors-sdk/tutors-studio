@@ -1,3 +1,4 @@
+import type { TutorRun } from "../../domain/tutor-cases.ts";
 import { defaultAppearance, type Appearance } from "../../domain/appearance.ts";
 import type { UpdateChannel } from "../../domain/updates.ts";
 import type { LastPublish } from "../../domain/changes.ts";
@@ -29,6 +30,8 @@ export interface Settings {
   publishedSites: Record<string, string>;
   /** Each course's files and items at its last publish, by root path, to say what changed since (feature 8). */
   lastPublished: Record<string, LastPublish>;
+  /** Which of each course's judged questions the AI tutor got right when they were last asked, by the course's folder (STU-0597). */
+  tutorRuns: Record<string, TutorRun>;
   /** Light or dark, dyslexia mode and low-vision help (ADR 0020). */
   appearance: Appearance;
   /** Values the lecturer set for the Tutors .env's non-secret variables, by name; secret ones are in the keychain. */
@@ -63,6 +66,7 @@ export const defaultSettings: Settings = {
   libraryFound: null,
   publishedSites: {},
   lastPublished: {},
+  tutorRuns: {},
   appearance: defaultAppearance,
   tutorsFolder: null,
   guideFolder: null,

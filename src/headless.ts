@@ -11,7 +11,7 @@ import { noAssistant } from "./adapters/assistant/none/none-assistant.ts";
 import { noTutor } from "./adapters/tutor/none/none-tutor.ts";
 import { embeddedTutor } from "./adapters/tutor/embedded/embedded-tutor.ts";
 import { ollamaTutorModel } from "./adapters/tutor/ollama/ollama-tutor-model.ts";
-import { runTutorAsk } from "./adapters/cli/headless/tutor-ask.ts";
+import { runTutorAsk, runTutorCases } from "./adapters/cli/headless/tutor-ask.ts";
 import { platformLimits } from "./adapters/tutor/platform/platform-limits.ts";
 import { noEngagement } from "./adapters/engagement/none/none-engagement.ts";
 import { nodeAgentAccess, studioConfigFolder } from "./adapters/agent-access/node/node-agent-access.ts";
@@ -21,6 +21,7 @@ import { NodeFileSystem, nodeCourseFolder } from "./adapters/fs/node/node-fs.ts"
 import { courseRules } from "./adapters/rules/course-rules/course-rules-adapter.ts";
 import { LocalTelemetry } from "./adapters/telemetry/local/local-telemetry.ts";
 import {
+  applyPlanned,
   runHandOff,
   runHeadless,
   runHeadlessLoad,
@@ -57,7 +58,7 @@ import { gitPublish } from "./adapters/publish/git/git-publish.ts";
 import { createHandOff } from "./application/use-cases/hand-off.ts";
 
 /**
- * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|tutor ["level=...|hints=..."\|off]|tutor ask <item> "<question>"|tutor-limit <item> [hints=...] [depth=...] [solutions=...]|picture <folder> <file>|picture-off <folder>|icon <folder> <iconify name>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless cards [--from <file or URL>] [--find "<words>" [--size course|topic|item|step] [--add <course> <topic>]]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
+ * `pnpm headless <course folder> [check|fix|save|quiz <folder>|add-quiz <topic> <form.json>|save-quiz <folder> <form.json>|save-website <parent>|publish <site>|live <tutors folder>|changes|push "<message>"|ignore-build|term|release <week> <date>|show-due <week>|engagement|mcp|allow-assistant on|off|details "title=...|credits=...|start=..."|outcomes ["Level: Students can ...|..."]|tag <item> LO1,LO2|tutor ["level=...|hints=..."\|off]|tutor ask <item> "<question>" [right|too-far|refuse]|tutor cases|tutor forget <key>|tutor eval|tutor-limit <item> [hints=...] [depth=...] [solutions=...]|picture <folder> <file>|picture-off <folder>|icon <folder> <iconify name>|files <folder>|empty-bin]` `pnpm headless templates`, `pnpm headless library <folder> ... [--items|--find "<words>"]`, `pnpm headless cards [--from <file or URL>] [--find "<words>" [--size course|topic|item|step] [--add <course> <topic>]]`, `pnpm headless compose <parent> --name ... --from <library> --pick <course>:<item>@<week> ...`, `pnpm headless share <library> --course <course> [--item <item>] --to <registry> --publisher ... --licence ...`, `pnpm headless new <parent> --name ... [--template <id>]` and `pnpm headless load <folder> <parent> --name ...`: Studio
  * without a window. Same use cases as the app, over node:fs, so any journey can be replayed from a
  * terminal or CI.
  */
@@ -188,7 +189,9 @@ if (args[0] === "compose") {
       );
     }
   } else if (command === "tutor" && target === "ask") {
-    process.exitCode = await runTutorAsk(authoring, args[3] ?? "", args.slice(4).join(" "), print);
+    process.exitCode = await runTutorAsk(authoring, args[3] ?? "", args[4] ?? "", print, args[5] ?? "", (planned) => applyPlanned(authoring, planned, print));
+  } else if (command === "tutor" && ["cases", "eval", "forget"].includes(target)) {
+    process.exitCode = await runTutorCases(authoring, target, args[3] ?? "", print, (planned) => applyPlanned(authoring, planned, print));
   } else if (command === "picture") {
     process.exitCode = await runPicture(authoring, target, { path: basename(formFile ?? ""), bytes: new Uint8Array(readFileSync(formFile ?? "")) }, print);
   } else {

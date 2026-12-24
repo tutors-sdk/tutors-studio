@@ -155,17 +155,25 @@ export function withWish(policy: TutorPolicy, path: string, wish: TutorWish, ste
   return { ...policy, rules: [...at.values()] };
 }
 
+/** Where a published path is after a plan's moves; null once it is in the bin. */
+export function pathAfter(path: string, ops: readonly FileOp[]): string | null {
+  let now = path;
+  for (const op of ops) {
+    if (op.op !== "move") continue;
+    const from = publishedPath(op.from);
+    if (!within(now, from)) continue;
+    if (within(op.to, BIN_FOLDER)) return null;
+    now = publishedPath(op.to) + now.slice(from.length);
+  }
+  return now;
+}
+
 /**
  * The rules after a plan's moves, so a limit stays on what it was set on (STU-0583): a renamed or moved
  * folder or step takes its rules with it, and one that goes to the bin leaves none.
  */
-export function rulesAfter(rules: readonly TutorRule[], ops: readonly FileOp[]): TutorRule[] {
-  let now = rules.map((rule) => ({ ...rule }));
-  for (const op of ops) {
-    if (op.op !== "move") continue;
-    const from = publishedPath(op.from);
-    if (within(op.to, BIN_FOLDER)) now = now.filter((rule) => !within(rule.where, from));
-    else for (const rule of now) if (within(rule.where, from)) rule.where = publishedPath(op.to) + rule.where.slice(from.length);
-  }
-  return now;
-}
+export const rulesAfter = (rules: readonly TutorRule[], ops: readonly FileOp[]): TutorRule[] =>
+  rules.flatMap((rule) => {
+    const where = pathAfter(rule.where, ops);
+    return where === null ? [] : [{ ...rule, where }];
+  });

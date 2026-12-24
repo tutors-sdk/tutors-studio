@@ -1,6 +1,7 @@
 import { findFolder } from "../../domain/arrange.ts";
 import { BIN_FOLDER, binName } from "../../domain/history.ts";
 import { stepsOf } from "../../domain/lab-steps.ts";
+import { CASES_FILE, casesAfter, casesYaml } from "../../domain/tutor-cases.ts";
 import type { FileOp, Plan } from "../../domain/plan.ts";
 import {
   publishedPath,
@@ -104,21 +105,36 @@ export function tutorLimitUseCases(deps: { fs: FileSystemPort; rules: CourseRule
       return written(next, ceiling, before, `Change what the AI tutor may do in "${folder.title ?? folder.name}"`, path);
     },
 
-    /** The plan with the limits moved along with what it moves (STU-0583); as it was when none is touched. */
+    /** The plan with the limits and the judged questions moved along with what it moves (STU-0583, STU-0598); as it was when none is touched. */
     async withTutorLimits(plan: Plan): Promise<Plan> {
       if (
         limits === undefined ||
         !plan.ops.some((op) => op.op === "move") ||
-        plan.ops.some((op) => (op.op === "move" ? op.from : op.path) === TUTOR_FILE || (op.op === "move" && op.to === TUTOR_FILE))
+        plan.ops.some((op) => (op.op === "move" ? [op.from, op.to] : [op.path]).some((path) => path === TUTOR_FILE || path === CASES_FILE))
       )
         return plan;
-      const before = await fileText();
-      const read = before === null ? null : limits.read(before);
-      const ceiling = read?.ok ? ceilingOf(read.policy.level) : undefined;
-      if (!read?.ok || ceiling === undefined) return plan;
-      const moved = rulesAfter(read.policy.rules, plan.ops);
-      if (JSON.stringify(moved) === JSON.stringify(read.policy.rules)) return plan;
-      return { ...plan, ops: [...plan.ops, { op: "write", path: TUTOR_FILE, content: encode(tutorYaml(withoutWidening({ ...read.policy, rules: moved }, ceiling))) }] };
+      return { ...plan, ops: [...plan.ops, ...(await limitsMoved(plan)), ...(await casesMoved(plan))] };
     },
   };
+
+  /** The write that moves the limits along, if a plan touches any. */
+  async function limitsMoved(plan: Plan): Promise<FileOp[]> {
+    if (limits === undefined) return [];
+    const before = await fileText();
+    const read = before === null ? null : limits.read(before);
+    const ceiling = read?.ok ? ceilingOf(read.policy.level) : undefined;
+    if (!read?.ok || ceiling === undefined) return [];
+    const moved = rulesAfter(read.policy.rules, plan.ops);
+    if (JSON.stringify(moved) === JSON.stringify(read.policy.rules)) return [];
+    return [{ op: "write", path: TUTOR_FILE, content: encode(tutorYaml(withoutWidening({ ...read.policy, rules: moved }, ceiling))) }];
+  }
+
+  /** The write that moves the judged questions along, if a plan touches any (STU-0598). */
+  async function casesMoved(plan: Plan): Promise<FileOp[]> {
+    const read = limits !== undefined && (await fs.exists(CASES_FILE)) ? limits.readCases(new TextDecoder().decode(await fs.read(CASES_FILE))) : null;
+    if (!read?.ok) return [];
+    const moved = casesAfter(read.cases, plan.ops);
+    if (JSON.stringify(moved) === JSON.stringify(read.cases)) return [];
+    return [{ op: "write", path: CASES_FILE, content: encode(casesYaml(moved)) }];
+  }
 }

@@ -7,4 +7,5 @@ export const noTutor: TutorPort = {
   capabilities: () => ({ local: true, model: null }),
   problem: async () => TRIAL_WORDS.noModel,
   ask: () => Promise.reject(new AssistantUnavailable(TRIAL_WORDS.noModel)),
+  judge: () => Promise.reject(new AssistantUnavailable(TRIAL_WORDS.noModel)),
 };

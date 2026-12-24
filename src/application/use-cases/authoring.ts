@@ -40,7 +40,7 @@ import { courseEnrollmentUseCases } from "./course-enrollment.ts";
 import { outcomeUseCases } from "./outcomes.ts";
 import { tutorLimitUseCases } from "./tutor-limits.ts";
 import type { TutorLimitsPort } from "../ports/tutor-limits.ts";
-import { tutorTrialUseCases, type TutorTrialDeps } from "./tutor-trial.ts";
+import { tutorTrialUseCases, type LastTutorRun, type TutorTrialDeps } from "./tutor-trial.ts";
 import { termUseCases } from "./term.ts";
 import type { EngagementPort, WeekEngagement } from "../ports/engagement.ts";
 import { labBuilderUseCases } from "./lab-builder.ts";
@@ -65,6 +65,7 @@ export interface AuthoringDeps {
   tutorLimits?: TutorLimitsPort;
   /** The tutor itself, and Tutors to build what it reads (ADR 0087); left out, there is nothing to try. */
   tutorTrial?: TutorTrialDeps;
+  lastTutorRun?: LastTutorRun;
 }
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);

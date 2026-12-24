@@ -1,7 +1,8 @@
 <script lang="ts">
   import { limitWords } from "../../domain/tutor-limits.ts";
-  import { modelWords, REFUSAL_WORDS, TRIAL_WORDS } from "../../domain/tutor-trial.ts";
-  import type { TutorTrial } from "../../application/use-cases/tutor-trial.ts";
+  import { VERDICT_WORDS, type TutorVerdict } from "../../domain/tutor-cases.ts";
+  import { modelWords, REFUSAL_WORDS, TRIAL_WORDS, type TutorReply } from "../../domain/tutor-trial.ts";
+  import type { TutorTrial } from "../../application/ports/authoring.ts";
   import type { NodeArrange } from "./node-detail-props.ts";
 
   interface Props {
@@ -9,27 +10,36 @@
     path: string;
     /** A lab's steps: the student is on one of them. */
     steps: { file: string; title: string }[];
+    /** Keeps what the lecturer says of the reply, as a plan (STU-0594). */
+    judge?: NonNullable<NodeArrange["tutor"]>["judge"];
+    onPropose?: NodeArrange["onPropose"];
   }
-  let { ask, path, steps }: Props = $props();
+  let { ask, path, steps, judge, onPropose }: Props = $props();
 
   let question = $state("");
   let step = $state("");
   let doing = $state<string | null>(null);
   let trial = $state<TutorTrial | null>(null);
+  /** What the reply on screen was to: the form may have moved on since. */
+  let asked = $state<{ path: string; step: string | null; question: string } | null>(null);
   $effect(() => {
     void path;
     step = "";
     trial = null;
   });
 
+  const verdictsFor = (reply: TutorReply): TutorVerdict[] => (reply.kind === "refused" ? ["right"] : ["right", "too-far", "refuse"]);
+
   async function send(event: SubmitEvent) {
     event.preventDefault();
-    const asked = path;
+    const now = { path, step: step === "" ? null : step, question };
     trial = null;
     doing = TRIAL_WORDS.asking;
     try {
-      const answered = await ask(path, step === "" ? null : step, question, (now) => (doing = now));
-      if (asked === path) trial = answered;
+      const answered = await ask(now.path, now.step, now.question, (step) => (doing = step));
+      if (now.path !== path) return;
+      asked = now;
+      trial = answered;
     } finally {
       doing = null;
     }
@@ -69,6 +79,14 @@
       {/if}
       {#if reply.limit}<p class="hint">{limitWords(reply.limit)}.</p>{/if}
       {#if reply.model}<p class="hint">{modelWords(reply.model)}. {TRIAL_WORDS.model}</p>{/if}
+      {#if judge && onPropose && asked}
+        {@const { path: at, step: on, question: said } = asked}
+        <div class="actions" role="group" aria-label="What you think of it">
+          {#each verdictsFor(reply) as verdict (verdict)}
+            <button class="quiet" type="button" onclick={() => void onPropose(judge(at, on, said, reply, verdict))}>{VERDICT_WORDS[verdict]}</button>
+          {/each}
+        </div>
+      {/if}
     {/if}
   </div>
 </form>
@@ -127,6 +145,8 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   .quiet {
     font: inherit;

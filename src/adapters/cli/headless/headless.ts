@@ -123,7 +123,7 @@ async function runUndo(authoring: AuthoringPort, id: string, print: (line: strin
 }
 
 /** Prints a plan, applies it as accepted, and says how it went: 0 when it applied, 1 when it was refused. */
-async function applyPlanned(authoring: AuthoringPort, planned: ArrangePlan, print: (line: string) => void): Promise<number> {
+export async function applyPlanned(authoring: AuthoringPort, planned: ArrangePlan, print: (line: string) => void): Promise<number> {
   if (!planned.ok) {
     print(planned.message);
     return 1;
