@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AssistantUnavailable, type AssistantPort } from "../../../application/ports/assistant.ts";
+import { claudeProblem } from "../../../domain/assistant.ts";
 import {
   ASK_SYSTEM,
   DRAFT_LAB_SYSTEM,
@@ -18,12 +19,8 @@ import {
 
 /** The lecturer-facing reason for an error from Claude's API; the caller shows the rule's own message beside it. */
 function unavailable(error: unknown): AssistantUnavailable {
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError)
-    return new AssistantUnavailable("Claude refused the API key. Make a new one in the Claude Console under API keys and paste it in Settings.");
-  if (error instanceof Anthropic.NotFoundError) return new AssistantUnavailable("Claude doesn't offer the model chosen in Settings to this key. Choose another model there.");
-  if (error instanceof Anthropic.RateLimitError) return new AssistantUnavailable("Claude is busy for this key right now. Try again in a minute.");
-  if (error instanceof Anthropic.APIConnectionError) return new AssistantUnavailable("Studio couldn't reach Claude. Check this computer's internet connection.");
-  if (error instanceof Anthropic.APIError) return new AssistantUnavailable(`Claude answered with an error (${error.status ?? "no status"}). Try again later.`);
+  if (error instanceof Anthropic.APIConnectionError) return new AssistantUnavailable(claudeProblem(null));
+  if (error instanceof Anthropic.APIError && typeof error.status === "number") return new AssistantUnavailable(claudeProblem(error.status));
   return new AssistantUnavailable("Claude couldn't answer just now. Try again later.");
 }
 

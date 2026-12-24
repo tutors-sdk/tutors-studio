@@ -1,5 +1,8 @@
 import type { LocalModel } from "../../src/domain/assistant.ts";
 
+/** The digest Ollama gives for the weights behind every model it holds here. */
+export const DIGEST = `a80c4f17acd5${"0".repeat(52)}`;
+
 /** One request Studio sent to Ollama, as Ollama received it. */
 export interface OllamaRequest {
   url: string;
@@ -27,11 +30,16 @@ export class FakeOllama {
   readonly requests: OllamaRequest[] = [];
   constructor(
     public models: LocalModel[] = [],
-    private readonly options: { running?: boolean; answer?: string; windowOrigin?: string } = {},
+    private readonly options: { running?: boolean; answer?: string; slowMs?: number; windowOrigin?: string } = {},
   ) {}
 
   fetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const url = String(input);
+    if (this.options.slowMs !== undefined)
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, this.options.slowMs);
+        init.signal?.addEventListener("abort", () => (clearTimeout(timer), reject(init.signal!.reason)));
+      });
     const body = init.body === undefined ? null : (JSON.parse(String(init.body)) as OllamaRequest["body"]);
     const asked = new Headers(init.headers).get("origin");
     const origin = asked === null ? this.options.windowOrigin : asked === "" ? undefined : asked;
@@ -40,7 +48,7 @@ export class FakeOllama {
     if (origin !== undefined && !ollamaAllows(origin)) return new Response(null, { status: 403 });
     const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
     const path = new URL(url).pathname;
-    if (path === "/api/tags") return json(200, { models: this.models.map((model) => ({ ...model, model: model.name, details: {} })) });
+    if (path === "/api/tags") return json(200, { models: this.models.map((model) => ({ ...model, model: model.name, digest: DIGEST, details: {} })) });
     if (path === "/api/pull") {
       this.models.push({ name: body!.model!, size: 2_019_393_189 });
       return json(200, { status: "success" });

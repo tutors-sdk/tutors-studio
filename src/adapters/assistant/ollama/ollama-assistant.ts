@@ -15,10 +15,7 @@ import {
   describeWeek,
   orderSuggestions,
 } from "../../../application/assistant-prompts.ts";
-import type { LocalModel } from "../../../domain/assistant.ts";
-
-/** Where Ollama listens on this computer, and the only place this adapter sends anything (ADR 0028). */
-export const OLLAMA = "http://127.0.0.1:11434";
+import { OLLAMA, type LocalModel } from "../../../domain/assistant.ts";
 
 /**
  * Sent on every request so that no Origin reaches Ollama (STU-0476). Tauri's HTTP client otherwise names the

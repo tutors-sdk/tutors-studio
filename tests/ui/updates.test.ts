@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import Updates from "../../src/ui/components/Updates.svelte";
 import { createUpdates } from "../../src/application/use-cases/updates.ts";
 import { noUpdates } from "../../src/adapters/updates/none/no-updates.ts";
+import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
 import type { UpdatesPort } from "../../src/application/ports/updates.ts";
 
 describe("updates in Settings", () => {
@@ -14,7 +15,7 @@ describe("updates in Settings", () => {
       install: vi.fn(async () => ({ ok: true as const })),
     };
     render(Updates, { updates: createUpdates(port), openLink: vi.fn() });
-    expect(await screen.findByText(/This is Studio 0.1.0, with Tutors 18.0.0 inside./)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`This is Studio 0.1.0, with Tutors ${TUTORS_RELEASE} inside.`))).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Check for a newer version" }));
     const install = await screen.findByRole("button", { name: "Install 0.2.0 and restart" });
     expect(port.install).not.toHaveBeenCalled();

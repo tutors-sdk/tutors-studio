@@ -38,6 +38,13 @@ module.exports = {
       to: { path: "^vendor/" },
     },
     {
+      name: "only-the-tutor-adapters-import-the-ai-platform",
+      comment: "ADRs 0086, 0087: @tutors-ai/* is reached only through the tutor's ports.",
+      severity: "error",
+      from: { pathNot: "^(src/adapters/tutor/|vendor/)" },
+      to: { path: "@tutors-ai/" },
+    },
+    {
       name: "only-tauri-adapters-import-tauri",
       severity: "error",
       from: { pathNot: "^(src/adapters/[^/]+/tauri/|src/(main|headless)\\.ts)" },

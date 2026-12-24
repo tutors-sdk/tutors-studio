@@ -4,7 +4,7 @@ import type { Enrollment } from "../../domain/enrollment.ts";
 import type { MapNode, WeekState } from "../../domain/course-map.ts";
 import type { Finding } from "../../domain/finding.ts";
 import type { Plan } from "../../domain/plan.ts";
-import type { ArrangePlan, Explanation, ItemPlan, MaterialPlan, PageEntry } from "../../application/ports/authoring.ts";
+import type { ArrangePlan, AuthoringPort, Explanation, ItemPlan, MaterialPlan, PageEntry } from "../../application/ports/authoring.ts";
 import type { DroppedFile } from "../../domain/material.ts";
 import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { Term } from "../../domain/term.ts";
@@ -81,6 +81,17 @@ export type NodeArrange = {
   /** The assistant that proposes (feature 13): a lab drafted from notes, a week's titles and order, each as a plan. */
   planLabDraft?: (lab: string, notes: string) => Promise<ArrangePlan>;
   planWeekSuggestion?: (week: string) => Promise<ArrangePlan>;
+  /** What the AI tutor may do, on the course and at each place (STU-0576 to STU-0582), each change a plan. */
+  tutor?: {
+    read: AuthoringPort["tutor"];
+    plan: AuthoringPort["planTutor"];
+    planLimit: AuthoringPort["planTutorLimit"];
+    /** Asks the tutor as a student would (STU-0586); absent, it can't be tried here. */
+    ask?: AuthoringPort["askTutor"];
+    /** Keeps what the lecturer says of a reply (STU-0594); on the course home, the kept questions are asked again (STU-0596). */
+    judge?: AuthoringPort["planTutorCase"];
+    cases?: { read: AuthoringPort["tutorCases"]; remove: AuthoringPort["planTutorCaseRemoval"]; run: AuthoringPort["runTutorCases"] };
+  };
   /** Learning outcomes (STU-0187 to STU-0192): the list and map on the course, the tags on an item, each change a plan. */
   outcomes?: {
     list: () => Promise<Outcome[]>;

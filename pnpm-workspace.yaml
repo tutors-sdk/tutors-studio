@@ -2,6 +2,12 @@ allowBuilds:
   edgedriver: false
   esbuild: true
   geckodriver: false
+# The platform's packages name each other by version, and npm doesn't have them yet (vendor/tutors-ai/VENDORED.md).
+overrides:
+  "@tutors-ai/adapter-ollama": "file:vendor/tutors-ai/tutors-ai-adapter-ollama-0.2.0.tgz"
+  "@tutors-ai/adapter-tutors-json": "file:vendor/tutors-ai/tutors-ai-adapter-tutors-json-0.2.0.tgz"
+  "@tutors-ai/contract": "file:vendor/tutors-ai/tutors-ai-contract-0.2.0.tgz"
+  "@tutors-ai/core": "file:vendor/tutors-ai/tutors-ai-core-0.2.0.tgz"
 minimumReleaseAgeExclude:
   # The Tutors program, moved by the manifest bot to the version a Tutors release names (ADR 0085), often on the day it is out.
   - tutors
