@@ -458,7 +458,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       RuleScenario("A course that prints its keys", ({ Given, When, Then, And }) => {
         const key = `AKIA${"Q7".repeat(8)}`;
         const secret = "s3cr3t/".repeat(6);
-      const password = "ab".repeat(4);
+        const password = "ab".repeat(4);
         const root = () => join(dir, "studio");
         const harvest = () => join(dir, "newer.json");
         Given("a harvest whose course prints an AWS key and a database address with its password", () => {
