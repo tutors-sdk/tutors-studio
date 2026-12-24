@@ -11,6 +11,7 @@ import { courseRules } from "../../src/adapters/rules/course-rules/course-rules-
 import { runHeadlessNew } from "../../src/adapters/cli/headless/headless.ts";
 import { runCards } from "../../src/adapters/cli/headless/cards.ts";
 import { fileTutorsCards } from "../../src/adapters/tutors-cards/node/node-tutors-cards.ts";
+import { withoutCredentials } from "../../src/domain/credentials.ts";
 import { CARRIED_CONTENT } from "../../src/adapters/tutors-content/node/node-tutors-content.ts";
 import { SAMPLE_TUTORS_CARDS } from "../../src/adapters/tutors-cards/memory/sample-cards.ts";
 import { memoryTutorsContent } from "../../src/adapters/tutors-content/memory/memory-tutors-content.ts";
@@ -450,4 +451,43 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       Then("the command shall print {string}", prints);
     });
   });
+
+  Rule(
+    "When a harvest of Tutors cards is carried inside it, the Studio shall put a placeholder in place of each AWS key and of the password in each address that the courses' writing prints.",
+    ({ RuleScenario }) => {
+      RuleScenario("A course that prints its keys", ({ Given, When, Then, And }) => {
+        const key = `AKIA${"Q7".repeat(8)}`;
+        const secret = "s3cr3t/".repeat(6);
+        const root = () => join(dir, "studio");
+        const harvest = () => join(dir, "newer.json");
+        Given("a harvest whose course prints an AWS key and a database address with its password", () => {
+          mkdirSync(dirname(join(root(), BUNDLED_CARDS)), { recursive: true });
+          mkdirSync(join(dir, "content"));
+          writeFileSync(harvest(), SAMPLE_TUTORS_CARDS);
+          const course = JSON.parse(SAMPLE_TUTORS_CONTENT["intro-databases"]) as { files: Record<string, string> };
+          course.files["course.md"] = `# Databases\n\naws_access_key_id=${key}\naws_secret_access_key=${secret}\n\ndb=postgres://ada:hunter22@db.example.com:5432/app\n`;
+          writeFileSync(join(dir, "content", "intro-databases.json"), JSON.stringify(course));
+        });
+        When("that harvest is carried inside Studio", async () => void (await bundleCards(harvest(), root())));
+        Then("the writing Studio carries shall hold placeholders and neither the key nor the password", () => {
+          const carried = readFileSync(join(root(), CARRIED_CONTENT, "intro-databases.json"), "utf8");
+          const page = (JSON.parse(carried) as { files: Record<string, string> }).files["course.md"];
+          expect(page).toBe(
+            "# Databases\n\naws_access_key_id=YOUR_ACCESS_KEY_ID\naws_secret_access_key=YOUR_SECRET_ACCESS_KEY\n\ndb=postgres://ada:YOUR_PASSWORD@db.example.com:5432/app\n",
+          );
+        });
+        And("carrying it again shall change nothing", async () => expect((await bundleCards(harvest(), root())).changed).toBe(false));
+      });
+      RuleScenario("What Studio carries now", ({ When, Then }) => {
+        let found: string[];
+        When("the writing inside Studio is put through the same check", () => {
+          found = readdirSync(CARRIED_CONTENT).filter((name) => {
+            const text = readFileSync(join(CARRIED_CONTENT, name), "utf8");
+            return withoutCredentials(text) !== text;
+          });
+        });
+        Then("nothing in it shall need a placeholder", () => expect(found).toEqual([]));
+      });
+    },
+  );
 });
