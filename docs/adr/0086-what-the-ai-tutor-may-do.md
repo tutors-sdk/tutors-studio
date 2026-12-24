@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-24
-**Builds on:** [0003](0003-one-rule-set-from-the-mono-repo.md), [0004](0004-plan-then-apply.md), [0048](0048-learning-outcomes-in-the-course-folder.md)
+**Builds on:** [0003](0003-course-rules-from-jsr-pinned.md), [0004](0004-plan-then-apply.md), [0048](0048-learning-outcomes-in-the-course-folder.md)
 
 ## Context
 

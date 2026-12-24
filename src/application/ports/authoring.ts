@@ -8,6 +8,7 @@ import type { ArrangeAction } from "../../domain/arrange.ts";
 import type { CardPicture, CourseDetails } from "../../domain/course-details.ts";
 import type { CourseSettings } from "../../domain/course-settings.ts";
 import type { Enrollment } from "../../domain/enrollment.ts";
+import type { TutorTrial } from "../use-cases/tutor-trial.ts";
 import type { TutorDepth, TutorHints, TutorLevel, TutorLimit, TutorPolicy, TutorWish } from "../../domain/tutor-limits.ts";
 import type { Coverage, Outcome, OutcomeDraft } from "../../domain/outcomes.ts";
 import type { Term } from "../../domain/term.ts";
@@ -86,10 +87,6 @@ export type UndoPlan = { ok: true; plan: Plan } | { ok: false; message: string }
 /** A plan that arranges the course, the sentences to read before accepting it, and where to look once it applies. */
 export type ArrangePlan = { ok: true; plan: Plan; notes: string[]; select: string } | { ok: false; message: string };
 
-/**
- * Driving port: everything a lecturer can do, as one facade. The UI, the headless CLI and (later) the
- * MCP server all call this, so a journey one of them drives is the journey the others drive.
- */
 /** The AI tutor at one place, as the lecturer sets it (ADR 0086). */
 export type TutorView =
   | { state: "off"; levels: TutorLevel[] }
@@ -108,6 +105,10 @@ export type TutorView =
       steps: { file: string; title: string; solution: boolean }[];
     };
 
+/**
+ * Driving port: everything a lecturer can do, as one facade. The UI, the headless CLI and (later) the
+ * MCP server all call this, so a journey one of them drives is the journey the others drive.
+ */
 export interface AuthoringPort {
   /** Reads and checks the open course. */
   refresh(): Promise<CourseView>;
@@ -148,6 +149,13 @@ export interface AuthoringPort {
   planTutor(wanted: { level: string; hints: TutorHints } | null): Promise<ArrangePlan>;
   /** The plan that narrows the tutor at a topic or item, or marks a lab's steps as solutions (STU-0578 to STU-0581). */
   planTutorLimit(path: string, wish: TutorWish): Promise<ArrangePlan>;
+  /** Whether Studio can build the course and ask the tutor here: not in a plain browser. */
+  readonly canTryTutor: boolean;
+  /**
+   * What the tutor says to a question asked at a place, and at a lab's step when one is named by its file, or why
+   * it couldn't be asked (STU-0586 to STU-0592). Builds the course when it changed; keeps nothing.
+   */
+  askTutor(path: string, step: string | null, question: string, progress?: (step: string) => void): Promise<TutorTrial>;
   /** The course's learning outcomes, from outcomes.yaml; none when it has none (STU-0187). Reads only. */
   outcomes(): Promise<Outcome[]>;
   /** The outcomes an item names in its card's page. Reads only. */

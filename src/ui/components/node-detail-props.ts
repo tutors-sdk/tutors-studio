@@ -86,6 +86,8 @@ export type NodeArrange = {
     read: AuthoringPort["tutor"];
     plan: AuthoringPort["planTutor"];
     planLimit: AuthoringPort["planTutorLimit"];
+    /** Asks the tutor as a student would (STU-0586); absent, it can't be tried here. */
+    ask?: AuthoringPort["askTutor"];
   };
   /** Learning outcomes (STU-0187 to STU-0192): the list and map on the course, the tags on an item, each change a plan. */
   outcomes?: {

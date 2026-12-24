@@ -22,6 +22,19 @@ In a lab, tick the **Steps that hold a solution**. The tutor never reads those o
 
 A limit stays with what you set it on. Move, rename or reorder a topic and its limit goes along.
 
+## Trying it
+
+With an assistant chosen in Settings, **Try the tutor** is under the limits on the course home and on each topic, lecture and lab. Type what a student might ask and press **Ask the tutor**. In a lab, choose the step the student is on.
+
+Studio shows the answer and where in the course it came from, or why there is none. The tutor stops an answer that gives away more than you allow, that points at nothing in the course, or that repeats a solution. Under it are the limit that applied and the model that spoke.
+
+- Save your limits first: the tutor answers under what is saved.
+- The first question after a change takes longer, because Tutors builds the course again.
+- With a model on this computer, nothing leaves it. Claude reads the course only once you allow it on **Check and publish**.
+- Students may get a different model, so the wording can differ. The limits are the same.
+
+Nothing you ask here is kept.
+
 ## The file
 
 Studio keeps all this in `ai.yaml` in the course folder. You can write it by hand; comments of your own go when Studio next saves it.

@@ -19,9 +19,12 @@ import { createRollOver, type RollOverAnswers } from "./application/use-cases/te
 import { checkAnswers, SAMPLE_COURSE, type CourseAnswers } from "./domain/new-course.ts";
 import { courseNameOf } from "./domain/recent-courses.ts";
 import { anthropicAssistant } from "./adapters/assistant/anthropic/anthropic-assistant.ts";
-import { chosenAssistant } from "./application/use-cases/assistant.ts";
+import { chosenAssistant, chosenTutor } from "./application/use-cases/assistant.ts";
 import { oneAtATime, windowLane } from "./application/assistant-lane.ts";
 import { noAssistant } from "./adapters/assistant/none/none-assistant.ts";
+import { embeddedTutor } from "./adapters/tutor/embedded/embedded-tutor.ts";
+import { anthropicTutorModel } from "./adapters/tutor/anthropic/anthropic-tutor-model.ts";
+import { ollamaTutorModel } from "./adapters/tutor/ollama/ollama-tutor-model.ts";
 import { ollamaAssistant, ollamaModels } from "./adapters/assistant/ollama/ollama-assistant.ts";
 import { createCompanion, type CompanionPort } from "./application/companion/companion.ts";
 import { MemoryFileSystem } from "./adapters/fs/memory/memory-fs.ts";
@@ -69,6 +72,7 @@ import { createUpdates } from "./application/use-cases/updates.ts";
 import { noUpdates } from "./adapters/updates/none/no-updates.ts";
 import type { LastPublish } from "./domain/changes.ts";
 import { createAccounts } from "./application/use-cases/accounts.ts";
+import type { TutorTrialDeps } from "./application/use-cases/tutor-trial.ts";
 import { countingTelemetry, createUsage } from "./application/use-cases/usage.ts";
 
 const inTauriWindow = "__TAURI_INTERNALS__" in window;
@@ -103,7 +107,28 @@ const assistantFor = (course: string) =>
     assistantLane,
   );
 const companionFor = (course: string): CompanionPort => createCompanion({ assistant: assistantFor(course) });
-const authoringOver = (fs: FileSystemPort, course: string): AuthoringPort =>
+/** The AI tutor, tried on a course on disk (ADR 0087): Tutors builds the course there, and one question at a time goes to the model. */
+const tutorTrialFor = (courseRoot: string): TutorTrialDeps => {
+  const chosen = chosenTutor({
+    preferences,
+    course: courseRoot,
+    providers: {
+      anthropic: (options) => embeddedTutor({ model: anthropicTutorModel(options), name: options.model, local: false }),
+      ollama: (options) => embeddedTutor({ model: ollamaTutorModel({ ...options, fetch: localFetch }), name: options.model, local: true }),
+    },
+  });
+  return {
+    tutor: { ...chosen, ask: (question) => assistantLane.run(() => chosen.ask(question)) },
+    build: async () => {
+      const [{ tauriProcess }, { tutorsGenBuild }] = await Promise.all([
+        import("./adapters/process/tauri/tauri-process.ts"),
+        import("./adapters/build/tutors-gen/tutors-gen-build.ts"),
+      ]);
+      return tutorsGenBuild(tauriProcess, courseRoot).build();
+    },
+  };
+};
+const authoringOver = (fs: FileSystemPort, course: string, onDisk = false): AuthoringPort =>
   createAuthoring({
     fs,
     rules: courseRules,
@@ -114,6 +139,7 @@ const authoringOver = (fs: FileSystemPort, course: string): AuthoringPort =>
     // Reading Tutors' time data waits on read access upstream (ADR 0050); until then, no figures.
     engagement: noEngagement,
     tutorLimits: platformLimits,
+    tutorTrial: onDisk ? tutorTrialFor(course) : undefined,
   });
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -359,7 +385,7 @@ async function openCourse(path?: string): Promise<OpenedCourse | { material: Ret
     name: folder.split(/[\\/]/).filter(Boolean).pop() ?? folder,
     key: folder,
     companion: companionFor(folder),
-    authoring: authoringOver(fs, folder),
+    authoring: authoringOver(fs, folder, true),
     publishing: await publishingFor(fs, folder),
     handOff: await handOffFor(fs, folder),
     live: await liveFor(folder),
@@ -399,7 +425,7 @@ async function openedNew(name: string, fs: FileSystemPort, root: string | null):
     name,
     key,
     companion: companionFor(key),
-    authoring: authoringOver(fs, key),
+    authoring: authoringOver(fs, key, root !== null),
     publishing: root === null ? null : await publishingFor(fs, root),
     handOff: root === null ? null : await handOffFor(fs, root),
     live: root === null ? null : await liveFor(root),

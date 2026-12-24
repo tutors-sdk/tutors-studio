@@ -39,7 +39,7 @@ module.exports = {
     },
     {
       name: "only-the-tutor-adapters-import-the-ai-platform",
-      comment: "ADR 0086: @tutors-ai/* is reached only through the tutor's ports.",
+      comment: "ADRs 0086, 0087: @tutors-ai/* is reached only through the tutor's ports.",
       severity: "error",
       from: { pathNot: "^(src/adapters/tutor/|vendor/)" },
       to: { path: "@tutors-ai/" },

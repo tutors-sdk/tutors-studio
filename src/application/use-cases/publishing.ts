@@ -43,7 +43,7 @@ async function filesUnder(fs: FileSystemPort, folder: string, prefix = ""): Prom
 }
 
 /** Each file students could receive, hashed, skipping built output and Studio's own folders without reading them. */
-async function digestOf(fs: FileSystemPort, folder = ""): Promise<Digest> {
+export async function digestOf(fs: FileSystemPort, folder = ""): Promise<Digest> {
   const digest: Digest = {};
   for (const entry of await fs.list(folder)) {
     const path = joined(folder, entry.name);

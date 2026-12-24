@@ -47,6 +47,7 @@ export const nodeArrange = (root: MapNode, session: CourseSession, authoring: Au
     read: (path) => authoring.tutor(path),
     plan: (wanted) => authoring.planTutor(wanted),
     planLimit: (path, wish) => authoring.planTutorLimit(path, wish),
+    ask: authoring.canTryTutor ? (path, step, question, progress) => authoring.askTutor(path, step, question, progress) : undefined,
   },
   term: {
     read: () => authoring.term(),

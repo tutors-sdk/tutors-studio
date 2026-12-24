@@ -77,6 +77,7 @@ export const TUTOR_WORDS = {
   lead: "Set what an AI tutor may do for students in this course. It answers only from the course, and says no when it can't.",
   notYet: "Tutors doesn't offer students a tutor yet. These limits are kept with your course for when it does.",
   none: "This course has no AI tutor.",
+  limit: "Limit",
   same: "That is already what the tutor may do.",
   offFirst: "Turn the tutor on for the course first, on the course's home page.",
   level: (id: string) => `Studio doesn't know the level "${id}".`,

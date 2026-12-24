@@ -6,14 +6,14 @@ import { LocalTelemetry } from "../../src/adapters/telemetry/local/local-telemet
 import { MemorySettings } from "../../src/adapters/settings/memory/memory-settings.ts";
 import { MemorySecrets } from "../../src/adapters/secrets/memory/memory-secrets.ts";
 import { anthropicAssistant } from "../../src/adapters/assistant/anthropic/anthropic-assistant.ts";
-import { OLLAMA, ollamaAssistant, ollamaModels } from "../../src/adapters/assistant/ollama/ollama-assistant.ts";
+import { ollamaAssistant, ollamaModels } from "../../src/adapters/assistant/ollama/ollama-assistant.ts";
 import { createAuthoring } from "../../src/application/use-cases/authoring.ts";
 import { chosenAssistant } from "../../src/application/use-cases/assistant.ts";
 import { ASSISTANT_KEY, createPreferences } from "../../src/application/use-cases/preferences.ts";
 import type { Explanation } from "../../src/application/ports/authoring.ts";
 import type { PreferencesPort } from "../../src/application/ports/preferences.ts";
 import type { Finding } from "../../src/domain/finding.ts";
-import { suggestedLocalModel } from "../../src/domain/assistant.ts";
+import { OLLAMA, suggestedLocalModel } from "../../src/domain/assistant.ts";
 import { readFileSync } from "node:fs";
 import { FakeClaude } from "../../tests/support/fake-claude.ts";
 import { FakeOllama } from "../../tests/support/fake-ollama.ts";

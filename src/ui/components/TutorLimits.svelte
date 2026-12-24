@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TutorView } from "../../application/ports/authoring.ts";
   import { DEPTH_WORDS, HINT_WORDS, levelWords, limitWords, TUTOR_DEPTHS, TUTOR_HINTS, TUTOR_WORDS, type TutorDepth, type TutorHints } from "../../domain/tutor-limits.ts";
+  import TryTutor from "./TryTutor.svelte";
   import type { NodeArrange } from "./node-detail-props.ts";
 
   interface Props {
@@ -49,56 +50,59 @@
 </script>
 
 {#if view !== null && (path === "" || view.state === "on")}
-  <form class="tutor" aria-labelledby="tutor-title" onsubmit={save}>
-    <h3 id="tutor-title">{TUTOR_WORDS.heading}</h3>
-    {#if path === ""}
-      <p class="hint">{TUTOR_WORDS.lead} {TUTOR_WORDS.notYet}</p>
-      {#if view.state === "unreadable"}<p class="problem">{view.message}</p>{/if}
-      <label>
-        Who the course is for
-        <select bind:value={level}>
-          <option value={NONE}>No AI tutor in this course</option>
-          {#each view.levels as known (known.id)}<option value={known.id}>{levelWords(known.id)}: {DEPTH_WORDS[known.depth].toLowerCase()} at most</option>{/each}
-        </select>
-      </label>
-      {#if level !== NONE}
+  <section class="tutor" aria-labelledby="tutor-title">
+    <form onsubmit={save}>
+      <h3 id="tutor-title">{TUTOR_WORDS.heading}</h3>
+      {#if path === ""}
+        <p class="hint">{TUTOR_WORDS.lead} {TUTOR_WORDS.notYet}</p>
+        {#if view.state === "unreadable"}<p class="problem">{view.message}</p>{/if}
+        <label>
+          Who the course is for
+          <select bind:value={level}>
+            <option value={NONE}>No AI tutor in this course</option>
+            {#each view.levels as known (known.id)}<option value={known.id}>{levelWords(known.id)}: {DEPTH_WORDS[known.depth].toLowerCase()} at most</option>{/each}
+          </select>
+        </label>
+        {#if level !== NONE}
+          <label>
+            What happens to an answer
+            <select bind:value={hints}>
+              {#each TUTOR_HINTS as mode (mode)}<option value={mode}>{HINT_WORDS[mode]}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      {:else if view.state === "on"}
+        <p class="now">Here: {limitWords(view.limit)}.</p>
         <label>
           What happens to an answer
           <select bind:value={hints}>
-            {#each TUTOR_HINTS as mode (mode)}<option value={mode}>{HINT_WORDS[mode]}</option>{/each}
+            <option value="">Same as above it ({HINT_WORDS[view.above.hints].toLowerCase()})</option>
+            {#each upTo(TUTOR_HINTS, view.above.hints) as mode (mode)}<option value={mode}>{HINT_WORDS[mode]}</option>{/each}
           </select>
         </label>
+        {#if view.above.hints !== "off" && hints !== "off"}
+          <label>
+            How much it may give away
+            <select bind:value={depth}>
+              <option value="">Same as above it ({DEPTH_WORDS[view.above.depth].toLowerCase()})</option>
+              {#each upTo(TUTOR_DEPTHS, view.above.depth) as most (most)}<option value={most}>{DEPTH_WORDS[most]}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if view.steps.length > 0}
+          <fieldset>
+            <legend>Steps that hold a solution</legend>
+            <p class="hint">The tutor never reads these out or gives them away.</p>
+            {#each view.steps as step (step.file)}
+              <label class="check"><input type="checkbox" value={step.file} bind:group={solutions} /> {step.title}</label>
+            {/each}
+          </fieldset>
+        {/if}
       {/if}
-    {:else if view.state === "on"}
-      <p class="now">Here: {limitWords(view.limit)}.</p>
-      <label>
-        What happens to an answer
-        <select bind:value={hints}>
-          <option value="">Same as above it ({HINT_WORDS[view.above.hints].toLowerCase()})</option>
-          {#each upTo(TUTOR_HINTS, view.above.hints) as mode (mode)}<option value={mode}>{HINT_WORDS[mode]}</option>{/each}
-        </select>
-      </label>
-      {#if view.above.hints !== "off" && hints !== "off"}
-        <label>
-          How much it may give away
-          <select bind:value={depth}>
-            <option value="">Same as above it ({DEPTH_WORDS[view.above.depth].toLowerCase()})</option>
-            {#each upTo(TUTOR_DEPTHS, view.above.depth) as most (most)}<option value={most}>{DEPTH_WORDS[most]}</option>{/each}
-          </select>
-        </label>
-      {/if}
-      {#if view.steps.length > 0}
-        <fieldset>
-          <legend>Steps that hold a solution</legend>
-          <p class="hint">The tutor never reads these out or gives them away.</p>
-          {#each view.steps as step (step.file)}
-            <label class="check"><input type="checkbox" value={step.file} bind:group={solutions} /> {step.title}</label>
-          {/each}
-        </fieldset>
-      {/if}
-    {/if}
-    <div class="actions"><button class="quiet" type="submit">Save what the tutor may do</button></div>
-  </form>
+      <div class="actions"><button class="quiet" type="submit">Save what the tutor may do</button></div>
+    </form>
+    {#if view.state === "on" && tutor.ask}<TryTutor ask={tutor.ask} {path} steps={view.steps} />{/if}
+  </section>
 {/if}
 
 <style>
@@ -108,6 +112,10 @@
     border: 1px solid var(--ui-border);
     border-radius: var(--radius-card);
     background: var(--ui-surface);
+    display: grid;
+    gap: var(--space-4);
+  }
+  form {
     display: grid;
     gap: var(--space-3);
   }

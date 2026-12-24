@@ -64,6 +64,7 @@ pnpm headless <course> details "title=Web Dev|credits=A. Lecturer|start=2026-09-
 pnpm headless <course> picture topic-01 ~/Pictures/week1.png
 pnpm headless <course> picture-off topic-01           # back to the usual icon
 pnpm headless <course> tutor "level=first-year|hints=reviewed"   # what the AI tutor may do; `tutor` alone says it, `tutor off` takes it away
+STUDIO_TUTOR_MODEL=llama3.2:3b pnpm headless <course> tutor ask topic-01/lab-01 "How do I start?"   # asked as a student would, on a model Ollama has
 pnpm headless <course> tutor-limit topic-02 hints=off  # less at one place; `none` takes it off, no words says what applies there
 pnpm headless <course> outcomes                       # the outcomes and the map of where each is served, with its flags
 pnpm headless <course> outcomes "Understand: Students can explain how a web page is built|Apply: Students can build a page with a form"
