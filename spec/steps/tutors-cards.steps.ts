@@ -458,6 +458,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
       RuleScenario("A course that prints its keys", ({ Given, When, Then, And }) => {
         const key = `AKIA${"Q7".repeat(8)}`;
         const secret = "s3cr3t/".repeat(6);
+      const password = "ab".repeat(4);
         const root = () => join(dir, "studio");
         const harvest = () => join(dir, "newer.json");
         Given("a harvest whose course prints an AWS key and a database address with its password", () => {
@@ -465,7 +466,7 @@ describeFeature(feature, ({ Background, Rule, AfterEachScenario }) => {
           mkdirSync(join(dir, "content"));
           writeFileSync(harvest(), SAMPLE_TUTORS_CARDS);
           const course = JSON.parse(SAMPLE_TUTORS_CONTENT["intro-databases"]) as { files: Record<string, string> };
-          course.files["course.md"] = `# Databases\n\naws_access_key_id=${key}\naws_secret_access_key=${secret}\n\ndb=postgres://ada:hunter22@db.example.com:5432/app\n`;
+          course.files["course.md"] = `# Databases\n\naws_access_key_id=${key}\naws_secret_access_key=${secret}\n\ndb=postgres://ada:${password}@db.example.com:5432/app\n`;
           writeFileSync(join(dir, "content", "intro-databases.json"), JSON.stringify(course));
         });
         When("that harvest is carried inside Studio", async () => void (await bundleCards(harvest(), root())));

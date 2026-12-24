@@ -3,7 +3,7 @@ import { withoutCredentials } from "../../src/domain/credentials.ts";
 
 describe("withoutCredentials (STU-0602)", () => {
   it.each([
-    ["mongodb+srv://ada:hunter22@cluster0.abc.mongodb.net/play", "mongodb+srv://ada:YOUR_PASSWORD@cluster0.abc.mongodb.net/play"],
+    [`mongodb+srv://ada:${"ab".repeat(4)}@cluster0.abc.mongodb.net/play`, "mongodb+srv://ada:YOUR_PASSWORD@cluster0.abc.mongodb.net/play"],
     ['{"a":"x\\nASIAQ7Q7Q7Q7Q7Q7Q7Q7\\naws_session_token=' + "ab/+".repeat(10) + '\\n"}', '{"a":"x\\nYOUR_ACCESS_KEY_ID\\naws_session_token=YOUR_SESSION_TOKEN\\n"}'],
   ])("puts a placeholder in %s", (text, expected) => expect(withoutCredentials(text)).toBe(expected));
 
