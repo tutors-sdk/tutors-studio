@@ -11,7 +11,7 @@ import { netlifyHosting, NETLIFY_HEADERS, NETLIFY_REDIRECTS, NETLIFY_TOKEN } fro
 import { MemorySecrets } from "../../src/adapters/secrets/memory/memory-secrets.ts";
 import { createPublishing } from "../../src/application/use-cases/publishing.ts";
 import { createAccounts } from "../../src/application/use-cases/accounts.ts";
-import { checkNext, publishChoices } from "../../src/domain/publish.ts";
+import { checkNext, publishChoices, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import type { Tool } from "../../src/application/ports/process.ts";
 import { FakeComputer, FakeFolders, FakeNetlify } from "../../tests/support/fake-publishing.ts";
 
@@ -246,7 +246,7 @@ describeFeature(feature, ({ Rule }) => {
         And(`"/home/lecturer/Desktop/web-dev-website" shall hold the course's pages and its slides`, () => {
           first = [...folders.files.entries()].filter(([path]) => path.startsWith(`${FIRST}/`));
           expect(first.map(([path]) => path).sort()).toEqual([`${FIRST}/index.html`, `${FIRST}/topic-01/talk-1/index.html`, `${FIRST}/topic-01/talk-1/slides.pdf`]);
-          expect(generatorRuns()).toEqual(["npx --yes tutors@5.4.0 website"]);
+          expect(generatorRuns()).toEqual([`npx --yes ${WEBSITE_GENERATOR}`]);
         });
         When("the lecturer saves the course as a website in {string} again", async (_, parent: string) => {
           await fs.write("html/index.html", new TextEncoder().encode("<h1>Web Development, week 2</h1>"));

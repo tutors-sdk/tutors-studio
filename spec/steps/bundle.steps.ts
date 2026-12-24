@@ -29,7 +29,6 @@ import {
 } from "../../scripts/bundle.ts";
 import { GUIDE_NOT_BUILT, guideNeedsBuild, readerNotice } from "../../scripts/tauri.ts";
 import { nextPatch, raiseVersion, REQUIRED_CHECKS, tagFor, VERSION_FILES, verdict, type CheckRun } from "../../scripts/bot-release.ts";
-import { TUTORS_RELEASE } from "../../src/domain/bundle.ts";
 import { TUTORS_GENERATOR, WEBSITE_GENERATOR } from "../../src/domain/publish.ts";
 import { createUpdates } from "../../src/application/use-cases/updates.ts";
 import { noUpdates } from "../../src/adapters/updates/none/no-updates.ts";
@@ -54,6 +53,14 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
   });
 
   const temporary = () => (root ||= mkdtempSync(join(tmpdir(), "studio-bundle-")));
+
+  /** The repository's manifest as it stood at a Tutors release: a newer one in it changes no scenario about moving it. */
+  const names = (_: unknown, tutors: string) => {
+    bundle = { ...readBundle(), tutors, program: "tutors@5.4.0", node: "26.13.0" };
+  };
+  /** Studio's updates in a Studio built with `release` inside. */
+  let release = "";
+  const updatesWith = (port: UpdatesPort) => createUpdates(port, undefined, undefined, undefined, release);
 
   Rule("The Studio shall build and check courses with the npm Tutors program and the Node that tutors-bundle.json names, and no other.", ({ RuleScenario }) => {
     RuleScenario("The pins are the manifest's", ({ Given, Then, And }) => {
@@ -149,9 +156,9 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
 
   Rule("The Studio shall say in Settings which Tutors release is inside it.", ({ RuleScenario }) => {
     RuleScenario("Studio 0.1.0 with Tutors 18.0.0", ({ Given, When, Then }) => {
-      Given("Studio 0.1.0 built from a manifest naming Tutors {string}", (_, release: string) => expect(TUTORS_RELEASE).toBe(release));
+      Given("Studio 0.1.0 built from a manifest naming Tutors {string}", (_, version: string) => void (release = version));
       When("the lecturer opens Settings", async () => {
-        said = await createUpdates(noUpdates("0.1.0")).inside();
+        said = await updatesWith(noUpdates("0.1.0")).inside();
       });
       Then("Studio shall say {string}", (_, words: string) => expect(said).toBe(words));
     });
@@ -219,13 +226,9 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     "When tutors-mono-repo publishes a release newer than the one tutors-bundle.json names, the manifest bot shall open a pull request that moves the manifest and its pins to that release.",
     ({ RuleScenario }) => {
       let moved: Bundle | null = null;
-      const names = (_: unknown, version: string) => {
-        bundle = readBundle();
-        expect(bundle.tutors).toBe(version);
-      };
       const releases = (_: unknown, tag: string, commit: string, program: string, node: string) => void (moved = bumpBundle(bundle, { tutors: tag, commit, program, node }));
       RuleScenario("Tutors 18.1.0 is released", ({ Given, When, Then, And }) => {
-        Given("the manifest in the repository names Tutors {string}", names);
+        Given("a manifest naming Tutors {string}", names);
         When("tutors-mono-repo releases {string} at commit {string} with the Tutors program at {string} on Node {string}", releases);
         Then("the manifest names Tutors {string}, built from that commit", (_, version: string) => {
           expect(moved?.tutors).toBe(version);
@@ -238,7 +241,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
         });
       });
       RuleScenario("Nothing newer", ({ Given, When, Then }) => {
-        Given("the manifest in the repository names Tutors {string}", names);
+        Given("a manifest naming Tutors {string}", names);
         When("tutors-mono-repo releases {string} at commit {string} with the Tutors program at {string} on Node {string}", releases);
         Then("the manifest is left as it is", () => expect(moved).toBeNull());
       });
@@ -249,9 +252,9 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     let production: string | null = null;
     const ask = () => {
       const port: UpdatesPort = { ...noUpdates("0.1.0"), productionTutors: async () => production };
-      return createUpdates(port).productionAhead();
+      return updatesWith(port).productionAhead();
     };
-    const inside = (_: unknown, version: string) => expect(TUTORS_RELEASE).toBe(version);
+    const inside = (_: unknown, version: string) => void (release = version);
     RuleScenario("Production is ahead", ({ Given, When, Then }) => {
       Given("Studio with Tutors {string} inside", inside);
       When("tutors.dev answers that it runs Tutors {string}", (_, version: string) => void (production = version));
@@ -359,12 +362,8 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     "When a Tutors release names itself in a tutors-release.json, the manifest bot shall move tutors-bundle.json to that release's versions, its commit, and its reader file with that file's SHA-256.",
     ({ RuleScenario }) => {
       let moved: Bundle | null = null;
-      const names = (_: unknown, version: string) => {
-        bundle = readBundle();
-        expect(bundle.tutors).toBe(version);
-      };
       RuleScenario("Tutors 18.1.0 carries its reader", ({ Given, When, Then, And }) => {
-        Given("the manifest in the repository names Tutors {string}", names);
+        Given("a manifest naming Tutors {string}", names);
         When("Tutors {string} is released with a tutors-release.json naming its reader file {string}", (_, tutors: string) => {
           moved = bundleFromRelease(bundle, parseReleaseManifest(JSON.stringify(releaseOf(tutors))));
         });
@@ -379,20 +378,19 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
       });
       RuleScenario("Tutors 18.0.0 as it was released", ({ Given, When, Then }) => {
         let released: TutorsReleaseManifest;
-        Given("the manifest in the repository", () => {
-          bundle = readBundle();
-        });
+        Given("a manifest naming Tutors {string}", names);
         When("the tutors-release.json Tutors 18.0.0 was released with is read", () => {
           released = parseReleaseManifest(readFileSync("tests/fixtures/tutors-release-18.0.0.json", "utf8"));
         });
-        Then("it names the Tutors program {string} on Node {string}, as the manifest does", (_, program: string, node: string) => {
-          expect(released).toMatchObject({ schema: 2, program, node });
-          expect(bundle).toMatchObject({ program, node, reader: { commit: released.commit } });
-          expect(bundle.parts.find((part) => part.name === "reader")?.sha256).toBe(released.parts.find((part) => part.name === "reader")?.sha256);
+        Then("the manifest moves to the Tutors program {string} on Node {string}, that release's commit and its reader file", (_, program: string, node: string) => {
+          const reader = released.parts.find((part) => part.name === "reader")!;
+          const after = bundleFromRelease(bundle, released);
+          expect(after).toMatchObject({ tutors: "18.0.0", program, node, reader: { commit: released.commit } });
+          expect(after?.parts).toMatchObject([{ name: "reader", url: reader.url, sha256: reader.sha256 }]);
         });
       });
       RuleScenario("A prerelease is left for testers", ({ Given, When, Then }) => {
-        Given("the manifest in the repository names Tutors {string}", names);
+        Given("a manifest naming Tutors {string}", names);
         When("a candidate {string} is released with a tutors-release.json", (_, tutors: string) => void (moved = bundleFromRelease(bundle, releaseOf(tutors))));
         Then("the manifest is left as it is", () => expect(moved).toBeNull());
       });
@@ -509,10 +507,7 @@ describeFeature(feature, ({ Rule, AfterEachScenario }) => {
     ({ RuleScenario }) => {
       RuleScenario("A late release of the Deno era", ({ Given, When, Then }) => {
         let moved: Bundle | null = null;
-        Given("the manifest in the repository names Tutors {string}", (_, version: string) => {
-          bundle = readBundle();
-          expect(bundle.tutors).toBe(version);
-        });
+        Given("a manifest naming Tutors {string}", names);
         When("Tutors {string} is released with a tutors-release.json of schema 1", (_, tutors: string) => {
           const { program: _program, node: _node, ...rest } = releaseOf(tutors) as Extract<TutorsReleaseManifest, { schema: 2 }>;
           const denoEra = { ...rest, schema: 1, generator: "@tutors/tutors@5.3.0", website: "@tutors/tutors-lite@5.3.0", deno: "2.9.6" };

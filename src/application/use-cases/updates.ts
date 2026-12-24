@@ -52,7 +52,13 @@ export function sessionUpdatePreferences(): UpdatePreferences {
  * also checks when it opens, at most once a day, and downloads nothing until the lecturer says Update now, or
  * they turned on Keep Studio up to date. Nothing installs while Studio is changing a course or putting it online.
  */
-export function createUpdates(port: UpdatesPort, preferences: UpdatePreferences = sessionUpdatePreferences(), now: () => Date = () => new Date(), busy = () => studioBusy.now) {
+export function createUpdates(
+  port: UpdatesPort,
+  preferences: UpdatePreferences = sessionUpdatePreferences(),
+  now: () => Date = () => new Date(),
+  busy = () => studioBusy.now,
+  release: string = TUTORS_RELEASE,
+) {
   let offer: UpdateOffer | null = null;
   /** The offered version, downloaded and verified. */
   let downloaded = false;
@@ -80,9 +86,9 @@ export function createUpdates(port: UpdatesPort, preferences: UpdatePreferences 
     keepUpToDate: () => preferences.keepUpToDate.get(),
     setKeepUpToDate: (on: boolean) => preferences.keepUpToDate.set(on),
     /** "This is Studio 0.1.0, with Tutors 18.0.0 inside." (STU-0173) */
-    inside: async () => insideWords(await port.version(), TUTORS_RELEASE),
+    inside: async () => insideWords(await port.version(), release),
     /** What to say beside the preview when tutors.dev runs a newer Tutors than the one inside (STU-0221). */
-    productionAhead: async () => productionAheadWords(TUTORS_RELEASE, (await port.productionTutors?.()) ?? null),
+    productionAhead: async () => productionAheadWords(release, (await port.productionTutors?.()) ?? null),
     async check(): Promise<UpdateCheck> {
       offer = await port.check(await preferences.channel.get());
       downloaded = false;

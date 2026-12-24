@@ -18,7 +18,7 @@ Feature: The Tutors inside Studio
       And Studio builds websites with the manifest's Tutors program's "website"
 
     Scenario: A changed manifest makes the pins stale
-      Given a copy of the repository whose manifest names the Tutors program "tutors@5.5.0"
+      Given a copy of the repository whose manifest names the Tutors program "tutors@99.0.0"
       When the pins are checked
       Then the check names "src/domain/bundle.ts", "src-tauri/src/bundle.rs", "tools/main.ts" and "package.json"
 
@@ -78,13 +78,13 @@ Feature: The Tutors inside Studio
   Rule: When tutors-mono-repo publishes a release newer than the one tutors-bundle.json names, the manifest bot shall open a pull request that moves the manifest and its pins to that release.
 
     Scenario: Tutors 18.1.0 is released
-      Given the manifest in the repository names Tutors "18.0.0"
+      Given a manifest naming Tutors "18.0.0"
       When tutors-mono-repo releases "v18.1.0" at commit "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" with the Tutors program at "5.5.0" on Node "26.14.0"
       Then the manifest names Tutors "18.1.0", built from that commit
       And the pins name "tutors@5.5.0" and Node "26.14.0"
 
     Scenario: Nothing newer
-      Given the manifest in the repository names Tutors "18.0.0"
+      Given a manifest naming Tutors "18.0.0"
       When tutors-mono-repo releases "v18.0.0" at commit "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" with the Tutors program at "5.4.0" on Node "26.13.0"
       Then the manifest is left as it is
 
@@ -144,18 +144,18 @@ Feature: The Tutors inside Studio
   Rule: When a Tutors release names itself in a tutors-release.json, the manifest bot shall move tutors-bundle.json to that release's versions, its commit, and its reader file with that file's SHA-256.
 
     Scenario: Tutors 18.1.0 carries its reader
-      Given the manifest in the repository names Tutors "18.0.0"
+      Given a manifest naming Tutors "18.0.0"
       When Tutors "18.1.0" is released with a tutors-release.json naming its reader file "tutors-reader-static-18.1.0.tar.gz"
       Then the manifest names Tutors "18.1.0", its Tutors program, its Node and its commit
       And the manifest's reader part is that file, with its SHA-256
 
     Scenario: Tutors 18.0.0 as it was released
-      Given the manifest in the repository
+      Given a manifest naming Tutors "17.1.0"
       When the tutors-release.json Tutors 18.0.0 was released with is read
-      Then it names the Tutors program "tutors@5.4.0" on Node "26.13.0", as the manifest does
+      Then the manifest moves to the Tutors program "tutors@5.4.0" on Node "26.13.0", that release's commit and its reader file
 
     Scenario: A prerelease is left for testers
-      Given the manifest in the repository names Tutors "18.0.0"
+      Given a manifest naming Tutors "18.0.0"
       When a candidate "18.1.0-rc.1" is released with a tutors-release.json
       Then the manifest is left as it is
 
@@ -207,7 +207,7 @@ Feature: The Tutors inside Studio
   Rule: If a newer Tutors release names itself in a tutors-release.json of schema 1, then the manifest bot shall leave tutors-bundle.json as it is and say that Studio no longer runs that release's JSR packages and Deno.
 
     Scenario: A late release of the Deno era
-      Given the manifest in the repository names Tutors "18.0.0"
+      Given a manifest naming Tutors "18.0.0"
       When Tutors "18.0.1" is released with a tutors-release.json of schema 1
       Then the manifest bot says "names JSR packages and Deno (tutors-release.json schema 1), which this Studio no longer runs"
 
