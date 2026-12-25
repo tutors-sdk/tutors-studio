@@ -191,3 +191,16 @@ Feature: Adding a card from Tutors to a topic
     Scenario: A whole course
       When the lecturer adds the first Tutors card for "full stack" to "unit-1/topic-02" of "Mobile"
       Then the command shall print "Full Stack Web Development is a whole course. Pick its topics, talks or labs instead."
+
+  @stu-0602 @ears-event
+  Rule: When a harvest of Tutors cards is carried inside it, the Studio shall put a placeholder in place of each AWS key and of the password in each address that the courses' writing prints.
+
+    Scenario: A course that prints its keys
+      Given a harvest whose course prints an AWS key and a database address with its password
+      When that harvest is carried inside Studio
+      Then the writing Studio carries shall hold placeholders and neither the key nor the password
+      And carrying it again shall change nothing
+
+    Scenario: What Studio carries now
+      When the writing inside Studio is put through the same check
+      Then nothing in it shall need a placeholder

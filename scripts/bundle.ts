@@ -28,6 +28,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { build } from "esbuild";
 import { BUNDLED_CARDS } from "../src/adapters/tutors-cards/bundled/bundled-tutors-cards.ts";
 import { CARRIED_CONTENT } from "../src/adapters/tutors-content/node/node-tutors-content.ts";
+import { withoutCredentials } from "../src/domain/credentials.ts";
 import { readCardContent, readTutorsCards, TUTORS_CARDS_URL } from "../src/domain/tutors-cards.ts";
 
 /** A file the build downloads into the app, such as the static reader. */
@@ -609,7 +610,8 @@ export async function installReader(bundle: Bundle, root = ".", get: typeof fetc
  * Carries a harvest of the Tutors catalogue inside Studio (ADR 0080, STU-0508): the release harness's weekly file,
  * or another file or address, written over the bundled cards as it came, once it reads as a card catalogue with
  * courses in it. Each course's content (ADR 0081, STU-0517), `content/<id>.json` beside the cards, is carried too,
- * when it reads as card content; a course whose content isn't there is counted, and its cards say so when added.
+ * when it reads as card content, with any credentials its pages print put out (STU-0602); a course whose content isn't
+ * there is counted, and its cards say so when added.
  * Returns how many course cards it holds, how many courses' content it carries, and whether either changed.
  */
 export async function bundleCards(
@@ -639,8 +641,9 @@ export async function bundleCards(
   mkdirSync(folder, { recursive: true });
   const kept = new Set<string>();
   for (const course of read.cards.courses) {
-    const got = await readText(remote ? `${base}/content/${encodeURIComponent(course.id)}.json` : join(base, "content", `${course.id}.json`));
-    if (got === null || !readCardContent(got).ok) continue;
+    const harvested = await readText(remote ? `${base}/content/${encodeURIComponent(course.id)}.json` : join(base, "content", `${course.id}.json`));
+    if (harvested === null || !readCardContent(harvested).ok) continue;
+    const got = withoutCredentials(harvested);
     const name = `${course.id}.json`;
     kept.add(name);
     const at = join(folder, name);
